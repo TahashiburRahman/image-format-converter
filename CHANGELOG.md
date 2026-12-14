@@ -1,12 +1,14 @@
 # Changelog
 
-## Toolbox v1.0.0 Full
+## Toolbox v1.0.0 Full Remastered
 
-- Give the initial HTML a lightweight gradient intro. Prepare English-to-Bangla translation in the background on OCR entry, with a skip control and data-saving safeguards.
-- Put the Bangla translation action, first-use download size, and progress beside the editable result. Refresh the README and keep the toolbox version labeled Full.
+- Retry small English screenshot grids when the evidence supports it. Reading Assist can show a separate icon-reduced alternate without replacing the first reading.
+- Add an editable AI Arrange draft with a lightweight Bangla/English cleanup fallback. Keep the extracted text unchanged unless the user applies the draft.
 
-
-- Remove icon-only gutter noise from supported numbered screenshots in mixed-language OCR. Add an optional, downloaded English-to-Bangla model for browsers without native translation.
+- Remove automatic translation, grammar suggestions, and the 51 MB translation-model download. Keep full-image OCR, editable text, and clipboard and TXT exports.
+- Give the initial HTML a lightweight gradient intro.
+- Refresh the README and keep the toolbox version labeled Full.
+- Remove icon-only gutter noise from supported numbered screenshots in mixed-language OCR.
 
 - Reduce first-load OCR data with compressed engine delivery and faster standard language models. Show download progress and keep the first readable result if an optional pass times out.
 

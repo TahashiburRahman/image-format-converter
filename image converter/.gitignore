@@ -11,5 +11,3 @@ codecs/**/target/
 public/ocr/languages/
 
 public/ocr/rereader/
-
-public/translation/

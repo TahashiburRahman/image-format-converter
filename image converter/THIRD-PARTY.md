@@ -30,7 +30,3 @@ The hosted English screenshot rereader uses [PaddlePaddle en_PP-OCRv5_mobile_rec
 ## Toolbox PDF and code libraries
 
 [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) parses and renders PDFs. [pdf-lib](https://pdf-lib.js.org/) (MIT) creates and merges PDFs. [node-qrcode](https://github.com/soldair/node-qrcode) (MIT) encodes QR codes. [ZXing for JavaScript](https://github.com/zxing-js/library) is distributed with an Apache-2.0 license; it decodes codes from local image pixels without opening URL results. The exact versions are pinned in the lockfile and the license texts ship with the web and standalone builds.
-
-### Optional English-to-Bangla translation
-
-[Paar-en-bn by Udgam Labs](https://huggingface.co/udgamlabs/Paar-en-bn/tree/7ead4df9382146546848c13c3c17fcc5d42a27d4) is Apache-2.0. The browser worker uses [Transformers.js 3.8.1](https://github.com/huggingface/transformers.js/tree/3.8.1) (Apache-2.0) and its ONNX Runtime Web 1.22 preview (MIT; runtime notices included). The build pins the model revision and verifies artifact hashes, and distributes the model license and notices beside the assets. This option is downloaded from the app's own origin, not a remote translation API, and does not send text or images to the model publisher. It is not bundled in the standalone ZIP.

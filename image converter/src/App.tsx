@@ -1,5 +1,4 @@
 import { findTool } from './tools/catalog';
-import { prepareLocalTranslation } from './utils/localTranslation';
 import ocrLanguageList from '../ocr-languages.json';
 import type { OcrOptions } from './components/OcrView';
 import { flushSync } from 'react-dom';
@@ -638,7 +637,7 @@ export default function App() {
 
         {ocrOpened && <div hidden={activeTab !== 'converter' || workspaceMode !== 'ocr'}>
           <Suspense fallback={<p role="status">Opening OCR workspace…</p>}>
-            <OcrView visible={activeTab === 'converter' && workspaceMode === 'ocr'} recognize={runOcr} translate={prepareLocalTranslation} languageChoices={
+            <OcrView recognize={runOcr} languageChoices={
               isOfflineFileProtocol ? ocrChoices.filter(choice => choice.languages.every(code => bundledOcr.includes(code))) : ocrChoices
             } />
           </Suspense>
@@ -671,7 +670,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert Toolbox v1.0 Full · Runs on your device
+            LocalConvert Toolbox v1.0 Full Remastered · Runs on your device
           </span>
           <div className="flex items-center gap-4">
             <button

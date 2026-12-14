@@ -2,19 +2,21 @@
   <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
 </p>
 
-<h1 align="center">LocalConvert Toolbox v1.0 Full</h1>
+<h1 align="center">LocalConvert Toolbox v1.0 Full Remastered</h1>
 
 <p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
 <p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
 
 ## [Open LocalConvert Toolbox →](https://tahashiburrahman.github.io/image-format-converter/)
 
-[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 > [!TIP]
-> Drop in an iPhone photo to save it as JPG, or resize a batch with a 2 MB or 4 MB cap per image and download one ZIP.
+> **New in Remastered:** Turn images into editable text, then try **AI Arrange** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
 
 ## Convert & Resize
+
+Convert an iPhone photo to JPG, or resize up to 20 images and download them together in one ZIP.
 
 [![Featured tools: iPhone HEIC to JPG or PNG, bulk resize and file-size limit, JPG to PNG, and image to ICO](docs/images/featured-conversions.svg)](https://tahashiburrahman.github.io/image-format-converter/)
 
@@ -40,17 +42,24 @@ Use each image’s **W / H** fields for different output sizes. The lock preserv
 
 Need a specific batch width and height **and** a maximum file size? Use **Batch Size → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
 
+**Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
+
 ## Image to Text
 
-Open **Image to Text (OCR)** inside **Convert & Resize**. Choose up to eight images. OCR starts on selection, reads the whole image, and keeps batches in the order supplied by the picker. Edit each page, combine them into one editor, copy, or export a TXT. Bangla and English fields fill automatically when the browser supports the needed translation models. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
+[**Open Image to Text →**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr)
 
-If your browser cannot translate English to Bangla locally, opening **Image to Text** prepares a roughly 51 MB model in the background. You can skip the download, and it does not start automatically on Data Saver or a detected 2G connection. **বাংলায় অনুবাদ করুন** starts it manually when needed. The model translates English to Bangla without uploading text, preserves filenames, and is not bundled in the Offline ZIP. Convert & Resize alone does not download it.
+1. **Read:** Select up to eight images. OCR reads the whole image and keeps the order supplied by your file picker.
+2. **Arrange:** Try **AI Arrange** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
+3. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
 
-OCR reads the whole image. The website uses smaller standard models and shows download progress on the first run. The first readable result appears before optional checks finish. **Reading Assist** may take longer; use it for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The Bangla and English boxes are editable and copyable. Automatic results are marked **AI translated**. On supported desktop Chrome, ask for a separate English grammar suggestion, then translate that suggestion into Bangla. Both suggestions can be edited or copied without changing the OCR text. Missing or illegible writing still needs a human check.
+**50 OCR language packs** are available on the web, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. Packs load on demand, with download progress on first use. The Offline ZIP includes Bangla, English and Hindi.
 
-**AI reread:** On the website, a second on-device OCR model checks uncertain English entries in numbered screenshots. The model is loaded only when needed; your images stay on your device. Offline HTML still uses the bundled OCR reader. Switch between **System**, **Light**, and **Dark** from the header.
+<details>
+<summary>Reading Assist, handwriting and OCR limits</summary>
 
-**Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
+**Reading Assist** can take an extra pass on faint or tiny text. On the website, a second on-device OCR model checks uncertain English entries in numbered screenshots when needed; the offline HTML uses its bundled reader. Compatible desktop browsers can offer an optional on-device handwriting candidate for selected languages without overwriting the original result. Review difficult handwriting, missing text and uncertain matches against the original image.
+
+</details>
 
 ## What’s in the Toolbox
 
@@ -63,7 +72,7 @@ OCR reads the whole image. The website uses smaller standard models and shows do
 | Tables & data | CSV ↔ Excel, Word tables → Excel, PDF tables → CSV |
 | Images & codes | Invert Image, Text → Image, QR generator, QR/barcode/Wi-Fi scanning |
 
-PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password. Translation depends on the browser’s local language models.
+PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password.
 
 ## A little bonus: animated GIF ↔ WebP
 
@@ -79,7 +88,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**Toolbox v1.0 Full** is the current web edition. The Windows and Android builds below are older releases.
+**Toolbox v1.0 Full Remastered** is the current web edition. The Windows and Android builds below are older releases.
 
 | Edition | How to use it |
 | --- | --- |

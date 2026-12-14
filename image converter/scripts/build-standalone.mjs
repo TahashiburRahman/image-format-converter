@@ -42,7 +42,7 @@ if (!fs.existsSync(builtHtmlPath)) {
 
 const htmlContent = fs.readFileSync(builtHtmlPath);
 
-const readmeContent = `LocalConvert Toolbox v1.0 Full — Offline tools
+const readmeContent = `LocalConvert Toolbox v1.0 Full Remastered — Offline tools
 ======================================================
 
 How to open the standalone toolbox:
@@ -52,7 +52,7 @@ How to open the standalone toolbox:
 3. Drag and drop images or entire folders to convert formats and bulk resize locally.
 
 Notes:
-- Find PDF, Office, data, image and QR tools under All Tools. File processing stays in your browser. OCR translation still depends on browser/model availability.
+- Find PDF, Office, data, image and QR tools under All Tools. File processing stays in your browser.
 - Supported inputs: HEIC/HEIF still photos, PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
 - Supported outputs: WebP, PNG, JPG, AVIF, HEIC (HEIF container), GIF, ICO (single or multi-size), BMP, TIFF, SVG.
 - Animated GIF and WebP preserve animation when exported to either of those formats with ImageDecoder support; other outputs from these files save the first frame.

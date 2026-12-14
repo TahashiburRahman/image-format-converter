@@ -134,16 +134,11 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     with online.expect_download() as downloaded:
         online.get_by_role('button',name='Download .txt',exact=True).click()
     assert Path(downloaded.value.path()).read_text()=='A corrected line worth copying.'
-    # The two translation editors remain available and independent even without
-    # a browser that can download/run proprietary local Translator models.
-    online.get_by_role('textbox',name='বাংলা (Bangla)',exact=True).fill('বাংলা অনুবাদ')
-    online.get_by_role('textbox',name='English',exact=True).fill('English translation')
-    online.get_by_role('button',name='Copy Bangla translation',exact=True).click()
-    assert online.evaluate('navigator.clipboard.readText()')=='বাংলা অনুবাদ'
-    online.get_by_role('button',name='Copy English translation',exact=True).click()
-    assert online.evaluate('navigator.clipboard.readText()')=='English translation'
+    expect(online.locator('#ocr-translate-heading')).to_have_count(0)
+    expect(online.locator('#ocr-bangla-text, #ocr-english-text')).to_have_count(0)
+    assert not any('/translation/' in url for url in requests),requests
     assert editor.input_value()=='A corrected line worth copying.'
-    print('PASS independent editable and copyable OCR + Bangla + English boxes',flush=True)
+    print('PASS editable and copyable OCR with TXT export; no translation UI or download',flush=True)
 
     offline=chromium.new_context(offline=True,viewport={'width':360,'height':810}).new_page()
     external=[]

@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { prepareLocalTranslation, type TranslationJob } from '../utils/localTranslation';
-import { createBanglaModel } from '../utils/banglaModel';
-import { OcrGrammarReview } from './OcrGrammarReview';
-import ocrLanguages from '../../ocr-languages.json';
 import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visionReading';
-import { Copy, Download, FileText, ImagePlus, Languages, ScanText, X } from 'lucide-react';
+import { arrangeOcrText, basicArrangement } from '../utils/arrangeOcrText';
+import { Copy, Download, FileText, ImagePlus, ScanText, Sparkles, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
 export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
@@ -12,17 +9,8 @@ export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSign
 type OcrPage = { name: string; text: string; needsReview: boolean };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
 const maxOcrImages = 8;
-const autoBanglaKey = 'localconvert-auto-bangla-paused';
-type BrowserModels = { Translator?: { availability?: (options: {sourceLanguage: string; targetLanguage: string}) => Promise<string> } };
-function pauseBanglaByDefault() {
-  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (net?.saveData || ['slow-2g', '2g'].includes(net?.effectiveType ?? '') || !navigator.onLine) return true;
-  try { return localStorage.getItem(autoBanglaKey) === '1'; } catch { return false; }
-}
-
 type Choice = { label: string; languages: string[] };
-export type OcrTranslation = (sourceLanguage: string, hints: string[], signal: AbortSignal) => TranslationJob;
-type Props = { visible?: boolean; recognize: (file: File, options: OcrOptions) => Promise<OcrResult>; languageChoices?: Choice[]; translate?: OcrTranslation };
+type Props = { recognize: (file: File, options: OcrOptions) => Promise<OcrResult>; languageChoices?: Choice[] };
 
 const choices: Choice[] = [
   { label: 'English', languages: ['eng'] },
@@ -32,32 +20,12 @@ const choices: Choice[] = [
   { label: 'हिन्दी + English', languages: ['hin', 'eng'] },
 ];
 
-export function OcrView({ recognize, languageChoices = choices, translate, visible = true }: Props) {
+export function OcrView({ recognize, languageChoices = choices }: Props) {
   const [source, setSource] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [pages, setPages] = useState<OcrPage[]>([]);
   const [preview, setPreview] = useState('');
   const [language, setLanguage] = useState(0);
-  const [bangla, setBangla] = useState('');
-  const [english, setEnglish] = useState('');
-  const [banglaOrigin, setBanglaOrigin] = useState('');
-  const [englishOrigin, setEnglishOrigin] = useState('');
-  const [translationStatus, setTranslationStatus] = useState('');
-  const [translationSource, setTranslationSource] = useState('ocr');
-  const [translating, setTranslating] = useState(false);
-  const [downloadedBanglaEnabled,setDownloadedBanglaEnabled]=useState(false);
-  const [banglaSetup,setBanglaSetup]=useState<'scheduled'|'downloading'|'paused'|'ready'|'native'|'unavailable'>('scheduled');
-  const [banglaBytes,setBanglaBytes]=useState(0);
-  const banglaSetupAbort=useRef<AbortController|null>(null);
-  const fallbackAttempt=useRef(-1);
-  const [bnGrammarTarget, setBnGrammarTarget] = useState<HTMLDivElement | null>(null);
-  const [enGrammarTarget, setEnGrammarTarget] = useState<HTMLDivElement | null>(null);
-  const activeTranslation = useRef<AbortController | null>(null);
-  const warming = useRef<{ run: AbortController; job: TranslationJob; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const banglaBox = useRef<HTMLTextAreaElement>(null);
-  const englishBox = useRef<HTMLTextAreaElement>(null);
-  const banglaRevision = useRef(0);
-  const englishRevision = useRef(0);
   const [assist, setAssist] = useState(false);
   const visionBox = useRef<HTMLTextAreaElement>(null);
   const [vision, setVision] = useState<string | null>(null);
@@ -68,6 +36,10 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [draft, setDraft] = useState<{ text: string; source: string; mode: 'ai' | 'basic' } | null>(null);
+  const [arranging,setArranging] = useState(false);
+  const arrangeRun = useRef<AbortController | null>(null);
+  const draftBox = useRef<HTMLTextAreaElement>(null);
   const [output, setOutput] = useState('');
   const [result, setResult] = useState<OcrResult | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -83,16 +55,8 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
     const run = active.current;
     active.current = null;
     run?.abort();
-    const translation = activeTranslation.current;
-    activeTranslation.current = null;
-    translation?.abort();
     visionAbort.current?.abort();
-    releaseWarmup();
-  }, []);
-  useEffect(() => {
-    const picker = fileInput.current;
-    picker?.addEventListener('cancel', releaseWarmup);
-    return () => picker?.removeEventListener('cancel', releaseWarmup);
+    arrangeRun.current?.abort();
   }, []);
   useEffect(() => {
     setPreviewError(false);
@@ -102,80 +66,12 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
     return () => URL.revokeObjectURL(url);
   }, [source]);
 
-  useEffect(() => {
-    if (!visible || location.protocol === 'file:' || downloadedBanglaEnabled) return;
-    if (pauseBanglaByDefault()) { setBanglaSetup('paused'); return; }
-    const run = new AbortController();
-    banglaSetupAbort.current = run;
-    setBanglaSetup('scheduled');
-    setBanglaBytes(0);
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const start = setTimeout(async () => {
-      const native = (globalThis as BrowserModels).Translator;
-      if (native && !native.availability) { setBanglaSetup('native'); return; }
-      if (native?.availability) {
-        try {
-          const mode = await native.availability({sourceLanguage:'en',targetLanguage:'bn'});
-          if (run.signal.aborted) return;
-          if (['available','downloadable','downloading'].includes(mode)) {
-            setBanglaSetup('native');
-            return;
-          }
-        } catch { /* Try our bundled model instead. */ }
-      }
-      if (run.signal.aborted) return;
-      setBanglaSetup('downloading');
-      const model = createBanglaModel(run.signal, event => {
-        if (!run.signal.aborted && event.status === 'download') setBanglaBytes(event.bytes);
-      });
-      timeout = setTimeout(() => {
-        if (!run.signal.aborted) { run.abort(); setBanglaSetup('unavailable'); }
-      }, 420_000);
-      try {
-        await model.prepare();
-        if (!run.signal.aborted) { setDownloadedBanglaEnabled(true); setBanglaSetup('ready'); }
-      } catch {
-        if (!run.signal.aborted) setBanglaSetup('unavailable');
-      } finally {
-        clearTimeout(timeout);
-        model.close();
-      }
-    }, 900);
-    return () => {
-      clearTimeout(start);
-      clearTimeout(timeout);
-      run.abort();
-      if (banglaSetupAbort.current === run) banglaSetupAbort.current = null;
-    };
-  }, [visible, downloadedBanglaEnabled]);
-
-  // If the first scan finishes before the model download, translate that same
-  // result once setup is ready, but never replace text the user has edited.
-  useEffect(() => {
-    if (!visible || !downloadedBanglaEnabled || loading || translating || activeTranslation.current ||
-        bangla || banglaOrigin === 'Edited' || !/[A-Za-z]/.test(output) ||
-        (result?.confidence != null && result.confidence < 45) ||
-        outputRevision.current !== autoRevision.current || fallbackAttempt.current === outputRevision.current) return;
-    const prepared = prepareTranslation(true);
-    if (prepared) {
-      fallbackAttempt.current = outputRevision.current;
-      void finishTranslation(output, prepared);
-    }
-  }, [visible, downloadedBanglaEnabled, loading, translating, output, bangla, banglaOrigin, result]);
-
-  function stopAutoBangla() {
-    banglaSetupAbort.current?.abort();
-    try { localStorage.setItem(autoBanglaKey,'1'); } catch { /* State still stops this download. */ }
-    setBanglaSetup('paused');
-  }
-
   function changeText(value: string) {
     outputRef.current = value;
     outputRevision.current += 1;
     setOutput(value);
   }
   function cancel() {
-    if (active.current && activeTranslation.current) cancelTranslation();
     const run = active.current;
     active.current = null;
     run?.abort();
@@ -184,42 +80,29 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
     setLoading(false);
     setStatus('Cancelled. Your image and text are still here.');
   }
-  function releaseWarmup() {
-    const next = warming.current;
-    warming.current = null;
-    if (next) { clearTimeout(next.timer); next.run.abort(); next.job.close(); }
-  }
-  function modelSource() {
-    return translationSource === 'ocr' ? (chosen.languages.length === 1 ? chosen.languages[0] : 'auto') : translationSource;
-  }
   function openPicker() {
-    releaseWarmup();
-    // The picker can consume the click's transient activation. Start any
-    // first-time local model download first; no image or text is sent to it.
-    if (translate && !downloadedBanglaEnabled && !activeTranslation.current && (!outputRef.current.trim() || autoRevision.current === outputRevision.current)) {
-      const run = new AbortController();
-      const job = translate(modelSource(), chosen.languages, run.signal);
-      warming.current = { run, job, timer: setTimeout(releaseWarmup,90_000) };
-    }
     fileInput.current?.click();
   }
   function choose(input: FileList | null) {
     const files = Array.from(input ?? []);
-    if (!files.length) { releaseWarmup(); return; }
-    if (files.length > maxOcrImages) { releaseWarmup(); setError('Choose up to 8 images per OCR batch.'); return; }
+    if (!files.length) return;
+    if (files.length > maxOcrImages) { setError('Choose up to 8 images per OCR batch.'); return; }
     if (files.some(file => !/\.(png|jpe?g|webp|avif|heic|heif|gif|bmp|ico|tiff?|arw|nef|dng|cr3)$/i.test(file.name) &&
         !/^image\/(png|jpeg|webp|avif|hei[cf]|gif|bmp|x-icon|vnd\.microsoft\.icon|tiff)$/i.test(file.type))) {
-      releaseWarmup();
       setError('Choose a raster image, such as PNG, JPG or WebP.');
       return;
     }
-    if (activeTranslation.current) cancelTranslation();
     active.current?.abort();
     active.current = null;
     setLoading(false);
     setProgress(0);
     setError('');
     setResult(null);
+    const previousArrange = arrangeRun.current;
+    arrangeRun.current = null;
+    previousArrange?.abort();
+    setArranging(false);
+    setDraft(null);
     setVision(null);
     visionAbort.current?.abort();
     setSource(files[0]);
@@ -240,12 +123,6 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
     setLoading(true);
     setProgress(0);
     setStatus('Preparing text recognition…');
-    // Start a model download while the Extract click is still active. Do not
-    // replace user text or translate a reading that OCR has marked uncertain.
-    if (activeTranslation.current) cancelTranslation();
-    const prepared = canReplace ? prepareTranslation(true) : undefined;
-    if (!prepared) releaseWarmup();
-    let handedOff = false;
     let previewRevision: number | null = null;
     try {
       const readPage = (image: File, index: number, count: number) => recognize(image, {
@@ -306,26 +183,13 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
         changeText(reading.text);
         autoRevision.current = outputRevision.current;
         setStatus(skipped ? `Reading complete. ${skipped} image(s) need review and were skipped in the combined result.` : 'Reading complete. Review uncertain words against the image.');
-        if (prepared) {
-          if (prepared.requestedLocal) fallbackAttempt.current = outputRevision.current;
-          handedOff = true;
-          void finishTranslation(reading.text, prepared);
-        }
+
       }
     } catch (failure) {
       if (active.current !== run) return;
       setError(failure instanceof Error ? failure.message : 'Could not read this image. Try a smaller PNG or JPG.');
       setStatus('');
     } finally {
-      if (prepared && !handedOff) {
-        prepared.run.abort();
-        prepared.job.close();
-        if (activeTranslation.current === prepared.run) {
-          activeTranslation.current = null;
-          setTranslating(false);
-          setTranslationStatus('No automatic translation was made. Review the OCR reading first.');
-        }
-      }
       if (active.current === run) {
         active.current = null;
         setLoading(false);
@@ -372,68 +236,27 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
       }
     }
   }
-  function prepareTranslation(automatic = false, forceLocal = false) {
-    if (!translate || activeTranslation.current) return;
-    const requestedLocal=(forceLocal || downloadedBanglaEnabled) && location.protocol!=='file:';
-    const warm = automatic && !requestedLocal ? warming.current : null;
-    if (warm) { warming.current = null; clearTimeout(warm.timer); }
-    else releaseWarmup();
-    const run = warm?.run ?? new AbortController();
-    const localBangla=requestedLocal?createBanglaModel(run.signal,(report)=>{
-      if(activeTranslation.current!==run)return;
-      if (report.status==='ready') {
-        setDownloadedBanglaEnabled(true);
-        setBanglaSetup('ready');
-        setTranslationStatus('Bangla model ready. Translating on this device…');
-      } else setTranslationStatus(`Downloading the optional Bangla model… ${(report.bytes/1024/1024).toFixed(1)} MB received`);
-    }):undefined;
-    const job = localBangla
-      ? prepareLocalTranslation(forceLocal?'auto':modelSource(),chosen.languages,run.signal,localBangla)
-      : warm?.job ?? translate(modelSource(), chosen.languages, run.signal);
-    activeTranslation.current = run;
-    setTranslating(true);
-    setTranslationStatus('Preparing on-device translation…');
-    return { run, job, requestedLocal, bnRevision: banglaRevision.current, enRevision: englishRevision.current,
-      preserveBn: automatic && banglaOrigin === 'Edited', preserveEn: automatic && englishOrigin === 'Edited' };
-  }
-  async function finishTranslation(sourceText: string, prepared: NonNullable<ReturnType<typeof prepareTranslation>>) {
-    const { run, job, bnRevision, enRevision, preserveBn, preserveEn } = prepared;
-    const sourceRevision = outputRevision.current;
-    const timeout = setTimeout(() => {
-      if (activeTranslation.current === run) {
-        cancelTranslation();
-        setTranslationStatus('On-device translation timed out. Your text was kept.');
-      }
-    }, prepared.requestedLocal ? 420_000 : 120_000);
+  async function arrange() {
+    if (arrangeRun.current || !outputRef.current.trim()) return;
+    const source = outputRef.current;
+    const run = new AbortController();
+    arrangeRun.current = run;
+    setArranging(true);
+    const timer = setTimeout(() => run.abort(), 12_000);
     try {
-      if (activeTranslation.current !== run) return;
-      if (banglaOrigin !== 'Edited' && banglaRevision.current === bnRevision) { setBangla(''); setBanglaOrigin(''); }
-      if (englishOrigin !== 'Edited' && englishRevision.current === enRevision) { setEnglish(''); setEnglishOrigin(''); }
-      setTranslationStatus('Translating the current text…');
-      const { limitation } = await job.translate(sourceText, (target, text, originalLanguage) => {
-        if (activeTranslation.current !== run || sourceRevision !== outputRevision.current) return;
-        const origin = originalLanguage === target ? 'Original text' : 'AI translated';
-        if (target === 'bn' && !preserveBn && banglaRevision.current === bnRevision) { setBangla(text); setBanglaOrigin(origin); }
-        if (target === 'en' && !preserveEn && englishRevision.current === enRevision) { setEnglish(text); setEnglishOrigin(origin); }
-      });
-      if (activeTranslation.current !== run) return;
-      if (sourceRevision !== outputRevision.current) {
-        setTranslationStatus('The source text changed. Translate again to use the latest edit.');
-        return;
-      }
-      const edited = preserveBn || preserveEn || banglaRevision.current !== bnRevision || englishRevision.current !== enRevision;
-      setTranslationStatus(edited ? 'Your manual translation edits were kept.' : limitation ?? 'Translations ready. Review names and unclear words.');
-    } catch (failure) {
-      if (activeTranslation.current === run) setTranslationStatus(failure instanceof Error ? failure.message : 'Translation was unavailable. Your text was kept.');
+      const arranged = await Promise.race([
+        arrangeOcrText(source, run.signal),
+        new Promise<Awaited<ReturnType<typeof arrangeOcrText>>>(resolve => run.signal.addEventListener('abort',()=>{
+          resolve({text:basicArrangement(source),mode:'basic'});
+        },{once:true})),
+      ]);
+      if (arrangeRun.current === run) setDraft({ ...arranged, source });
     } finally {
-      clearTimeout(timeout);
-      job.close();
-      if (activeTranslation.current === run) {
-        activeTranslation.current = null;
-        setTranslating(false);
-      }
+      clearTimeout(timer);
+      if (arrangeRun.current === run) { arrangeRun.current = null; setArranging(false); }
     }
   }
+
   function combinePages() {
     const text = pages.map(page => page.text.trim()).filter(Boolean).join('\n\n');
     if (!text) return;
@@ -442,26 +265,6 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
   }
   function acceptReading(text: string) {
     changeText(text);
-    startTranslation();
-  }
-  function startTranslation() {
-    if (!outputRef.current.trim()) return;
-    const prepared = prepareTranslation();
-    if (prepared) void finishTranslation(outputRef.current, prepared);
-  }
-  function translateWithBanglaDownload() {
-    if (!outputRef.current.trim()) return;
-    banglaSetupAbort.current?.abort();
-    setBanglaSetup('paused');
-    const prepared = prepareTranslation(false, true);
-    if (prepared) void finishTranslation(outputRef.current, prepared);
-  }
-  function cancelTranslation() {
-    const run = activeTranslation.current;
-    activeTranslation.current = null;
-    run?.abort();
-    setTranslating(false);
-    setTranslationStatus('Translation cancelled. Your text was kept.');
   }
   function download() {
     if (!outputRef.current) return;
@@ -478,26 +281,19 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
   const field = 'rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
   const button = field + ' inline-flex min-h-11 items-center justify-center gap-2 py-2 font-semibold hover:bg-slate-50 disabled:opacity-50';
   const confidence = result?.confidence;
-  const showBanglaModelAction = /[A-Za-z]/.test(output) && location.protocol !== 'file:' && !bangla.trim();
   return (
     <section aria-labelledby="ocr-heading" className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <header className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-red-50 p-5 sm:p-8">
         <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700">LocalConvert / OCR</p>
         <h1 id="ocr-heading" className="text-3xl font-bold tracking-tight text-slate-950">Image to Text</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">Extract text from a photo or scan, edit it, then copy or download it. Choose an image to read the whole page automatically. The two language boxes fill when supported. Images stay on your device. First use may need a language download.</p>
-        {!downloadedBanglaEnabled && location.protocol !== 'file:' && (banglaSetup === 'scheduled' || banglaSetup === 'downloading') && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
-            <p role="status">Preparing offline English → Bangla (~51 MB on first use){banglaBytes ? ` · ${(banglaBytes / 1e6).toFixed(1)} MB received` : ''}. You can extract text now.</p>
-            <button type="button" className={button} onClick={stopAutoBangla}>Skip model download</button>
-          </div>
-        )}
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">Extract text from a photo or scan, edit it, then copy or download it. Choose an image to read the whole page automatically. Select the languages already written in your image. Files stay on your device; first use may download a recognition pack.</p>
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <div className={'rounded-xl border border-dashed p-4 text-center ' + (dragging ? 'border-red-600 bg-red-50' : 'border-slate-300 bg-slate-50')}
             onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
             onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-            onDrop={(event) => { event.preventDefault(); setDragging(false); releaseWarmup(); choose(event.dataTransfer.files); }}>
+            onDrop={(event) => { event.preventDefault(); setDragging(false); choose(event.dataTransfer.files); }}>
             <input ref={fileInput} type="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.avif,.heic,.heif,.gif,.bmp,.ico,.tif,.tiff,.arw,.nef,.dng,.cr3,image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/x-icon,image/tiff"
               onChange={(event) => { choose(event.currentTarget.files); event.currentTarget.value = ''; }} />
             <button type="button" className={button} onClick={openPicker}><ImagePlus aria-hidden="true" size={18} />{source ? 'Replace images' : 'Choose images'}</button>
@@ -510,6 +306,7 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
               {languageChoices.map((choice, index) => <option key={choice.languages.join('+')} value={index}>{choice.label}</option>)}
             </select>
           </label>
+          <p className="text-xs text-slate-600">For an English-only screenshot, choose English. Use বাংলা + English only when both are in the image.</p>
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
             <input type="checkbox" checked={assist} disabled={loading} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
             <span><strong className="block text-slate-900">Reading Assist (experimental)</strong>Tries a second pass for small, faint or handwritten text. It can misread characters and cannot recover missing detail. Verify the result against your image.</span>
@@ -535,6 +332,29 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
             </div>
           </div>
           <textarea id="ocr-editable-text" ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={loading || arranging || !output.trim()} onClick={() => void arrange()} className={button}>
+              <Sparkles size={16} aria-hidden="true" />{arranging ? 'Arranging…' : 'AI Arrange'}
+            </button>
+            <p className="text-xs text-slate-600">Review a separate draft. Your original stays untouched.</p>
+          </div>
+          {draft && <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-labelledby="ocr-arranged-label">
+            <label id="ocr-arranged-label" htmlFor="ocr-arranged-text" className="block font-semibold">Arranged draft</label>
+            <p className="text-xs text-slate-700">{draft.mode === 'ai'
+              ? 'On-device AI suggestion. Review any words added in brackets.'
+              : 'Basic local cleanup: spacing and a few common corrections. No AI model used or downloaded.'} Unreadable words still need review.</p>
+            <textarea id="ocr-arranged-text" ref={draftBox} value={draft.text} onChange={event => setDraft({...draft,text:event.currentTarget.value})}
+              className={field + ' font-bangla block min-h-44 w-full resize-y py-2'} dir="auto" spellCheck={false} />
+            {output !== draft.source && <p className="text-xs text-amber-900">The original changed. Run AI Arrange again before replacing it.</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!draft.text.trim() || output !== draft.source} onClick={() => {
+                changeText(draft.text);
+                setDraft(null);
+              }} className={button}>Use arranged draft</button>
+              <button type="button" disabled={!draft.text.trim()} onClick={() => void copy(draft.text,draftBox)} className={button}>Copy arranged draft</button>
+              <button type="button" onClick={() => setDraft(null)} className={button}>Discard draft</button>
+            </div>
+          </section>}
           {result && (
             <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence describes text OCR found, not how much it found. Check small text and missing lines against the image.</p>
@@ -551,6 +371,8 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
               {result.alternative?.trim() && result.alternative.trim() !== result.text.trim() &&
                 <details><summary className="cursor-pointer font-semibold">View alternate reading</summary>
                   <pre dir="auto" className="my-2 max-h-44 overflow-auto whitespace-pre-wrap break-words font-sans">{result.alternative}</pre>
+                  <p className="mb-2 text-xs">Compare this reading with the image. For screenshots, the alternate pass can omit colored text along with decorative icons.</p>
+                  <button type="button" disabled={result.alternative.trim() === output.trim()} onClick={() => acceptReading(result.alternative!)} className={button}>Use alternate reading</button>
                 </details>}
             </div>
           )}
@@ -577,69 +399,6 @@ export function OcrView({ recognize, languageChoices = choices, translate, visib
               }} className={field + ' font-bangla min-h-20 w-full resize-y py-2'} dir="auto" readOnly={loading} />
             </div>)}
           </section>}
-          <section aria-labelledby="ocr-translate-heading" className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-1">
-                <h2 id="ocr-translate-heading" className="flex items-center gap-2 text-lg font-bold text-slate-950"><Languages size={18} aria-hidden="true" />Translate</h2>
-                <p className="text-sm text-slate-700">Edit and copy either result without changing your OCR text.</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={!translate || !output.trim() || translating} onClick={startTranslation} className={button}>Translate to Bangla &amp; English</button>
-                {translating && <button type="button" onClick={cancelTranslation} className={button}>Cancel translation</button>}
-              </div>
-            </div>
-            <label className="flex max-w-xs flex-col gap-1 text-sm font-medium text-slate-700">
-              Translation source
-              <select value={translationSource} disabled={loading || translating} onChange={event => setTranslationSource(event.currentTarget.value)}
-                className="min-h-11 rounded-lg border border-slate-300 bg-white px-3">
-                <option value="ocr">Use OCR language</option>
-                <option value="auto">Detect Bangla, Hindi and English text</option>
-                {ocrLanguages.map(([code, , label]) => <option key={code} value={code}>{label}</option>)}
-              </select>
-            </label>
-            <p className="text-xs leading-relaxed text-slate-600">Translation runs on your device when supported. The retry button also translates your latest edits. Filenames like API.md stay as written.</p>
-            <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
-              <div className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="ocr-bangla-text" className="font-semibold text-slate-900"><span>বাংলা (Bangla)</span></label>
-                  {bangla && banglaOrigin && <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700">{banglaOrigin}</span>}
-                  <button type="button" aria-label="Copy Bangla translation" disabled={!bangla} onClick={() => copy(bangla, banglaBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
-                </div>
-                <div ref={setBnGrammarTarget} />
-                <textarea id="ocr-bangla-text" lang="bn" dir="auto" ref={banglaBox} value={bangla} onChange={(event) => { banglaRevision.current += 1; setBangla(event.target.value); setBanglaOrigin('Edited'); }} placeholder={translating ? 'Waiting for translation…' : 'Bangla translation will appear here.'}
-                  className={field + ' font-bangla block min-h-32 w-full resize-y py-2'} />
-                {showBanglaModelAction && (
-                  <div className="space-y-2 border-t border-slate-200 pt-3">
-                    <p id="ocr-bangla-model-help" className="text-sm leading-relaxed text-slate-700">
-                      {downloadedBanglaEnabled
-                        ? 'Use the on-device model to translate the English text above.'
-                        : 'First use downloads about 51 MB. Wi-Fi recommended. Your image and text are not uploaded.'}
-                    </p>
-                    <button type="button" aria-describedby="ocr-bangla-model-help" disabled={loading || translating}
-                      onClick={translateWithBanglaDownload}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50 sm:w-auto">
-                      <Languages size={16} aria-hidden="true" /><span lang="bn" className="font-bangla">বাংলায় অনুবাদ করুন</span>
-                    </button>
-                  </div>
-                )}
-                <p role="status" className="text-sm leading-relaxed text-slate-700">{translationStatus}</p>
-              </div>
-              <div className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="ocr-english-text" className="font-semibold text-slate-900">English</label>
-                  {english && englishOrigin && <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700">{englishOrigin}</span>}
-                  <button type="button" aria-label="Copy English translation" disabled={!english} onClick={() => copy(english, englishBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
-                </div>
-                <div ref={setEnGrammarTarget} />
-                <textarea id="ocr-english-text" lang="en" dir="auto" ref={englishBox} value={english} onChange={(event) => { englishRevision.current += 1; setEnglish(event.target.value); setEnglishOrigin('Edited'); }} placeholder={translating ? 'Waiting for translation…' : 'Original or translated English will appear here.'}
-                  className={field + ' block min-h-32 w-full resize-y py-2'} />
-              </div>
-            </div>
-            {output.trim() && !bangla.trim() && translationStatus && !translating && (
-              <p className="text-xs text-slate-600">Need a cloud alternative? Copy the OCR text yourself, then paste it in <a className="underline" target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=auto&amp;tl=bn&amp;op=translate">Google Translate</a>. LocalConvert does not send your text there.</p>
-            )}
-            <OcrGrammarReview bnAction={bangla ? bnGrammarTarget : null} enAction={english ? enGrammarTarget : null} english={english || (chosen.languages.length === 1 && chosen.languages[0] === 'eng' ? output : '')} field={field} button={button} />
-          </section>
         </div>
       </div>
     </section>

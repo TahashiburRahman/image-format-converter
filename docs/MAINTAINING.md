@@ -42,18 +42,16 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 
 ### OCR stress cases
 
-The Chromium smoke test covers Bangla–English and Hindi–English in one image, a blank image, and preserving edits when retrying a multiscale page as a whole image. Whole-page OCR can omit tiny rows despite high reported confidence. A separate real-handwritten MNIST digit sample was misread; erased and handwritten text are not reliably recoverable. AI grammar and translation adapters are checked with test doubles; no actual local model accuracy is asserted. The Bangla grammar draft is translated from the English suggestion, not a native Bangla proofread.
+AI Arrange never starts an AI model download. A ready browser English model may offer an editable suggestion; numbers, filenames and explicit unreadable markers must survive unchanged. Bangla and unsupported browsers use basic cleanup, not a generative model.
 
-The OCR picker accepts up to eight images; it processes files sequentially in the order received from the browser. If the on-device Translator is supported, the picker click starts language-model preparation before OCR completes. Translation results do not replace original OCR text. An English copy of English source text is labeled Original text, not AI translated. Bangla grammar drafts are generated via English on supported browsers, not by proofing Bangla directly. Keep real user images out of source and test only with their local copy.
+The Chromium smoke test covers Bangla–English and Hindi–English in one image, a blank image, and preserving edits when retrying a multiscale page as a whole image. Whole-page OCR can omit tiny rows despite high reported confidence. A separate real-handwritten MNIST digit sample was misread; erased and handwritten text are not reliably recoverable. A test double verifies the optional handwriting candidate stays independent of editable OCR.
 
-## Toolbox v1.0 Full web edition
+The OCR picker accepts up to eight images; it processes files sequentially in the order received from the browser. Keep real user images out of source and test only with their local copy.
+
+## Toolbox v1.0 Full Remastered web edition
 
 Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project or replace old native release assets.
 
 ### OCR on slow connections
 
 Standard hosted OCR uses the verified fast language set and a compressed engine asset, retaining the more accurate Bangla model in mixed Bangla and English mode; Reading Assist can use the bundled higher-accuracy language models. The standalone edition continues to use bundled English, Bangla and Hindi without a download. Asset loading, the first reading and optional checks have separate deadlines. A completed reading is shown immediately and kept if an optional check fails, unless the user intentionally replaces it. The larger rereader is skipped on slow connections and data saver. Run tests/smoke_ocr_speed.py with --slow to exercise a cold Android-like Chromium profile at roughly 0.56 Mbps, as well as blocked asset recovery.
-
-### Optional English-to-Bangla model
-
-The hosted site lets users explicitly download the model when their browser lacks native translation. Never start this download while opening OCR or reading an image. A worker runs quantized inference with remote models disabled; existing OCR and native translation remain independent. The browser may cache model assets, but the Offline ZIP excludes them. Run tests/smoke_bangla_download.py against the production build to test real translation with native Translator disabled. The browser build does not use the Node CUDA backend; use ONNXRUNTIME_NODE_INSTALL_CUDA=skip with npm ci.

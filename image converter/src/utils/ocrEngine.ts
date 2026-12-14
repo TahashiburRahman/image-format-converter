@@ -70,6 +70,81 @@ function withoutIconGutter(page: Page): PageReading {
   return { ...original, numbered: candidates, text: remaining.map(row => normalized.get(row.trim()) ?? row).join('\n').replace(/\n{3,}/g, '\n\n').trim() };
 }
 
+type LayoutEvidence = { words: string[]; smallGrid: boolean };
+function layoutEvidence(page: Page): LayoutEvidence {
+  const lines = page.blocks?.flatMap(block => block.paragraphs.flatMap(p => p.lines)) ?? [];
+  const reliable = lines.flatMap(line => line.words.flatMap(word => {
+    const text = word.text.normalize('NFKC').toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '');
+    return word.confidence >= 74 && /\p{L}/u.test(text) && text.length >= 2 ? [{ text, height: word.bbox.y1 - word.bbox.y0 }] : [];
+  }));
+  const words = reliable.map(item => item.text);
+  if (reliable.length < 18) return { words, smallGrid: false };
+  const sizes = reliable.map(item => item.height).sort((a, b) => a - b);
+  const height = sizes[Math.floor(sizes.length / 2)];
+  if (height < 5 || height > 17) return { words, smallGrid: false };
+  const byRow = lines.filter(line => line.words.length > 1 && line.words.length <= 8 &&
+    /\p{L}/u.test(line.text)).map(line => line.bbox).sort((a, b) => a.y1 - b.y1);
+  const rows: { baseline: number; boxes: Rect[] }[] = [];
+  for (const box of byRow) {
+    const row = rows[rows.length - 1];
+    if (!row || box.y1 - row.baseline > height * 0.7) rows.push({ baseline: box.y1, boxes: [box] });
+    else row.boxes.push(box);
+  }
+  const columns = rows.filter(row => {
+    const boxes = [...row.boxes].sort((a, b) => a.x0 - b.x0);
+    return boxes.some((box, index) => index > 0 && box.x0 - boxes[index - 1].x1 >= height * 2);
+  });
+  // Isolated, repeated rows with wide horizontal gaps resemble grids of UI
+  // labels. Dense paragraphs or ordinary lines should stay on the fast path.
+  return { words, smallGrid: columns.filter((row, i) => i > 0 &&
+    row.baseline - columns[i - 1].baseline >= height * 2).length >= 2 };
+}
+
+function substantiallyImproved(original: LayoutEvidence, retry: LayoutEvidence): boolean {
+  if (retry.words.length < original.words.length + Math.max(2, original.words.length * .05)) return false;
+  const available = new Map<string, number>();
+  for (const text of retry.words) available.set(text, (available.get(text) ?? 0) + 1);
+  let retained = 0;
+  for (const text of original.words) {
+    const count = available.get(text) ?? 0;
+    if (count > 0) { available.set(text, count - 1); retained++; }
+  }
+  return retained >= original.words.length * .84;
+}
+
+function removeProvenGridIconPrefixes(page: Page, context: CanvasRenderingContext2D): PageReading {
+  const reading = withoutIconGutter(page);
+  if (reading.numbered || !page.blocks) return reading;
+  const raw = reading.text.split('\n');
+  const unique = new Map<string, number>();
+  for (const line of raw) unique.set(line.trim(), (unique.get(line.trim()) ?? 0) + 1);
+  const candidates: Array<{ original: string; cleaned: string }> = [];
+  for (const line of page.blocks.flatMap(block => block.paragraphs.flatMap(p => p.lines))) {
+    const [first, second] = line.words;
+    if (!first || !second || first.confidence >= 67 || second.confidence < 38) continue;
+    const a = first.bbox, b = second.bbox;
+    const height = a.y1 - a.y0, width = a.x1 - a.x0;
+    if (height < (b.y1 - b.y0) * 1.45 || width < 6 || height > 100 || width > height * 1.1 ||
+      b.x0 - a.x1 < 2 || b.x0 - a.x1 > height ||
+      Array.from(first.text.matchAll(/[\p{L}\p{N}]/gu)).length > 2 || /^\d+[.,:)]$/u.test(first.text)) continue;
+    const original = line.text.trim();
+    if (unique.get(original) !== 1 || !original.startsWith(first.text + ' ')) continue;
+    // Strongly colored, icon-sized marks in front of dark UI labels. Avoid
+    // removing any prefix based only on confidence or recognized characters.
+    const pixels = context.getImageData(a.x0, a.y0, width, height).data;
+    let colored = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const max = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+      const min = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+      if (max - min >= 50 && min < 190) colored++;
+    }
+    if (colored >= width * height * .08) candidates.push({ original, cleaned: original.slice(first.text.length).trimStart() });
+  }
+  if (candidates.length < 3) return reading;
+  const normalized = new Map(candidates.map(({ original, cleaned }) => [original, cleaned]));
+  return { ...reading, text: raw.map(line => normalized.get(line.trim()) ?? line).join('\n') };
+}
+
 function closeTranscription(original: string, candidate: string) {
   if (!/^[ -~]+$/.test(candidate) || !/[A-Za-z]/.test(candidate) || candidate.length > 120) return false;
   if ((original.match(/\d+/g) ?? []).join('|') !== (candidate.match(/\d+/g) ?? []).join('|')) return false;
@@ -270,6 +345,36 @@ function contrast(canvas: HTMLCanvasElement, signal: AbortSignal) {
   return { contrastSpan: hi - lo };
 }
 
+// This is deliberately an alternate for light screenshots, never a primary
+// transcription: bright colored text can disappear with decorative icons.
+function maskLightScreenDecoration(canvas: HTMLCanvasElement, signal: AbortSignal): boolean {
+  signal.throwIfAborted();
+  if (canvas.width * canvas.height > 3_000_000) return false;
+  const context = canvas.getContext('2d');
+  if (!context) return false;
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = image;
+  let sampled = 0, light = 0, dark = 0, colorful = 0;
+  const level = (i: number) => (data[i] + data[i + 1] + data[i + 2]) / 3;
+  const chroma = (i: number) => Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]);
+  for (let i = 0; i < data.length; i += 28) {
+    const luma = level(i);
+    sampled++;
+    if (luma >= 230) light++;
+    if (luma < 100) dark++;
+    if (luma > 90 && luma <= 216 && chroma(i) > 38) colorful++;
+  }
+  if (light < sampled * .80 || dark < sampled * .006 ||
+    colorful < sampled * .001 || colorful > sampled * .04) return false;
+  for (let i = 0; i < data.length; i += 4) {
+    const luma = level(i);
+    data[i] = data[i + 1] = data[i + 2] = luma > 216 || luma > 90 && chroma(i) > 38 ? 255 : luma;
+  }
+  signal.throwIfAborted();
+  context.putImageData(image, 0, 0);
+  return true;
+}
+
 // Bound initialization and recognition even when a library promise doesn't settle.
 function withAbort<T>(promise: Promise<T>, signal: AbortSignal) {
   return new Promise<T>((resolve, reject) => {
@@ -340,6 +445,7 @@ self.addEventListener('message', event => {
 `;
     workerUrl = URL.createObjectURL(new Blob([core, '\n;\n', normalizeInitialize, '\n;\n', script], { type: 'text/javascript' }));
     let pass = 0;
+    let checkingGrid = false;
     const ready = tess.createWorker(packs, tess.OEM.LSTM_ONLY, {
       workerPath: workerUrl,
       workerBlobURL: false,
@@ -349,7 +455,7 @@ self.addEventListener('message', event => {
         if (signal.aborted) return;
         if (status === 'recognizing text') {
           progress(options, (pass ? .63 : .18) + fraction * (options.mode === 'assist' ? .30 : .73),
-            pass ? 'Checking a contrast-enhanced reading…' : 'Reading image…');
+            checkingGrid ? 'Checking small labels across the image…' : pass ? 'Checking a contrast-enhanced reading…' : 'Reading image…');
         }
       },
       errorHandler: () => undefined,
@@ -359,16 +465,47 @@ self.addEventListener('message', event => {
       return w;
     });
     const engine = await withAbort(ready, signal);
-    const run = async (image = input) => {
+    const readPage = async (image = input) => {
       const { data } = await withAbort(engine.recognize(image, {}, { blocks: true }), signal);
-      return withoutIconGutter(data);
+      return data;
     };
+    const run = async (image = input) => withoutIconGutter(await readPage(image));
     await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.AUTO }), signal);
-    let original = await run();
+    const firstPage = await readPage();
+    let original = withoutIconGutter(firstPage);
+    let gridAlternative: string | undefined;
     if (original.text) {
       firstReading = { text: original.text, confidence: original.confidence, passes: 1, reviewRows: reviewRows(original) };
       try { options.onPreview?.(firstReading); } catch { /* Preview cannot interrupt recognition. */ }
       setDeadline(options.mode==='assist' ? 22_000 : 12_000,'Optional OCR checks reached their limit.');
+    }
+    if (options.mode === 'standard' && lang.length === 1 && lang[0] === 'eng' && original.text && !original.numbered &&
+      input.width * input.height <= 1_200_000 && Math.max(input.width, input.height) <= 1500) {
+      const firstLayout = layoutEvidence(firstPage);
+      const scale = Math.min(2, 2400 / Math.max(input.width, input.height), Math.sqrt(3_600_000 / (input.width * input.height)));
+      if (firstLayout.smallGrid && scale >= 1.45) {
+        const larger = document.createElement('canvas');
+        try {
+          larger.width = Math.round(input.width * scale);
+          larger.height = Math.round(input.height * scale);
+          const ctx = larger.getContext('2d', { alpha: false, willReadFrequently: true });
+          if (ctx) {
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(input, 0, 0, larger.width, larger.height);
+            pass++;
+            checkingGrid = true;
+            progress(options, .70, 'Checking small labels across the image…');
+            const retry = await readPage(larger);
+            if (substantiallyImproved(firstLayout, layoutEvidence(retry))) {
+              const refined = removeProvenGridIconPrefixes(retry, ctx);
+              if (refined.text && refined.text !== original.text) {
+                gridAlternative = original.text;
+                original = refined;
+              }
+            }
+          }
+        } finally { checkingGrid = false; releaseCanvas(larger); }
+      }
     }
     if (original.numbered && [...original.numbered.values()].some(row => row.confidence < 40) && input.width * input.height <= 1_600_000) {
       // A local high-contrast retry for ambiguous labels in icon-based lists.
@@ -410,7 +547,7 @@ self.addEventListener('message', event => {
       original = await rereadUncertainLabels(original, input, signal);
     }
     if (options.mode !== 'assist') {
-      if (original.text) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), aiReviewed: original.aiReviewed, passes: pass + 1 };
+      if (original.text) return { text: original.text, confidence: original.confidence, alternative: gridAlternative, reviewRows: reviewRows(original), aiReviewed: original.aiReviewed, passes: pass + 1 };
       // Small captions and CJK lines can be missed by automatic page segmentation.
       pass++;
       await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_LINE }), signal);
@@ -418,6 +555,14 @@ self.addEventListener('message', event => {
       return { text: retry.text, confidence: retry.confidence, passes: pass + 1 };
     }
     pass++;
+    if (lang.length === 1 && lang[0] === 'eng' && original.text && !original.numbered && maskLightScreenDecoration(input, signal)) {
+      progress(options, .60, 'Checking a reading without colored decoration…');
+      const alternate = await run();
+      return {
+        text: original.text, confidence: original.confidence, passes: pass + 1,
+        alternative: alternate.text && alternate.text !== original.text ? alternate.text : undefined,
+      };
+    }
     progress(options, .60, 'Enhancing contrast and checking small text…');
     const { contrastSpan } = contrast(input, signal);
     if (contrastSpan < 3) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), aiReviewed: original.aiReviewed, passes: pass + 1 };

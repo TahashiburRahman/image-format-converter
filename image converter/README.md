@@ -1,4 +1,4 @@
-# LocalConvert Toolbox v1.0 Full
+# LocalConvert Toolbox v1.0 Full Remastered
 
 **Convert & Resize** is a single browser workspace for converting and resizing one image or a batch. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
 
@@ -32,4 +32,4 @@ Each row has independent W/H fields and an aspect lock. Unlocked rows pad instea
 
 Run `python tests/smoke_responsive.py /path/to/chromium` to check the built hosted app at 320–1280 px, including the resize controls, deferred Bengali font, security policy, and export feedback.
 
-Image to Text runs Tesseract in a browser worker. The hosted build includes 50 optional OCR languages, with Bangla, English, and Hindi baked into the offline bundle. Run the smoke_ocr.py test after building. Chrome-provided AI/translation features are optional; those models can be large and language/device-dependent.
+Image to Text runs Tesseract in a browser worker. The hosted build includes 50 optional OCR languages, with Bangla, English, and Hindi baked into the offline bundle. Run the smoke_ocr.py test after building. Browser-provided handwriting recognition is optional and device-dependent. The editor returns recognized text in its original language.
