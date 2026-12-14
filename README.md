@@ -6,16 +6,14 @@
 
 Free image converter and resizer. No uploads, no account, no daily quota.
 
-[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
-## Why use LocalConvert?
+## What you can do
 
-| When you need to… | What LocalConvert does |
-| --- | --- |
-| Convert photos you'd rather keep private | Processes files on your device instead of sending them to a conversion server. |
-| Get through a folder without a daily quota | Converts up to 20 files per batch, one at a time, and downloads results as a ZIP. Start another batch whenever you need. |
-| Open an iPhone photo on another device | Converts HEIC/HEIF to JPG or PNG. You can also export to HEIC. |
-| Keep an animation moving | Converts GIF to animated WebP and back while preserving frame order, timing within format limits, and loops. |
+- **iPhone HEIC → JPG or PNG:** Open iPhone photos in apps, on devices, or in forms that don’t accept HEIC.
+- **Bulk resize with a file-size limit:** Resize up to 20 images at once, set a per-image 2 MB or 4 MB cap, and download the batch as a ZIP.
+- **JPG → PNG:** Save a PNG copy when a tool requires it. This does not restore detail lost to JPEG compression.
+- **Image → ICO:** Turn a logo or image into a favicon or Windows icon, with one size or multiple sizes in the same file.
 
 Drop one image or a batch into **Convert & Resize**. Choose **Save as** and resize or convert in the same workspace. **Target KB** caps each still image at up to **4 MB (4,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
@@ -23,9 +21,9 @@ Use each image’s **W / H** fields for different output sizes. The lock preserv
 
 Need a specific batch width and height **and** a maximum file size? Use **Batch Size → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
 
-## Animated GIF ↔ WebP
+## A little bonus: animated GIF ↔ WebP
 
-**v1.2:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
+Both previews move, so you can see the animation survived the conversion.
 
 ![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both the original and converted previews animate.](docs/images/animation-demo.gif)
 
