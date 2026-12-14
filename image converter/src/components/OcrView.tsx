@@ -6,7 +6,7 @@ import { Copy, Download, FileText, ImagePlus, ScanText, Sparkles, X } from 'luci
 export type OcrMode = 'standard' | 'assist';
 export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
 export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; onPreview?: (reading: OcrResult) => void; crop?: OcrCrop };
-type OcrPage = { name: string; text: string; needsReview: boolean };
+type OcrPage = { name: string; text: string; needsReview: boolean; newReading?: string };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
 const maxOcrImages = 8;
 type Choice = { label: string; languages: string[] };
@@ -49,7 +49,9 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   const resultBox = useRef<HTMLTextAreaElement>(null);
   const outputRef = useRef('');
   const outputRevision = useRef(0);
-  const autoRevision = useRef(-1);
+  const autoRevision = useRef(0);
+  const sourceRevision = useRef(0);
+  const manualPages = useRef(new Map<number, string>());
 
   useEffect(() => () => {
     const run = active.current;
@@ -57,6 +59,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     run?.abort();
     visionAbort.current?.abort();
     arrangeRun.current?.abort();
+    sourceRevision.current++;
   }, []);
   useEffect(() => {
     setPreviewError(false);
@@ -75,8 +78,9 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     const run = active.current;
     active.current = null;
     run?.abort();
-    visionAbort.current?.abort();
+    const previousVision = visionAbort.current;
     visionAbort.current = null;
+    previousVision?.abort();
     setLoading(false);
     setStatus('Cancelled. Your image and text are still here.');
   }
@@ -86,14 +90,19 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   function choose(input: FileList | null) {
     const files = Array.from(input ?? []);
     if (!files.length) return;
-    if (files.length > maxOcrImages) { setError('Choose up to 8 images per OCR batch.'); return; }
+    if (files.length > maxOcrImages) { setError('Images were not replaced. Choose up to 8 per batch.'); return; }
     if (files.some(file => !/\.(png|jpe?g|webp|avif|heic|heif|gif|bmp|ico|tiff?|arw|nef|dng|cr3)$/i.test(file.name) &&
         !/^image\/(png|jpeg|webp|avif|hei[cf]|gif|bmp|x-icon|vnd\.microsoft\.icon|tiff)$/i.test(file.type))) {
-      setError('Choose a raster image, such as PNG, JPG or WebP.');
+      setError('Images were not replaced. Choose a raster image, such as PNG, JPG or WebP.');
       return;
     }
-    active.current?.abort();
+    const previousRead = active.current;
     active.current = null;
+    previousRead?.abort();
+    sourceRevision.current++;
+    manualPages.current.clear();
+    changeText('');
+    autoRevision.current = outputRevision.current;
     setLoading(false);
     setProgress(0);
     setError('');
@@ -104,19 +113,24 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     setArranging(false);
     setDraft(null);
     setVision(null);
-    visionAbort.current?.abort();
+    setPreview('');
+    setPreviewError(false);
+    const previousVision = visionAbort.current;
+    visionAbort.current = null;
+    previousVision?.abort();
     setSource(files[0]);
     setBatchFiles(files);
     setPages([]);
     void start(files[0], files);
   }
   async function start(file = source, files = batchFiles) {
-    if (!file || active.current) return;
+    if (!file || active.current || visionAbort.current) return;
     const selected = languageChoices[language] ?? languageChoices[0] ?? choices[0];
     const run = new AbortController();
-    const outputBeforeRun = outputRef.current;
     const revisionBeforeRun = outputRevision.current;
-    const canReplace = !outputBeforeRun.trim() || autoRevision.current === revisionBeforeRun;
+    const canReplace = autoRevision.current === revisionBeforeRun;
+    const isSameSource = file === source;
+    const preserveUntilComplete = isSameSource && !!outputRef.current.trim();
     active.current = run;
     setResult(null);
     setError('');
@@ -131,7 +145,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
         signal: run.signal,
         crop: wholeImage,
         onPreview: (previewReading) => {
-          if (count !== 1 || active.current !== run || !canReplace || outputRevision.current !== revisionBeforeRun ||
+          if (count !== 1 || active.current !== run || preserveUntilComplete || !canReplace || outputRevision.current !== revisionBeforeRun ||
               !previewReading.text.trim() || (previewReading.confidence !== null && previewReading.confidence < 45)) return;
           changeText(previewReading.text);
           previewRevision = outputRevision.current;
@@ -146,49 +160,61 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
       });
       let reading: OcrResult;
       let skipped = 0;
+      let keptPageEdits = false;
       if (files.length <= 1) reading = await readPage(file, 0, 1);
       else {
-        const completed: OcrPage[] = [];
         const approved: string[] = [];
         let passes = 0;
-        setPages([]);
         for (const [index, image] of files.entries()) {
           if (active.current !== run) return;
+          let text = '', needsReview = true;
           try {
             const r = await readPage(image, index, files.length);
             if (active.current !== run) return;
             passes += r.passes;
-            const needsReview = !r.text.trim() || (r.confidence !== null && r.confidence < 45);
-            completed.push({ name: image.name, text: r.text, needsReview });
-            if (needsReview) skipped++;
-            else approved.push(r.text.trim());
+            text = r.text;
+            needsReview = !text.trim() || (r.confidence !== null && r.confidence < 45);
           } catch {
             if (active.current !== run) return;
-            skipped++;
-            completed.push({ name: image.name, text: '', needsReview: true });
           }
-          setPages([...completed]);
+          const edited = manualPages.current.get(index);
+          const page: OcrPage = {
+            name: image.name,
+            text: edited ?? text,
+            needsReview: edited === undefined ? needsReview : !edited.trim(),
+            newReading: edited !== undefined && edited !== text ? text : undefined,
+          };
+          if (edited !== undefined) keptPageEdits = true;
+          if (page.needsReview) skipped++;
+          else approved.push(page.text.trim());
+          // Update only the completed page; cancelling a reread leaves the
+          // other same-source fields exactly as they were.
+          setPages(items => [...items.slice(0, index), page, ...items.slice(index + 1)]);
         }
         reading = { text: approved.join('\n\n'), confidence: null, passes };
       }
       if (active.current !== run) return;
       setResult(reading);
       if (!reading.text.trim()) {
-        setStatus('No readable text found. Try a sharper or better-lit image, or turn on Reading Assist.');
+        setStatus(isSameSource && (outputRef.current.trim() || keptPageEdits)
+          ? 'No new readable text found. The text you already have for these images was kept.'
+          : 'No readable text found. Try a sharper or better-lit image, or turn on Reading Assist.');
       } else if (reading.confidence !== null && reading.confidence < 45) {
-        setStatus('Low-confidence reading. Check it against the image before using it.');
+        setStatus('Low-confidence reading. Check it against the image before using it.' +
+          (isSameSource && outputRef.current.trim() ? ' The editor still shows your previous text.' : ''));
       } else if (!canReplace || (previewRevision ?? revisionBeforeRun) !== outputRevision.current) {
-        setStatus('New reading ready below. Your edits were kept.');
+        setStatus(reading.text === outputRef.current ? 'Reread complete. Your edits were kept.' : 'New reading ready below. Your edits were kept.');
       } else {
         changeText(reading.text);
         autoRevision.current = outputRevision.current;
-        setStatus(skipped ? `Reading complete. ${skipped} image(s) need review and were skipped in the combined result.` : 'Reading complete. Review uncertain words against the image.');
+        const message = skipped ? `Reading complete. ${skipped} image(s) need review and were skipped in the combined result.` : 'Reading complete. Review uncertain words against the image.';
+        setStatus(message + (keptPageEdits ? ' Your edits under Text by image were kept.' : ''));
 
       }
     } catch (failure) {
       if (active.current !== run) return;
       setError(failure instanceof Error ? failure.message : 'Could not read this image. Try a smaller PNG or JPG.');
-      setStatus('');
+      setStatus(isSameSource && outputRef.current.trim() ? 'The reread failed. The previous text for these images was kept.' : '');
     } finally {
       if (active.current === run) {
         active.current = null;
@@ -197,7 +223,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     }
   }
   async function visionPass() {
-    if (!source || visionAbort.current) return;
+    if (!source || visionAbort.current || active.current) return;
     const run = new AbortController();
     visionAbort.current = run;
     setStatus('Preparing the browser’s optional on-device handwriting model…');
@@ -205,24 +231,29 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     setLoading(true);
     try {
       const text = await readWithVision(source, visionCode, wholeImage, run.signal);
-      if (!run.signal.aborted) {
+      if (visionAbort.current === run && !run.signal.aborted) {
         setVision(text);
         setStatus('AI candidate ready. Compare it with the image before copying.');
       }
     } catch (failure) {
-      if (!run.signal.aborted) setError(failure instanceof Error ? failure.message : 'The on-device AI model was unavailable.');
+      if (visionAbort.current === run && !run.signal.aborted) setError(failure instanceof Error ? failure.message : 'The on-device AI model was unavailable.');
     } finally {
-      if (visionAbort.current === run) visionAbort.current = null;
-      if (!run.signal.aborted) setLoading(false);
+      if (visionAbort.current === run) {
+        visionAbort.current = null;
+        setLoading(false);
+      }
     }
   }
 
-  async function copy(value = outputRef.current, box = resultBox, report = setStatus) {
-    if (!value) return;
+  async function copy(value = outputRef.current, box = resultBox) {
+    if (!value.trim()) return;
+    const revision = sourceRevision.current;
+    const report = (message: string) => { if (sourceRevision.current === revision) setStatus(message); };
     try {
       await navigator.clipboard.writeText(value);
       report('Text copied.');
     } catch {
+      if (sourceRevision.current !== revision) return;
       const selected = box.current;
       if (selected && selected.value === value) {
         selected.focus();
@@ -237,7 +268,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     }
   }
   async function arrange() {
-    if (arrangeRun.current || !outputRef.current.trim()) return;
+    if (arrangeRun.current || active.current || visionAbort.current || !outputRef.current.trim()) return;
     const source = outputRef.current;
     const run = new AbortController();
     arrangeRun.current = run;
@@ -245,7 +276,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     const timer = setTimeout(() => run.abort(), 12_000);
     try {
       const arranged = await Promise.race([
-        arrangeOcrText(source, run.signal),
+        arrangeOcrText(source, run.signal, { language: chosen.languages.length === 1 ? chosen.languages[0] : undefined }),
         new Promise<Awaited<ReturnType<typeof arrangeOcrText>>>(resolve => run.signal.addEventListener('abort',()=>{
           resolve({text:basicArrangement(source),mode:'basic'});
         },{once:true})),
@@ -257,6 +288,10 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     }
   }
 
+  function updatePageText(index: number, text: string) {
+    manualPages.current.set(index, text);
+    setPages(items => items.map((page, i) => i === index ? { ...page, text, needsReview: !text.trim() } : page));
+  }
   function combinePages() {
     const text = pages.map(page => page.text.trim()).filter(Boolean).join('\n\n');
     if (!text) return;
@@ -267,7 +302,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     changeText(text);
   }
   function download() {
-    if (!outputRef.current) return;
+    if (!outputRef.current.trim()) return;
     const url = URL.createObjectURL(new Blob([outputRef.current], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     const name = source?.name.replace(/\.[^.]+$/, '') || 'localconvert';
@@ -312,7 +347,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
             <span><strong className="block text-slate-900">Reading Assist (experimental)</strong>Tries a second pass for small, faint or handwritten text. It can misread characters and cannot recover missing detail. Verify the result against your image.</span>
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void start()} disabled={!source || loading} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"><ScanText size={18} aria-hidden="true" />Extract Text</button>
+            <button type="button" onClick={() => void start()} disabled={!source || loading} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"><ScanText size={18} aria-hidden="true" />{source ? 'Read images again' : 'Extract Text'}</button>
             {canUseVisionReading(visionCode) && <button type="button" disabled={!source || loading || batchFiles.length > 1} onClick={visionPass} className={button}>AI handwriting pass</button>}
             {loading && <button type="button" onClick={cancel} className={button}><X size={16} aria-hidden="true" />Cancel</button>}
           </div>
@@ -327,16 +362,16 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="ocr-editable-text" className="inline-flex items-center gap-2 font-bold text-slate-950"><FileText size={18} aria-hidden="true" />Editable text</label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!output} onClick={() => copy()} className={button}><Copy size={16} aria-hidden="true" />Copy Text</button>
-              <button type="button" disabled={!output} onClick={download} className={button}><Download size={16} aria-hidden="true" />Download .txt</button>
+              <button type="button" disabled={!output.trim()} onClick={() => copy()} className={button}><Copy size={16} aria-hidden="true" />Copy Text</button>
+              <button type="button" disabled={!output.trim()} onClick={download} className={button}><Download size={16} aria-hidden="true" />Download .txt</button>
             </div>
           </div>
           <textarea id="ocr-editable-text" ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" disabled={loading || arranging || !output.trim()} onClick={() => void arrange()} className={button}>
-              <Sparkles size={16} aria-hidden="true" />{arranging ? 'Arranging…' : 'AI Arrange'}
+              <Sparkles size={16} aria-hidden="true" />{arranging ? 'Cleaning up…' : 'Clean up text'}
             </button>
-            <p className="text-xs text-slate-600">Review a separate draft. Your original stays untouched.</p>
+            <p className="text-xs text-slate-600">Basic cleanup by default. If this browser’s English AI is ready and Language is English, it may suggest edits with no model download. Review a separate draft; your original stays untouched.</p>
           </div>
           {draft && <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-labelledby="ocr-arranged-label">
             <label id="ocr-arranged-label" htmlFor="ocr-arranged-text" className="block font-semibold">Arranged draft</label>
@@ -345,7 +380,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
               : 'Basic local cleanup: spacing and a few common corrections. No AI model used or downloaded.'} Unreadable words still need review.</p>
             <textarea id="ocr-arranged-text" ref={draftBox} value={draft.text} onChange={event => setDraft({...draft,text:event.currentTarget.value})}
               className={field + ' font-bangla block min-h-44 w-full resize-y py-2'} dir="auto" spellCheck={false} />
-            {output !== draft.source && <p className="text-xs text-amber-900">The original changed. Run AI Arrange again before replacing it.</p>}
+            {output !== draft.source && <p className="text-xs text-amber-900">The original changed. Run Clean up text again before replacing it.</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!draft.text.trim() || output !== draft.source} onClick={() => {
                 changeText(draft.text);
@@ -393,10 +428,14 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
             {pages.map((page, index) => <div className="space-y-1" key={index}>
               <label htmlFor={`ocr-page-${index}`} className="break-all text-sm font-semibold">{index + 1}. {page.name}</label>
               {page.needsReview && <p className="text-xs text-amber-900">Needs review. Check or enter the text for this image before combining.</p>}
-              <textarea id={`ocr-page-${index}`} value={page.text} onChange={e => {
-                const text = e.currentTarget.value;
-                setPages(items => items.map((item, i) => i === index ? { ...item, text } : item));
-              }} className={field + ' font-bangla min-h-20 w-full resize-y py-2'} dir="auto" readOnly={loading} />
+              <textarea id={`ocr-page-${index}`} value={page.text} onChange={e => updatePageText(index, e.currentTarget.value)} className={field + ' font-bangla min-h-20 w-full resize-y py-2'} dir="auto" readOnly={loading} />
+              {page.newReading !== undefined && <details className="text-sm text-slate-700">
+                <summary className="cursor-pointer font-semibold">Compare reread for image {index + 1}</summary>
+                {page.newReading.trim() ? <div className="space-y-2">
+                  <pre dir="auto" className="max-h-44 overflow-auto whitespace-pre-wrap break-words font-sans">{page.newReading}</pre>
+                  <button type="button" disabled={loading || page.text === page.newReading} onClick={() => updatePageText(index, page.newReading!)} className={button}>Use reread for image {index + 1}</button>
+                </div> : <p>No new readable text detected.</p>}
+              </details>}
             </div>)}
           </section>}
         </div>

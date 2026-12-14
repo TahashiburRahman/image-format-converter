@@ -216,10 +216,56 @@ function numberToColumn(i: number) {
   for (let n = i + 1; n; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name;
   return name;
 }
-function columnToNumber(address: string, fallback: number) {
-  const match = /^([A-Z]{1,3})[1-9]\d*$/i.exec(address);
-  if (!match) return fallback;
+const MAX_XLSX_COLUMNS = 16_384;
+
+function isXlsxTrue(part: Element, attribute: string) {
+  const value = part.getAttribute(attribute);
+  if (value === null || value === '0' || value === 'false') return false;
+  if (value === '1' || value === 'true') return true;
+  throw new Error('Unsupported Excel visibility settings. Save a copy with only the cells you want to export.');
+}
+
+function xlsxZeroDimension(part: Element, attribute: string) {
+  const value = part.getAttribute(attribute);
+  if (value === null) return false;
+  if (!value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0)
+    throw new Error('Unsupported Excel row height or column width.');
+  return Number(value) === 0;
+}
+
+function xlsxCellColumn(address: string | null, row: number, fallback: number) {
+  if (address === null) return fallback;
+  const match = /^([A-Z]{1,3})([1-9]\d*)$/i.exec(address);
+  if (!match || Number(match[2]) !== row) throw new Error('Excel cell positions are invalid.');
   return Array.from(match[1].toUpperCase()).reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+}
+
+function hiddenXlsxColumns(sheet: Element) {
+  const hidden = new Uint8Array(MAX_COLUMNS);
+  for (const group of children(sheet, 'cols')) {
+    for (const column of children(group, 'col')) {
+      if (!isXlsxTrue(column, 'hidden') && !xlsxZeroDimension(column, 'width')) continue;
+      const first = Number(column.getAttribute('min'));
+      const last = Number(column.getAttribute('max'));
+      if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) ||
+          first < 1 || last < first || last > MAX_XLSX_COLUMNS)
+        throw new Error('Unsupported hidden Excel column range.');
+      if (first <= MAX_COLUMNS) hidden.fill(1, first - 1, Math.min(last, MAX_COLUMNS));
+    }
+  }
+  return hidden;
+}
+
+function checkXlsxFormulaRanges(cell: Element) {
+  const formulas = children(cell, 'f');
+  for (const formula of formulas) {
+    const kind = formula.getAttribute('t');
+    // Spreadsheet engines can leave additional cached results in a range
+    // without marking every dependent as a formula cell.
+    if (kind === 'array' || kind === 'dataTable' || formula.getAttribute('ref')?.includes(':'))
+      throw new Error('This workbook contains a multi-cell formula range. Export a copy with only the visible values you want to share.');
+  }
+  return formulas.length > 0;
 }
 
 export async function makeXlsx(sheets: Sheet[]) {
@@ -293,24 +339,50 @@ export async function readXlsx(file: File, signal: AbortSignal): Promise<Sheet[]
     const path = lookup.get(relationshipId(sheet));
     if (!path || !/^xl\/worksheets\/.+\.xml$/.test(path)) throw new Error('Unsupported Excel sheet type or path.');
     const xml = await readXml(archive,path,signal);
-    const data = elements(xml,'sheetData')[0];
+    const root = xml.documentElement;
+    if (root.localName !== 'worksheet') throw new Error('Unsupported Excel worksheet structure.');
+    const formats = children(root,'sheetFormatPr');
+    if (formats.some(format => isXlsxTrue(format,'zeroHeight') || xlsxZeroDimension(format,'defaultRowHeight') ||
+      xlsxZeroDimension(format,'defaultColWidth'))) {
+      throw new Error('This worksheet hides rows or columns by default. Export a copy containing only the visible values you want to share.');
+    }
+    const tables = children(root,'sheetData');
+    if (tables.length > 1) throw new Error('Unsupported Excel worksheet structure.');
+    const data = tables[0];
+    const hidden = hiddenXlsxColumns(root);
+    const projection = new Uint16Array(MAX_COLUMNS + 1);
+    for (let c = 0; c < MAX_COLUMNS; c++) projection[c + 1] = projection[c] + (hidden[c] ? 0 : 1);
     const rows: string[][] = [];
+    let previousRow = 0;
     for (const row of data ? children(data,'row') : []) {
-      const r = Number(row.getAttribute('r') || rows.length + 1);
-      if (!Number.isSafeInteger(r) || r < rows.length + 1 || r > MAX_ROWS) throw new Error('Excel row position exceeds the local limit (20,000 rows).');
-      while (rows.length < r - 1) rows.push([]);
+      const r = Number(row.getAttribute('r') || previousRow + 1);
+      if (!Number.isSafeInteger(r) || r <= previousRow || r > MAX_ROWS)
+        throw new Error('Excel row position exceeds the local limit (20,000 rows), or positions are invalid.');
+      for (let n = previousRow + 1; n < r; n++) rows.push([]);
+      previousRow = r;
+      const rowHidden = isXlsxTrue(row,'hidden') || xlsxZeroDimension(row,'ht');
       const values: string[] = [];
+      const used = new Set<number>();
+      let sourceWidth = 0;
       for (const cell of children(row,'c')) {
-        const c = columnToNumber(cell.getAttribute('r') ?? '',values.length);
-        if (c >= MAX_COLUMNS || c < 0 || values[c] !== undefined) throw new Error('Excel columns exceed the local limit (256 columns), or positions are invalid.');
+        const c = xlsxCellColumn(cell.getAttribute('r'),r,sourceWidth);
+        if (c >= MAX_COLUMNS || c < 0 || used.has(c))
+          throw new Error('Excel columns exceed the local limit (256 columns), or positions are invalid.');
+        used.add(c);
+        sourceWidth = Math.max(sourceWidth,c + 1);
+        const formula = checkXlsxFormulaRanges(cell);
+        if (rowHidden || hidden[c] || formula) continue;
         const type = cell.getAttribute('t');
         const v = children(cell,'v')[0]?.textContent ?? '';
-        values[c] = type === 'inlineStr' ? richText(cell) : type === 's' && /^\d+$/.test(v) ? strings[Number(v)] ?? '' :
+        const value = type === 'inlineStr' ? richText(cell) : type === 's' && /^\d+$/.test(v) ? strings[Number(v)] ?? '' :
           type === 'b' ? (v === '1' ? 'TRUE' : 'FALSE') : v;
-        if ((totalText += values[c].length) > 5_000_000) throw new Error('Workbook exceeds the local text limit.');
+        if ((totalText += value.length) > 5_000_000) throw new Error('Workbook exceeds the local text limit.');
+        values[projection[c]] = value;
       }
-      if ((count += values.length) > MAX_CELLS) throw new Error('Workbook exceeds the local limit (140,000 cells).');
-      rows.push(Array.from(values, value => value ?? ''));
+      if ((count += sourceWidth) > MAX_CELLS) throw new Error('Workbook exceeds the local limit (140,000 cells).');
+      // Only visible coordinates feed the downstream CSV and visual renderers.
+      // A merged value stays at its source anchor; hidden anchors are not moved.
+      if (!rowHidden) rows.push(Array.from({ length: projection[sourceWidth] }, (_, c) => values[c] ?? ''));
     }
     result.push({ name: sheet.getAttribute('name') || 'Sheet ' + (result.length + 1), rows });
   }

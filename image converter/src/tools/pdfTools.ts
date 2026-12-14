@@ -107,24 +107,76 @@ async function imagesToPdf({ files, signal }: Context) {
 async function mergePdfs({ files, signal }: Context) {
   checkFiles(files, 12, PDF_MAX_BYTES, true);
   if (files.length < 2) throw new Error('Choose at least two PDFs to merge.');
-  const { PDFDocument, PDFName } = await import('pdf-lib');
-  const target = await PDFDocument.create();
-  for (const file of files) {
+  signal.throwIfAborted();
+  if (typeof Worker !== 'function') throw new Error('This browser does not support the local PDF merge worker.');
+  const { default: MergeWorker } = await import('./mergePdf.worker?worker&inline');
+  signal.throwIfAborted();
+  const worker = new MergeWorker();
+  try {
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      let nextIndex = 0;
+      let pending = false;
+      let finished = false;
+      const timer = window.setTimeout(() => fail('PDF merge timed out. Try smaller PDFs.'), 75_000);
+      const cleanUp = () => {
+        if (finished) return false;
+        finished = true;
+        window.clearTimeout(timer);
+        signal.removeEventListener('abort', stop);
+        return true;
+      };
+      const fail = (message: string) => { if (cleanUp()) reject(new Error(message)); };
+      const stop = () => {
+        if (cleanUp()) reject(signal.reason ?? new DOMException('Cancelled', 'AbortError'));
+      };
+      if (signal.aborted) { stop(); return; }
+      signal.addEventListener('abort', stop, { once: true });
+      worker.onmessage = async ({ data }) => {
+        if (finished) return;
+        if (data?.fileIndex !== undefined) {
+          if (pending || data.fileIndex !== nextIndex || nextIndex >= files.length) {
+            fail('The local PDF merge requested an invalid file.');
+            return;
+          }
+          const index = nextIndex;
+          const file = files[index];
+          pending = true;
+          try {
+            // WebKit file:// cannot read a File's null-origin Blob from a
+            // dedicated worker. Read here asynchronously and transfer bytes.
+            const buffer = await file.arrayBuffer();
+            if (finished) return;
+            if (buffer.byteLength !== file.size) {
+              fail('The selected PDF could not be read completely.');
+              return;
+            }
+            pending = false;
+            nextIndex++;
+            worker.postMessage({ fileIndex: index, bytes: buffer }, [buffer]);
+          } catch {
+            fail('Could not read ' + file.name + ' for local PDF merge.');
+          }
+          return;
+        }
+        if (typeof data?.error === 'string') {
+          fail(data.error);
+        } else if (!pending && nextIndex === files.length &&
+          data?.bytes instanceof ArrayBuffer && data.bytes.byteLength) {
+          if (cleanUp()) resolve(data.bytes);
+        } else {
+          fail('The local PDF merge returned invalid data.');
+        }
+      };
+      worker.onerror = () => fail('The local PDF merge worker could not start.');
+      worker.onmessageerror = () => fail('The local PDF merge returned invalid data.');
+      try { worker.postMessage({ files: files.map(({ name, size }) => ({ name, size })) }); }
+      catch { fail('Could not start the local PDF merge.'); }
+    });
     signal.throwIfAborted();
-    const input = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false, throwOnInvalidObject: true });
-    signal.throwIfAborted();
-    const count = input.getPageCount();
-    if (count < 1) throw new Error(`${file.name} does not contain any pages.`);
-    if (target.getPageCount() + count > PDF_MAX_PAGES) throw new Error(`Merge supports at most ${PDF_MAX_PAGES} pages in total.`);
-    // Keep page content but detach annotation trees so links/actions and broken
-    // interactive form references cannot follow copied pages into the new file.
-    for (const page of input.getPages()) {
-      page.node.delete(PDFName.of('Annots'));
-      page.node.delete(PDFName.of('AA'));
-    }
-    for (const page of await target.copyPages(input, input.getPageIndices())) target.addPage(page);
+    return [{ name: 'merged.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) }];
+  } finally {
+    worker.terminate();
   }
-  return savePdf(target, 'merged.pdf', signal);
 }
 
 async function withPdf<T>(file: File, signal: AbortSignal, fn: (pdf: PDFDocumentProxy) => Promise<T>): Promise<T> {

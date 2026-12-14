@@ -670,7 +670,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert Toolbox v1.0 Full Remastered · Runs on your device
+            LocalConvert Toolbox v2.2 · Runs on your device
           </span>
           <div className="flex items-center gap-4">
             <button

@@ -20,7 +20,7 @@ export function ToolboxView({ selected, onSelect, openConverter, openOcr }: Prop
   return <section className="space-y-6 pb-8" aria-labelledby="toolbox-title">
     <div className="workspace-intro flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
-        <p className="workspace-kicker">LOCALCONVERT / V1.0 TOOLBOX</p>
+        <p className="workspace-kicker">LOCALCONVERT / V2.2 TOOLBOX</p>
         <h1 id="toolbox-title" className="text-3xl font-bold tracking-tight text-slate-900 font-display sm:text-4xl">All Tools</h1>
         <p className="mt-2 max-w-xl text-sm text-slate-600 sm:text-base">Work with images, PDFs and documents without uploading your files. Every tool is free, with no account required.</p>
       </div>
@@ -32,7 +32,7 @@ export function ToolboxView({ selected, onSelect, openConverter, openOcr }: Prop
       <div className="grid gap-3 sm:grid-cols-2">
         {[
           {icon: FileImage, name:'Convert & Resize', desc:'Change formats or resize one image or a batch.', open: () => openConverter()},
-          {icon: ScanText, name:'Image to Text (OCR)', desc:'Read and translate your images, then edit or copy the text.', open: openOcr},
+          {icon: ScanText, name:'Image to Text (OCR)', desc:'Extract text from images, then edit, copy or save it.', open: openOcr},
         ].map(({icon: Icon,name,desc,open}) => <button type="button" key={name} onClick={open} aria-label={name} className={surface + ' flex min-w-0 items-center gap-3 p-4 text-left hover:border-red-300 focus-visible:outline-2 focus-visible:outline-red-700'}>
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-50 text-red-800"><Icon className="h-5 w-5" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-slate-900">{name}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{desc}</span></span>
@@ -69,7 +69,6 @@ export function ToolboxView({ selected, onSelect, openConverter, openOcr }: Prop
     <div className="flex flex-wrap gap-2 text-xs">
       <button type="button" className={buttons} onClick={()=>openConverter(true)}>HEIC to JPG</button>
       <button type="button" className={buttons} onClick={openOcr}>Batch Image to Text</button>
-      <button type="button" className={buttons} onClick={openOcr}>Image Translator</button>
     </div>
   </section>;
 }
@@ -98,7 +97,7 @@ function ToolRunner({ tool, onBack }: {tool: Tool; onBack: () => void}) {
   function pick(list: FileList | null) {
     if (!list?.length || running) return;
     if (list.length>max || [...list].some(f=>f.size>64*1024*1024) || [...list].reduce((a,f)=>a+f.size,0)>96*1024*1024) {
-      setError(`Choose up to ${max} file(s), no more than 64 MiB each or 96 MiB total.`); return;
+      setError(`Choose up to ${max} file(s), no more than 64 MiB each or 96 MiB total.${files.length ? ' The previous selection is unchanged.' : ''}`); return;
     }
     setFiles([...list]); setError(''); setStatus(''); resetOutputs();
   }

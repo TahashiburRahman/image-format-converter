@@ -1,4 +1,5 @@
 import { build } from 'vite';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
@@ -40,9 +41,33 @@ if (!fs.existsSync(builtHtmlPath)) {
   throw new Error(`Expected standalone HTML at ${builtHtmlPath}`);
 }
 
-const htmlContent = fs.readFileSync(builtHtmlPath);
+// Hash the one inline executable bundle after HTML processing. The file://
+// build can use embedded blobs and data, but it cannot contact a web origin.
+const htmlSource = fs.readFileSync(builtHtmlPath, 'utf8').replace(/\r\n?/g, '\n');
+const scripts = [...htmlSource.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+if (scripts.length !== 1 || !/\btype=(?:"module"|'module')/i.test(scripts[0][1]) ||
+  /\bsrc\s*=/i.test(scripts[0][1]) || !/<head>/i.test(htmlSource)) {
+  throw new Error('Expected exactly one inlined module in standalone HTML.');
+}
+const moduleHash = createHash('sha256').update(scripts[0][2], 'utf8').digest('base64');
+const standalonePolicy = [
+  "default-src 'none'",
+  `script-src 'sha256-${moduleHash}' 'wasm-unsafe-eval'`,
+  "style-src 'unsafe-inline'",
+  'img-src blob: data:',
+  'font-src data:',
+  'connect-src blob: data:',
+  'worker-src blob:',
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+const htmlContent = htmlSource.replace(/<head>/i, head =>
+  head + `
+  <meta http-equiv="Content-Security-Policy" content="${standalonePolicy}">`);
 
-const readmeContent = `LocalConvert Toolbox v1.0 Full Remastered — Offline tools
+const readmeContent = `LocalConvert Toolbox v2.2 — Offline tools
 ======================================================
 
 How to open the standalone toolbox:

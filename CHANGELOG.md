@@ -1,9 +1,15 @@
 # Changelog
 
-## Toolbox v1.0.0 Full Remastered
+## LocalConvert Toolbox v2.2.0
 
+- A replacement scan always starts a new record. A blank, unreadable, or cancelled replacement cannot be copied or downloaded as the previous record. Rereading keeps deliberate edits per image and in the combined editor.
+- Separate **Read images again** from **Clean up text**. Cleanup uses only an already-ready browser model with English selected; labeled personnel fields, numbers and identifiers must survive unchanged. Remove the obsolete Translator shortcut.
+- Exclude hidden worksheet rows and columns and cached formula results from Excel export; do not interpret visual styling as redaction.
+- Ship a restrictive Content Security Policy with the standalone HTML and move PDF merge to a cancellable, time-bounded worker. Merging removes page links and actions. Browser regression gates and a dependency audit run before the Pages build is published.
 - Retry small English screenshot grids when the evidence supports it. Reading Assist can show a separate icon-reduced alternate without replacing the first reading.
 - Add an editable AI Arrange draft with a lightweight Bangla/English cleanup fallback. Keep the extracted text unchanged unless the user applies the draft.
+
+## Toolbox v1.0.0 Full Remastered
 
 - Remove automatic translation, grammar suggestions, and the 51 MB translation-model download. Keep full-image OCR, editable text, and clipboard and TXT exports.
 - Give the initial HTML a lightweight gradient intro.

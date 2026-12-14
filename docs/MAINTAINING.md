@@ -42,13 +42,13 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 
 ### OCR stress cases
 
-AI Arrange never starts an AI model download. A ready browser English model may offer an editable suggestion; numbers, filenames and explicit unreadable markers must survive unchanged. Bangla and unsupported browsers use basic cleanup, not a generative model.
+Clean up text never starts an AI model download. A ready browser English model may offer an editable suggestion; numbers, filenames and explicit unreadable markers must survive unchanged. Bangla and unsupported browsers use basic cleanup, not a generative model.
 
 The Chromium smoke test covers Bangla–English and Hindi–English in one image, a blank image, and preserving edits when retrying a multiscale page as a whole image. Whole-page OCR can omit tiny rows despite high reported confidence. A separate real-handwritten MNIST digit sample was misread; erased and handwritten text are not reliably recoverable. A test double verifies the optional handwriting candidate stays independent of editable OCR.
 
 The OCR picker accepts up to eight images; it processes files sequentially in the order received from the browser. Keep real user images out of source and test only with their local copy.
 
-## Toolbox v1.0 Full Remastered web edition
+## Toolbox v2.2 web edition
 
 Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project or replace old native release assets.
 

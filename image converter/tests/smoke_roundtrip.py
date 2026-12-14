@@ -18,10 +18,6 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-CSP = ("default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; "
-       "style-src 'unsafe-inline'; font-src data:; img-src blob: data:; "
-       "connect-src blob:; worker-src blob:; frame-src 'none'; object-src 'none'; "
-       "base-uri 'none'; form-action 'none'")
 FORMATS = [
     ("png", "png", "image/png", b"\x89PNG"), ("jpeg", "jpg", "image/jpeg", b"\xff\xd8"),
     ("webp", "webp", "image/webp", b"RIFF"), ("avif", "avif", "image/avif", b"ftypavif"),
@@ -57,9 +53,7 @@ def upload_convert(page, name, mime, buffer, output):
 with TemporaryDirectory() as directory, sync_playwright() as run:
     html = Path(directory) / "LocalConvert-Offline.html"
     with ZipFile(APP / "dist/LocalConvert-Offline-Standalone.zip") as z:
-        html.write_text(z.read(html.name).decode().replace(
-            "<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{CSP}">', 1
-        ))
+        html.write_bytes(z.read(html.name))
     server = None
     if HOSTED:
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=APP / "dist"))

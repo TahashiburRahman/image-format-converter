@@ -15,7 +15,7 @@ const sections = [
       ['Combine all into editor', 'একসঙ্গে সর্বোচ্চ ৮টি ছবি দিন। ব্রাউজার যে ক্রমে ছবিগুলো দেয়, সেই ক্রমে পড়বে। প্রতিটি ছবির লেখা বদলে Combine all into editor চাপলে সব লেখা একসঙ্গে পাবেন।'],
       ['Reading Assist', 'OCR পুরো ছবি পড়ে। ছোট বা ফিকে লেখা থাকলে Reading Assist দিয়ে পুরো ছবিটা আবার পড়তে দিন। ফল আসল ছবির সঙ্গে মিলিয়ে দেখুন।'],
       ['Copy Text / Download .txt', 'ফলাফলের লেখা বদলাতে পারেন। Copy Text দিয়ে কপি করুন, অথবা .txt হিসেবে নামান।'],
-      ['AI Arrange', 'OCR-এর লেখা গুছিয়ে আলাদা editable draft দেখায়। Ready AI না থাকলে basic cleanup হয়। অচেনা শব্দ নিজে দেখে ঠিক করুন।'],
+      ['Clean up text', 'OCR-এর লেখা গুছিয়ে আলাদা editable draft দেখায়। Ready AI না থাকলে basic cleanup হয়। অচেনা শব্দ নিজে দেখে ঠিক করুন।'],
     ],
   },
   {

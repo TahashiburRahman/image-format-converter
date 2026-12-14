@@ -33,10 +33,12 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     picker = page.locator("#target-kb-input")
     data = noise(3000, 1900, 13)
     assert len(data) > 2_000_000
-    files.set_input_files([
-        {"name": "detail.png", "mimeType": "image/png", "buffer": data},
-        {"name": "detail-b.png", "mimeType": "image/png", "buffer": data},
-    ])
+    fixtures = []
+    for name in ("detail.png", "detail-b.png"):
+        input_path = Path(temp) / name
+        input_path.write_bytes(data)
+        fixtures.append(input_path)
+    files.set_input_files(fixtures)
     page.get_by_role("button", name="Target KB", exact=True).click()
     page.get_by_role("button", name="2 MB", exact=True).click()
     expect(picker).to_have_value("2000")

@@ -102,7 +102,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     online.locator('#ocr-editable-text').fill(preserved)
     expect(online.get_by_text('Focus on a small area or line',exact=True)).to_have_count(0)
     expect(online.get_by_text('One text line',exact=True)).to_have_count(0)
-    online.get_by_role('button',name='Extract Text',exact=True).click()
+    online.get_by_role('button',name='Read images again',exact=True).click()
     online.get_by_role('button',name='Cancel',exact=True).wait_for(state='detached',timeout=60000)
     expect(online.locator('#ocr-editable-text')).to_have_value(preserved)
     online.get_by_text('View extracted reading',exact=True).click()

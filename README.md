@@ -2,7 +2,7 @@
   <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
 </p>
 
-<h1 align="center">LocalConvert Toolbox v1.0 Full Remastered</h1>
+<h1 align="center">LocalConvert Toolbox v2.2</h1>
 
 <p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
 <p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
@@ -12,7 +12,7 @@
 [**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 > [!TIP]
-> **New in Remastered:** Turn images into editable text, then try **AI Arrange** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
+> **Image to Text:** Turn images into editable text, then try **Clean up text** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
 
 ## Convert & Resize
 
@@ -49,7 +49,7 @@ Need a specific batch width and height **and** a maximum file size? Use **Batch 
 [**Open Image to Text →**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr)
 
 1. **Read:** Select up to eight images. OCR reads the whole image and keeps the order supplied by your file picker.
-2. **Arrange:** Try **AI Arrange** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
+2. **Arrange:** Try **Clean up text** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
 3. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
 
 **50 OCR language packs** are available on the web, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. Packs load on demand, with download progress on first use. The Offline ZIP includes Bangla, English and Hindi.
@@ -72,7 +72,7 @@ Need a specific batch width and height **and** a maximum file size? Use **Batch 
 | Tables & data | CSV ↔ Excel, Word tables → Excel, PDF tables → CSV |
 | Images & codes | Invert Image, Text → Image, QR generator, QR/barcode/Wi-Fi scanning |
 
-PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password.
+PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. XLSX exports omit hidden rows, columns and formula results; they are not a redaction tool. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password.
 
 ## A little bonus: animated GIF ↔ WebP
 
@@ -88,7 +88,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**Toolbox v1.0 Full Remastered** is the current web edition. The Windows and Android builds below are older releases.
+**Toolbox v2.2** is the current web edition. The Windows and Android builds below are older releases.
 
 | Edition | How to use it |
 | --- | --- |
@@ -96,4 +96,4 @@ Both previews move, so you can see the animation survived the conversion.
 | [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v2.0.0/LocalConvert-Android-2.0.0.apk) | Signed preview for sideloading; not on Google Play. |
 | [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
-[Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)
+[Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Release validation](docs/RELEASE-VALIDATION.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

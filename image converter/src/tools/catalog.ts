@@ -26,13 +26,13 @@ export const tools: Tool[] = [
   {id:'ppt-to-pdf',title:'PowerPoint to PDF',group:'Office & text',handler:'office',description:'Export the text of PPTX slides in order.',accept:'.pptx',more:'Image-based text reflow. Animations, graphics, fonts and slide layouts are not preserved.'},
 
   {id:'csv-to-excel',title:'CSV to Excel',group:'Tables & data',handler:'office',description:'Open a UTF-8 CSV as an editable XLSX.',accept:'.csv,.tsv',more:'Preserves values as text, including leading zeros.'},
-  {id:'excel-to-csv',title:'Excel to CSV',group:'Tables & data',handler:'office',description:'Export worksheet values to CSV.',accept:'.xlsx',more:'CSV does not carry formulas, styling or charts.'},
+  {id:'excel-to-csv',title:'Excel to CSV',group:'Tables & data',handler:'office',description:'Export visible worksheet values to CSV.',accept:'.xlsx',more:'Hidden sheets, rows and columns and formula results are omitted. Styling is not a redaction method.'},
   {id:'word-to-excel',title:'Word to Excel',group:'Tables & data',handler:'office',description:'Move top-level tables from a Word document into Excel.',accept:'.docx'},
   {id:'jpg-to-excel',title:'JPG to Excel',group:'Tables & data',handler:'extract',description:'Bring text and simple columns from an image into Excel.',accept:raster,more:'Column boundaries are estimated. Verify every important cell before using it.'},
   {id:'pdf-to-excel',title:'PDF to Excel',group:'Tables & data',handler:'extract',description:'Extract likely table rows from a text-layer PDF.',accept:'.pdf',more:'Layout is inferred. Check row and column boundaries. Does not read scans.'},
   {id:'pdf-to-csv',title:'PDF to CSV',group:'Tables & data',handler:'extract',description:'Export likely table rows from a text-layer PDF to CSV.',accept:'.pdf',more:'Layout is inferred. Does not read scans.'},
-  {id:'excel-to-jpg',title:'Excel to JPG',group:'Tables & data',handler:'office',description:'Render a readable preview of worksheet values.',accept:'.xlsx',more:'Basic reflow, not the original spreadsheet layout or evaluated formulas.'},
-  {id:'excel-to-pdf',title:'Excel to PDF',group:'Tables & data',handler:'office',description:'Make a PDF from worksheet values.',accept:'.xlsx',more:'Image-based reflow; not searchable or the original print layout.'},
+  {id:'excel-to-jpg',title:'Excel to JPG',group:'Tables & data',handler:'office',description:'Render visible worksheet values.',accept:'.xlsx',more:'Basic reflow. Hidden cells and formula results are omitted. Styling is not a redaction method.'},
+  {id:'excel-to-pdf',title:'Excel to PDF',group:'Tables & data',handler:'office',description:'Make a PDF from visible worksheet values.',accept:'.xlsx',more:'Image-based reflow; hidden cells and formula results are omitted. Styling is not a redaction method.'},
   {id:'bank-statement',title:'Bank Statement to CSV',group:'Tables & data',handler:'extract',description:'Export rows from a supported text-based statement.',accept:'.pdf',more:'Only clearly structured statements are supported. Manually verify dates, amounts and balances before using the CSV.'},
 
   {id:'invert-image',title:'Invert Image',group:'Images & codes',handler:'images',description:'Invert the colors in one or more images.',accept:raster,max:8},

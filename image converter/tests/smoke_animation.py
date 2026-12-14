@@ -11,10 +11,6 @@ from PIL import Image, ImageDraw, features
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parents[1]
-CSP = ("default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; "
-       "font-src data:; img-src blob: data:; connect-src blob:; worker-src blob:; "
-       "frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
-
 def fixture(fmt, count=3, loop=2, transparent=True, size=(72, 48), seed=113):
     rand=random.Random(seed)
     frames=[]
@@ -83,7 +79,7 @@ assert features.check('webp')
 with TemporaryDirectory() as d, sync_playwright() as run:
     html=Path(d)/'LocalConvert-Offline.html'
     with ZipFile(APP/'dist/LocalConvert-Offline-Standalone.zip') as z:
-        html.write_text(z.read(html.name).decode().replace('<head>',f'<head><meta http-equiv="Content-Security-Policy" content="{CSP}">',1))
+        html.write_bytes(z.read(html.name))
     chrome=run.chromium.launch(executable_path=sys.argv[1] if len(sys.argv)>1 else None)
     page=chrome.new_context(offline=True,viewport={'width':390,'height':870}).new_page()
     requests=[]; errors=[]

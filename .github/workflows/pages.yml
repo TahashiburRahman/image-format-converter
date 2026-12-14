@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -24,6 +24,19 @@ jobs:
       - name: Install, check, and build
         working-directory: 'image converter'
         run: npm ci && npm run check
+      - name: Audit npm dependencies
+        working-directory: 'image converter'
+        run: npm audit --audit-level=high
+      - name: Check browser release gates
+        working-directory: 'image converter'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/localconvert-qa"
+          . "$RUNNER_TEMP/localconvert-qa/bin/activate"
+          python -m pip install --disable-pip-version-check -r tests/requirements.txt
+          chrome="$(command -v google-chrome || command -v chromium)"
+          for test in ocr_record_isolation ocr_arrange standalone_policy pdf_merge_worker xlsx_hidden_export release_bounds; do
+            python "tests/smoke_$test.py" "$chrome"
+          done
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
