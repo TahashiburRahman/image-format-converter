@@ -2,17 +2,28 @@
 
 ![LocalConvert: convert images without uploading them](docs/images/banner.svg)
 
-[**Open Converter**](https://tahashiburrahman.github.io/image-format-converter/) · [Downloads](#downloads)
+**Convert images for free, right in your browser. No uploads, no account, no daily quota.**
 
-Convert iPhone HEIC photos to JPG, save a web image as AVIF, or resize and download a whole batch. Choose a file, pick an output format, and click **Convert**. **No uploads, no account, no daily conversion quota.** Convert up to 20 images per batch, one at a time. File-size and device-memory limits still apply.
+[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#animated-gif--webp) · [Offline downloads](#downloads)
 
-![LocalConvert’s workspace showing the detected input and the selected output format](docs/images/converter.jpg)
+## Why use LocalConvert?
 
-**Formats:** JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, and SVG. Convert animated GIF ↔ WebP without losing frames. Other outputs from those animations save the first frame; SVG wraps pixels, not editable vectors.
+| When you need to… | What LocalConvert does |
+| --- | --- |
+| Convert photos you'd rather keep private | Processes files on your device instead of sending them to a conversion server. |
+| Get through a folder without a daily quota | Converts up to 20 files per batch, one at a time, and downloads results as a ZIP. Start another batch whenever you need. |
+| Open an iPhone photo on another device | Converts HEIC/HEIF to JPG or PNG. You can also export to HEIC. |
+| Keep an animation moving | Converts GIF to animated WebP and back while preserving frame order, timing within format limits, and loops. |
 
-[![Play the animated GIF ↔ WebP demo](docs/images/animation-demo.jpg)](https://tahashiburrahman.github.io/image-format-converter/animation-demo/)
+Add an image, choose **Save as**, then click **Convert**. You can also resize or set a target file size for supported still formats. Large images are limited by your device and browser.
 
-[Watch the demo](https://tahashiburrahman.github.io/image-format-converter/animation-demo/) · One animation at a time in a browser with ImageDecoder support, such as recent Chrome or Edge.
+## Animated GIF ↔ WebP
+
+![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both previews visibly animate.](docs/images/animation-demo.gif)
+
+[Watch the MP4 with playback controls](https://tahashiburrahman.github.io/image-format-converter/animation-demo/). Convert one animation at a time in a recent Chrome or Edge browser. Exporting an animation to other formats keeps only its first frame.
+
+**Formats:** JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, and SVG. SVG export wraps pixels rather than tracing editable vectors.
 
 [HEIC to JPG](https://tahashiburrahman.github.io/image-format-converter/heic-to-jpg/) · [JPG to HEIC](https://tahashiburrahman.github.io/image-format-converter/jpg-to-heic/) · [AVIF to PNG](https://tahashiburrahman.github.io/image-format-converter/avif-to-png/)
 
