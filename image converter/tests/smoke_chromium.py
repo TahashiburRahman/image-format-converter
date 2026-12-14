@@ -29,7 +29,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     page.on("pageerror", lambda error: page_errors.append(str(error)))
     page.on("request", lambda request: web_requests.append(request.url) if request.url.startswith(("http:", "https:")) else None)
     page.goto(html.as_uri())
-    page.get_by_role("heading", name="Convert images. Keep them yours.").wait_for()
+    page.get_by_role("heading", name="Convert and resize. Keep your images yours.").wait_for()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "empty view overflow"
     page.locator('input[type="file"]').first.set_input_files(inputs)
     page.get_by_role("button", name="Convert All (3)", exact=True).wait_for()
@@ -82,7 +82,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     avif.get_by_text("Import: available", exact=True).wait_for()
     native_avif_export = page.evaluate("new Promise(r => document.createElement('canvas').toBlob(b => r(b?.type === 'image/avif'), 'image/avif'))")
     avif.get_by_text("Export: " + ("browser" if native_avif_export else "local codec"), exact=True).wait_for()
-    page.get_by_role("button", name="Converter", exact=True).first.click()
+    page.get_by_role("button", name="Convert & Resize", exact=True).first.click()
     page.get_by_role("button", name="Clear All", exact=True).click()
     page.locator('input[type="file"]').first.set_input_files(app / "tests" / "fixtures" / "avif-still.avif")
     page.get_by_role("button", name="Convert Image", exact=True).wait_for()

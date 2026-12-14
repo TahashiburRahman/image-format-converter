@@ -1,6 +1,6 @@
 # LocalConvert 1.1.3 Full
 
-A single browser workspace for converting and resizing one image or a batch. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
+**Convert & Resize** is a single browser workspace for converting and resizing one image or a batch. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
 
 ## Develop
 

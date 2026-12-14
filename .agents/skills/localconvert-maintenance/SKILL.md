@@ -11,3 +11,5 @@ description: Use when changing or checking LocalConvert formats, comparison prev
 4. Keep README, changelog, source ZIP and download links consistent with what shipped. For GitHub Pages, check the live project URL, self-canonical routes, sitemap, media URLs, and offline ZIP after deployment. Report only platform tests actually run.
 
 For file-size caps, run `python tests/smoke_target_size.py /path/to/chromium` after building and verify every file in the batch independently.
+
+When changing user-facing text, keep the Convert & Resize workspace label, README screenshots, and website share metadata in sync.

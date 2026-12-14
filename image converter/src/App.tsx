@@ -444,7 +444,7 @@ export default function App() {
               <div>
                 <p className="workspace-kicker">LOCALCONVERT / IMAGE WORKSPACE</p>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-display text-balance">
-                  Convert images. Keep them yours.
+                  Convert and resize. Keep your images yours.
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
                   Convert or resize one image or a batch in the same workspace. Download files individually or together as a ZIP.
@@ -493,7 +493,7 @@ export default function App() {
             <div role="status" aria-live="polite" className={isImporting || isProcessing ? 'text-sm font-medium text-slate-700' : 'sr-only'}>
               {isImporting ? 'Reading images…' : isProcessing ? `Converting image ${progress.current} of ${progress.total}` : ''}
             </div>
-            <fieldset disabled={isProcessing || isImporting} className="min-w-0 space-y-6" aria-label="Image workspace">
+            <fieldset disabled={isProcessing || isImporting} className="min-w-0 space-y-6" aria-label="Convert and resize images">
             {/* DropZone (Full when empty, compact bar when populated) */}
             <DropZone
               onFilesAdded={handleFilesAdded}

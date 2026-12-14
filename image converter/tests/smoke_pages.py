@@ -46,6 +46,8 @@ for url in urls:
     assert meta["og:image"].startswith(BASE)
     assert read(meta["og:image"].removeprefix(BASE)).startswith(b"\xff\xd8"), meta["og:image"]
     if not path:
+        assert b"LocalConvert | Free Image Converter &amp; Resizer" in raw
+        assert b"Convert and resize. Keep your images yours." in raw
         links = {urljoin(BASE, a["href"]) for a in doc.tags["a"]}
         assert set(urls[1:]) <= links, "Guide links unavailable in the original HTML"
     if path == "animation-demo/":

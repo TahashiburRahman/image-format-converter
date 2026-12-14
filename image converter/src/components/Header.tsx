@@ -16,7 +16,7 @@ export function Header({
   onAddFilesClick,
 }: HeaderProps) {
   const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'converter', label: 'Converter' },
+    { id: 'converter', label: 'Convert & Resize' },
     { id: 'formats', label: 'Format Support' },
     { id: 'offline', label: 'Offline Guide' },
   ];

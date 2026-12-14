@@ -8,3 +8,5 @@ Keep the root README focused on using the app. Update the [architecture and rele
 For repeatable preview, packaging, and GitHub Pages checks, use the [LocalConvert maintenance skill](.agents/skills/localconvert-maintenance/SKILL.md). Keep the original animated source and downloaded output distinct from any still preview. Use the project site at `https://tahashiburrahman.github.io/image-format-converter/`; do not change the account's portfolio or root Pages settings.
 
 Target KB is a hard per-image cap in decimal bytes. Never export an oversized file as a successful capped conversion.
+
+Keep LocalConvert as the product name and Convert & Resize as the unified workspace label. Keep public titles and share cards consistent with the site.
