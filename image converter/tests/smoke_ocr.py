@@ -35,7 +35,7 @@ def normalize(s):
     return ''.join(c for c in unicodedata.normalize('NFC',s).casefold() if not c.isspace())
 
 def run_ocr(page, label, image, expected):
-    page.get_by_role('combobox').first.select_option(label=label)
+    page.locator('section[aria-labelledby=ocr-heading] select').first.select_option(label=label)
     page.get_by_role('textbox',name='Editable text',exact=True).fill('')
     page.locator('input[type=file]').last.set_input_files({'name':'text.png','mimeType':'image/png','buffer':image})
     expect(page.locator("#ocr-editable-text")).to_have_value(re.compile(r"\S"),timeout=60000)
@@ -61,7 +61,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     assert not any('tesseract' in u or '/ocr/languages/' in u for u in requests), requests
     online.get_by_role('button',name='Image to Text (OCR)',exact=True).click()
     expect(online.get_by_role('heading',name='Image to Text',exact=True)).to_be_visible()
-    assert online.get_by_role('combobox').first.locator('option').count()==52
+    assert online.locator('section[aria-labelledby=ocr-heading] select').first.locator('option').count()==52
     fixtures=[
         ('English','LocalConvert reads text 2026',LATIN,0,['reads text','2026']),
         ('বাংলা (Bengali)','আমার সোনার বাংলা',FONT/'NotoSansBengali-Regular.ttf',0,['বাংলা']),
@@ -116,7 +116,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     expect(online.get_by_text('No readable text found.',exact=False)).to_be_visible(timeout=60000)
     expect(online.locator('#ocr-editable-text')).to_have_value('')
     print('PASS blank image leaves OCR editor empty',flush=True)
-    online.get_by_role('combobox').first.select_option(label='English')
+    online.locator('section[aria-labelledby=ocr-heading] select').first.select_option(label='English')
     online.locator('input[type=file]').last.set_input_files([
         {'name':'z-first.png','mimeType':'image/png','buffer':paper('First image 2026',LATIN)},
         {'name':'a-second.png','mimeType':'image/png','buffer':paper('Second image 2027',LATIN)}])
@@ -153,7 +153,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     offline.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) else None)
     offline.goto(html.as_uri()+'?tool=ocr')
     expect(offline.get_by_role('heading',name='Image to Text',exact=True)).to_be_visible()
-    assert offline.get_by_role('combobox').first.locator('option').count()==5
+    assert offline.locator('section[aria-labelledby=ocr-heading] select').first.locator('option').count()==5
     for label,s,font,index,tokens in fixtures[:3]:
         run_ocr(offline,label,paper(s,font,index),tokens)
     offline.get_by_role('checkbox',name='Reading Assist',exact=False).check()

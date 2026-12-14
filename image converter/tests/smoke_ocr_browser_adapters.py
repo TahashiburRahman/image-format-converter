@@ -43,7 +43,7 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
       }) } });
     """)
     page.goto(html.as_uri() + '?tool=ocr')
-    page.get_by_role('combobox').first.select_option(label='English')
+    page.locator('section[aria-labelledby=ocr-heading] select').first.select_option(label='English')
     editor=page.locator('#ocr-editable-text')
     editor.fill('Keep this corrected text')
     page.get_by_role('button',name='Translate to Bangla & English',exact=True).click()

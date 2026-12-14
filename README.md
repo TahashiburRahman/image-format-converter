@@ -16,6 +16,8 @@ Open **Image to Text (OCR)** inside **Convert & Resize**. Choose up to eight ima
 
 Use **Reading Assist** or focus on a small region for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The Bangla and English boxes are editable and copyable. Automatic results are marked **AI translated**. On supported desktop Chrome, ask for a separate English grammar suggestion, then translate that suggestion into Bangla. Both suggestions can be edited or copied without changing the OCR text. If a tiny line is missing, crop to that line and append the new reading. Missing or illegible writing still needs a human check.
 
+**AI reread:** On the website, a second on-device OCR model checks uncertain English entries in numbered screenshots. The model is loaded only when needed; your images stay on your device. Offline HTML still uses the bundled OCR reader. Switch between **System**, **Light**, and **Dark** from the header.
+
 **Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
 
 ## What you can do

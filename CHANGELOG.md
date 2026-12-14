@@ -2,6 +2,8 @@
 
 ## 2.0.0
 
+- Add a local AI second pass for uncertain English text in numbered screenshots and a system-aware light/dark theme.
+
 - Start OCR and local translation when images are selected; read the whole image by default. Add ordered OCR batches, per-image editing, and a combine button.
 
 - Label AI-translated output and allow separate, copyable and editable English grammar suggestions and their Bangla translations on compatible browsers.

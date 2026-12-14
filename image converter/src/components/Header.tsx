@@ -1,4 +1,5 @@
 import { BookOpen, Download, Plus } from 'lucide-react';
+import { useTheme, type ThemePreference } from '../utils/theme';
 
 export type ActiveTab = 'converter' | 'guide' | 'formats' | 'offline';
 
@@ -17,6 +18,7 @@ export function Header({
   onAddFilesClick,
   onOpenGuide,
 }: HeaderProps) {
+  const { theme, setTheme } = useTheme();
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'converter', label: 'Convert & Resize' },
     { id: 'formats', label: 'Format Support' },
@@ -33,12 +35,12 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-5">
+      <div className="max-w-7xl mx-auto px-2 min-[390px]:px-4 sm:px-6 h-16 flex items-center justify-between gap-1 sm:gap-5">
         <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => onTabChange('converter')}
-          className="inline-flex min-h-11 items-center text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded"
+          className="inline-flex min-h-11 items-center text-lg sm:text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded"
         >
           LocalConvert
         </button>
@@ -75,12 +77,23 @@ export function Header({
           })}
         </nav>
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <select
+            aria-label="Color theme"
+            title="Color theme"
+            value={theme}
+            onChange={(event) => setTheme(event.currentTarget.value as ThemePreference)}
+            className="min-h-11 max-w-[4.75rem] sm:max-w-[5.4rem] rounded-lg border border-slate-300 bg-white px-1 text-xs font-semibold text-slate-900 sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          >
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
           {isOfflineFileProtocol ? (
             <button
               type="button"
               onClick={onAddFilesClick}
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 sm:gap-2 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Add Images</span>
@@ -89,7 +102,7 @@ export function Header({
             <a
               href="./LocalConvert-Offline-Standalone.zip"
               download="LocalConvert-Offline-Standalone.zip"
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 sm:gap-2 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <Download className="w-4 h-4 shrink-0" />
               <span><span className="hidden lg:inline">Download </span>Offline ZIP</span>

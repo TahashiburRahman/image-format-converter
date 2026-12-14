@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port=3000",
     "build:standalone": "node scripts/build-standalone.mjs",
-    "build": "node scripts/build-standalone.mjs && node scripts/prepare-ocr-packs.mjs && vite build",
+    "build": "node scripts/build-standalone.mjs && node scripts/prepare-ocr-packs.mjs && node scripts/prepare-ocr-rereader.mjs && vite build",
     "preview": "vite preview",
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",

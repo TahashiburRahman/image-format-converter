@@ -9,3 +9,5 @@ codecs/**/target/
 
 .ocr-cache/
 public/ocr/languages/
+
+public/ocr/rereader/

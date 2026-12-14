@@ -6,7 +6,7 @@ import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visi
 import { Copy, Download, FileText, ImagePlus, ScanText, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
-export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; passes: number };
+export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
 export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; crop?: OcrCrop };
 type OcrPage = { name: string; text: string; needsReview: boolean };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
@@ -435,6 +435,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
           {result && (
             <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence describes text OCR found, not how much it found. Check small text and missing lines against the image. If needed, crop around the missing line and retry.</p>
+              {!!result.aiReviewed?.length && <p>On-device AI refined numbered {result.aiReviewed.length === 1 ? 'entry' : 'entries'} {result.aiReviewed.join(', ')}. Verify against the image.</p>}
               {!!result.reviewRows?.length && <p>Check numbered {result.reviewRows.length === 1 ? 'entry' : 'entries'} {result.reviewRows.join(', ')} against the image.</p>}
               {result.text.trim() && result.text !== output &&
                 <details><summary className="cursor-pointer font-semibold">View extracted reading</summary>

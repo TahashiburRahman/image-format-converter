@@ -22,3 +22,7 @@ The Bengali guide includes two locally bundled WOFF2 subsets of [Noto Sans Benga
 ## OCR
 
 Tesseract.js 7.0.0, Tesseract.js Core 7.0.0, and the Tesseract language data are Apache-2.0. Bengali, English, and Hindi come from pinned @tesseract.js-data npm packages. Additional language files are verified SHA-256 downloads from [Tesseract tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd) and are hosted with the app. Browser-provided Translator and Prompt models are not distributed by LocalConvert.
+
+### Optional second OCR model
+
+The hosted English screenshot rereader uses [PaddlePaddle en_PP-OCRv5_mobile_rec ONNX](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/tree/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b), Apache-2.0, with [ONNX Runtime Web 1.24.3](https://github.com/microsoft/onnxruntime/tree/v1.24.3), MIT. The public build includes the pinned licenses and runtime third-party notices under the OCR model assets. The app downloads those assets from its own site and runs inference locally with WebAssembly. It does not send images to the model publisher. The generated alphabet is from the pinned model's inference configuration. The standalone ZIP does not bundle this additional model.

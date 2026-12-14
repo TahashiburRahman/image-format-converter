@@ -1,5 +1,6 @@
 import type { Page } from 'tesseract.js';
 import type { OcrOptions, OcrResult } from '../components/OcrView';
+import { rereadLocally } from './ocrRereader';
 import { loadImageFile } from './imageProcessor';
 import languageList from '../../ocr-languages.json';
 
@@ -8,7 +9,9 @@ type Reading = { text: string; confidence: number | null };
 // group it as one long vertical "word", then insert that noise among the good
 // rows. Only remove a likely icon gutter when a substantial, horizontally
 // aligned numbered list is actually present to its right.
-type PageReading = Reading & { numbered?: Map<number, { text: string; confidence: number }> };
+type Rect = { x0: number; x1: number; y0: number; y1: number };
+type NumberedRow = { text: string; confidence: number; bodyBounds?: Rect };
+type PageReading = Reading & { numbered?: Map<number, NumberedRow>; aiReviewed?: number[] };
 const reviewRows = (page: PageReading) => page.numbered && [...page.numbered].filter(([, row]) => row.confidence < 40).map(([number]) => number);
 function withoutIconGutter(page: Page): PageReading {
   const raw = page.text.trim();
@@ -41,10 +44,61 @@ function withoutIconGutter(page: Page): PageReading {
     const words = line.words.slice(1);
     return [line.number, {
       text: line.text.trim(),
+      bodyBounds: words.length ? {
+        x0: Math.min(...words.map(word => word.bbox.x0)), y0: Math.min(...words.map(word => word.bbox.y0)),
+        x1: Math.max(...words.map(word => word.bbox.x1)), y1: Math.max(...words.map(word => word.bbox.y1)),
+      } : undefined,
       confidence: words.length ? words.reduce((total, word) => total + word.confidence, 0) / words.length : line.confidence,
     }];
   }));
   return { ...original, numbered: candidates, text: remaining.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+}
+
+function closeTranscription(original: string, candidate: string) {
+  if (!/^[ -~]+$/.test(candidate) || !/[A-Za-z]/.test(candidate) || candidate.length > 120) return false;
+  if ((original.match(/\d+/g) ?? []).join('|') !== (candidate.match(/\d+/g) ?? []).join('|')) return false;
+  const a = original.toLowerCase(), b = candidate.toLowerCase();
+  const distance = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = distance[0]; distance[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const old = distance[j];
+      distance[j] = Math.min(old+1, distance[j-1]+1, diagonal+(a[i-1] === b[j-1] ? 0 : 1));
+      diagonal = old;
+    }
+  }
+  return distance[b.length] <= Math.max(1, Math.min(3, Math.floor(original.length * .22)));
+}
+async function rereadUncertainLabels(page: PageReading, input: HTMLCanvasElement, signal: AbortSignal): Promise<PageReading> {
+  if (!page.numbered || location.protocol === 'file:') return page;
+  const ctx = input.getContext('2d');
+  if (!ctx) return page;
+  const rows: Array<{ number: number; row: NumberedRow; header: string; old: string }> = [];
+  const crops: ImageData[] = [];
+  for (const [number,row] of page.numbered) {
+    const match = /^(\d{1,3}[.)]\s+)([ -~]{3,120})$/.exec(row.text);
+    if (!match || row.confidence >= 40 || !row.bodyBounds) continue;
+    const { x0, x1, y0, y1 } = row.bodyBounds;
+    const left = Math.max(0,x0-3), top = Math.max(0,y0-4);
+    const w = Math.min(x1+6,input.width)-left, h = Math.min(y1+4,input.height)-top;
+    if (w < 12 || h < 12 || w > 1400 || h > 140 || w*h > 150_000) continue;
+    rows.push({number,row,header:match[1],old:match[2]});
+    crops.push(ctx.getImageData(left,top,w,h));
+    if (crops.length === 4) break;
+  }
+  const result = await rereadLocally(crops, signal);
+  signal.throwIfAborted();
+  if (!result) return page;
+  const changed = new Map<string,string>();
+  const aiReviewed: number[] = [];
+  rows.forEach(({number,row,header,old},i) => {
+    const next = result[i];
+    if (!next || next.text === old || !closeTranscription(old,next.text)) return;
+    changed.set(row.text,header+next.text);
+    page.numbered!.set(number,{...row,text:header+next.text,confidence:100*next.confidence});
+    aiReviewed.push(number);
+  });
+  return { ...page, aiReviewed, text: page.text.split('\n').map(line => changed.get(line.trim()) ?? line).join('\n') };
 }
 
 const available = new Set(languageList.map(([code]) => code));
@@ -259,8 +313,12 @@ self.addEventListener('message', event => {
         }
       } finally { releaseCanvas(alternate); }
     }
+    if (lang.includes('eng') && reviewRows(original)?.length && location.protocol !== 'file:') {
+      progress(options, .78, 'Checking uncertain English labels with on-device AI…');
+      original = await rereadUncertainLabels(original, input, signal);
+    }
     if (options.mode !== 'assist') {
-      if (original.text) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), passes: pass + 1 };
+      if (original.text) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), aiReviewed: original.aiReviewed, passes: pass + 1 };
       // Small captions and CJK lines can be missed by automatic page segmentation.
       pass++;
       await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_LINE }), signal);
@@ -270,7 +328,7 @@ self.addEventListener('message', event => {
     pass++;
     progress(options, .60, 'Enhancing contrast and checking small text…');
     const { contrastSpan } = contrast(input, signal);
-    if (contrastSpan < 3) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), passes: pass + 1 };
+    if (contrastSpan < 3) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), aiReviewed: original.aiReviewed, passes: pass + 1 };
     await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SPARSE_TEXT }), signal);
     const enhanced = await run();
     // Prefer the complete layout-aware reading unless the contrast pass is
@@ -279,7 +337,7 @@ self.addEventListener('message', event => {
       enhanced.text.length >= original.text.length * .7);
     const primary = preferEnhanced ? enhanced : original;
     const alternate = preferEnhanced ? original : enhanced;
-    return { text: primary.text, confidence: primary.confidence, reviewRows: reviewRows(primary), passes: pass + 1, alternative: alternate.text && alternate.text !== primary.text ? alternate.text : undefined };
+    return { text: primary.text, confidence: primary.confidence, reviewRows: reviewRows(primary), aiReviewed: primary.aiReviewed, passes: pass + 1, alternative: alternate.text && alternate.text !== primary.text ? alternate.text : undefined };
   } finally {
     clearTimeout(timer);
     options.signal.removeEventListener('abort', forward);
