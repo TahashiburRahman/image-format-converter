@@ -1,4 +1,4 @@
-import { translateLocally } from './utils/localTranslation';
+import { prepareLocalTranslation } from './utils/localTranslation';
 import ocrLanguageList from '../ocr-languages.json';
 import type { OcrOptions } from './components/OcrView';
 import { flushSync } from 'react-dom';
@@ -630,7 +630,7 @@ export default function App() {
 
         {ocrOpened && <div hidden={activeTab !== 'converter' || workspaceMode !== 'ocr'}>
           <Suspense fallback={<p role="status">Opening OCR workspace…</p>}>
-            <OcrView recognize={runOcr} translate={translateLocally} languageChoices={
+            <OcrView recognize={runOcr} translate={prepareLocalTranslation} languageChoices={
               isOfflineFileProtocol ? ocrChoices.filter(choice => choice.languages.every(code => bundledOcr.includes(code))) : ocrChoices
             } />
           </Suspense>

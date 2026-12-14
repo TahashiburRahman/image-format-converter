@@ -36,18 +36,8 @@ def normalize(s):
 
 def run_ocr(page, label, image, expected):
     page.get_by_role('combobox').first.select_option(label=label)
-    page.locator('input[type=file]').last.set_input_files({'name':'text.png','mimeType':'image/png','buffer':image})
     page.get_by_role('textbox',name='Editable text',exact=True).fill('')
-    if any(key in label for key in ('Japanese','Chinese')):
-        line = page.get_by_role('checkbox',name='One text line')
-        if not line.is_visible():
-            page.get_by_text('Focus on a small area or line',exact=True).click()
-        line.check()
-    else:
-        line = page.get_by_role('checkbox',name='One text line')
-        if line.is_visible() and line.is_checked():
-            line.uncheck()
-    page.get_by_role('button',name='Extract Text',exact=True).click()
+    page.locator('input[type=file]').last.set_input_files({'name':'text.png','mimeType':'image/png','buffer':image})
     expect(page.locator("#ocr-editable-text")).to_have_value(re.compile(r"\S"),timeout=60000)
     reading = page.locator('#ocr-editable-text').input_value()
     for token in expected:
@@ -108,10 +98,9 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
         (40,158,'Small caption alpha 4027',LATIN,23,'#151515'),
         (40,227,'Tiny label beta 9173',LATIN,12,'#151515'),
         (40,288,'Faint tiny gamma 6528',LATIN,13,'#b0b0b0'))
-    preserved = run_ocr(online,'English',sizes,['READ MAIN TITLE','4027'])
-    if not online.get_by_role('checkbox',name='One text line').is_visible():
-        online.get_by_text('Focus on a small area or line',exact=True).click()
-    online.get_by_role('checkbox',name='One text line').check()
+    preserved = run_ocr(online,'English',sizes,['READ MAIN TITLE','4027'])+'\nReviewed'
+    online.locator('#ocr-editable-text').fill(preserved)
+    online.get_by_text('Focus on a small area or line',exact=True).click()
     for edges, snippet in [((1,49,43,64),'Tiny label beta 9173'),((1,63,45,77),'Faint tiny gamma 6528')]:
         for edge, value in zip(('Left','Top','Right','Bottom'),edges):
             online.get_by_label(f'{edge} (%)',exact=False).fill(str(value))
@@ -122,13 +111,22 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
         preserved = preserved.rstrip()+'\n'+snippet
         expect(online.locator('#ocr-editable-text')).to_have_value(preserved)
     print('PASS cropped 12 px and faint 13 px lines appended without overwriting',flush=True)
-    online.get_by_role('checkbox',name='One text line').uncheck()
-    online.locator('input[type=file]').last.set_input_files({'name':'blank.png','mimeType':'image/png','buffer':page_fixture()})
     online.locator('#ocr-editable-text').fill('')
-    online.get_by_role('button',name='Extract Text',exact=True).click()
+    online.locator('input[type=file]').last.set_input_files({'name':'blank.png','mimeType':'image/png','buffer':page_fixture()})
     expect(online.get_by_text('No readable text found.',exact=False)).to_be_visible(timeout=60000)
     expect(online.locator('#ocr-editable-text')).to_have_value('')
     print('PASS blank image leaves OCR editor empty',flush=True)
+    online.get_by_role('combobox').first.select_option(label='English')
+    online.locator('input[type=file]').last.set_input_files([
+        {'name':'z-first.png','mimeType':'image/png','buffer':paper('First image 2026',LATIN)},
+        {'name':'a-second.png','mimeType':'image/png','buffer':paper('Second image 2027',LATIN)}])
+    expect(online.get_by_label('1. z-first.png',exact=True)).to_have_value('First image 2026',timeout=60000)
+    expect(online.get_by_label('2. a-second.png',exact=True)).to_have_value('Second image 2027',timeout=60000)
+    online.get_by_label('1. z-first.png',exact=True).fill('First image was reviewed.')
+    online.get_by_role('button',name='Combine all into editor',exact=True).click()
+    expect(online.locator('#ocr-editable-text')).to_have_value('First image was reviewed.\n\nSecond image 2027')
+    print('PASS image input order, editable page results, and combined editor',flush=True)
+
     assert not errors and not csp,(errors,csp)
     assert all(u.startswith((root,'blob:','data:')) for u in requests),requests
 

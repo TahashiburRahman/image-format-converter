@@ -1,7 +1,9 @@
+import { createPortal } from 'react-dom';
+import { prepareLocalTranslation } from '../utils/localTranslation';
 import { useEffect, useRef, useState } from 'react';
 import { canSuggestGrammar, suggestGrammar, translateGrammarToBangla } from '../utils/grammarSuggestion';
 
-export function OcrGrammarReview({ english, field, button }: { english: string; field: string; button: string }) {
+export function OcrGrammarReview({ english, field, button, bnAction, enAction }: { english: string; field: string; button: string; bnAction: HTMLDivElement | null; enAction: HTMLDivElement | null }) {
   const [proposal, setProposal] = useState('');
   const [hasProposal, setHasProposal] = useState(false);
   const [bangla, setBangla] = useState('');
@@ -23,17 +25,18 @@ export function OcrGrammarReview({ english, field, button }: { english: string; 
     setBusy(false);
     setStatus('Cancelled. Your text was kept.');
   }
-  async function run(kind: 'grammar' | 'bangla') {
+  async function run(kind: 'grammar' | 'bangla' | 'dual') {
     if (active.current) return;
-    const value = kind === 'grammar' ? english : proposal;
+    const value = kind === 'bangla' ? proposal : english;
     if (!value.trim()) return;
     const controller = new AbortController();
     active.current = controller;
     const timer = setTimeout(() => controller.abort(new Error('The on-device model timed out. Your text was kept.')), 120_000);
+    const bnJob = kind === 'dual' ? prepareLocalTranslation('en', ['eng'], controller.signal) : undefined;
     setBusy(true);
-    setStatus(kind === 'grammar' ? 'Checking English grammar…' : 'Translating the suggestion to Bangla…');
+    setStatus(kind === 'bangla' ? 'Translating the suggestion to Bangla…' : 'Checking English grammar…');
     try {
-      if (kind === 'grammar') {
+      if (kind !== 'bangla') {
         const revised = await suggestGrammar(value, controller.signal);
         if (active.current !== controller) return;
         if (revised === value.trim()) { setStatus('AI did not suggest a grammar change. Existing text was kept.'); return; }
@@ -41,7 +44,17 @@ export function OcrGrammarReview({ english, field, button }: { english: string; 
         setProposal(revised);
         setHasProposal(true);
         setEdited(false);
-        setStatus('English suggestion ready. Compare it with the image before using it.');
+        if (bnJob) {
+          const result = await bnJob.translate(revised);
+          if (active.current !== controller) return;
+          if (result.bangla) {
+            setBanglaSource(revised);
+            setBangla(result.bangla);
+            setHasBangla(true);
+            setBanglaEdited(false);
+            setStatus('English and Bangla suggestions ready. Compare them with the image.');
+          } else setStatus(result.limitation ?? 'Only the English suggestion is available.');
+        } else setStatus('English suggestion ready. Compare it with the image before using it.');
       } else {
         const translated = await translateGrammarToBangla(value, controller.signal);
         if (active.current !== controller) return;
@@ -55,6 +68,7 @@ export function OcrGrammarReview({ english, field, button }: { english: string; 
       if (active.current === controller) setStatus(error instanceof Error ? error.message : 'The local model was unavailable.');
     } finally {
       clearTimeout(timer);
+      bnJob?.close();
       if (active.current === controller) { active.current = null; setBusy(false); }
     }
   }
@@ -66,6 +80,11 @@ export function OcrGrammarReview({ english, field, button }: { english: string; 
 
   return (
     <section aria-labelledby="ocr-grammar-title" className="space-y-2 border-t border-slate-200 pt-3">
+      {canSuggestGrammar() && english.trim() && enAction && createPortal(
+        <button type="button" className={button} aria-label="Fix English grammar" disabled={busy} onClick={() => void run('grammar')}>Fix grammar</button>, enAction)}
+      {canSuggestGrammar() && english.trim() && bnAction && createPortal(
+        <button type="button" className={button} aria-label="Fix Bangla grammar via English" title="Review the English reading and translate a separate suggestion into Bangla"
+          disabled={busy} onClick={() => void run('dual')}>Fix grammar via English</button>, bnAction)}
       <h3 id="ocr-grammar-title" className="font-semibold text-slate-900">AI grammar suggestions</h3>
       <p className="text-xs text-slate-600">Uses the English text above. Review any changes before copying. Bangla is translated from the English suggestion. These tools cannot recover missing handwriting and never replace your original OCR or translation boxes.</p>
       <div className="flex flex-wrap gap-2">

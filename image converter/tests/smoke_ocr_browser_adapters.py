@@ -5,13 +5,14 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import expect, sync_playwright
 
 APP = Path(__file__).resolve().parents[1]
 buf = BytesIO()
-picture = Image.new('RGB', (240, 80), 'white')
-ImageDraw.Draw(picture).text((16, 25), 'A test line', fill='black')
+picture = Image.new('RGB', (500, 125), 'white')
+font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 42)
+ImageDraw.Draw(picture).text((16, 25), 'A test line', fill='black', font=font)
 picture.save(buf, 'PNG')
 
 with TemporaryDirectory() as temp, sync_playwright() as run:
@@ -50,7 +51,7 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     expect(page.locator('#ocr-english-text')).to_have_value('Keep this corrected text')
     assert page.evaluate('window.__translatorCalls') == [['en','bn']]
     page.locator('input[type=file]').last.set_input_files({'name':'line.png','mimeType':'image/png','buffer':buf.getvalue()})
-    page.get_by_role('button',name='AI handwriting pass',exact=True).click()
+    page.get_by_role('button',name='AI handwriting pass',exact=True).click(timeout=60000)
     expect(page.get_by_label('AI reading candidate · review before use')).to_have_value('Candidate [unreadable]')
     expect(editor).to_have_value('Keep this corrected text')
     expect(page.get_by_text('AI translated', exact=True)).to_be_visible()
@@ -76,6 +77,18 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     expect(bn_draft).to_have_value('সম্পাদিত বাংলা')
     expect(editor).to_have_value('She go to [unreadable] at 3.')
     expect(page.locator('#ocr-english-text')).to_have_value('She go to [unreadable] at 3.')
+    editor.fill('')
+    before = len(page.evaluate('window.__translatorCalls'))
+    with page.expect_file_chooser() as picked:
+        page.get_by_role('button',name='Replace images',exact=True).click()
+    assert len(page.evaluate('window.__translatorCalls')) == before + 1
+    picked.value.set_files({'name':'autostart.png','mimeType':'image/png','buffer':buf.getvalue()})
+    expect(editor).to_have_value('A test line',timeout=60000)
+    expect(page.locator('#ocr-english-text')).to_have_value('A test line',timeout=12000)
+    expect(page.locator('#ocr-bangla-text')).to_have_value('বাংলা A test line',timeout=12000)
+    expect(page.get_by_role('button',name='Fix English grammar',exact=True)).to_be_visible()
+    expect(page.get_by_role('button',name='Fix Bangla grammar via English',exact=True)).to_be_visible()
+    expect(page.get_by_role('checkbox',name='One text line')).to_have_count(0)
     assert not unexpected, unexpected
     browser.close()
-print('PASS OCR image fed into the optional on-device API, separately reviewable candidate, translation pair, no network (API stubs)')
+print('PASS one-click OCR and both language boxes; OCR image fed into the optional on-device API, separately reviewable candidate, translation pair, no network (API stubs)')

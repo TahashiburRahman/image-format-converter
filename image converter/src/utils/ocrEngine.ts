@@ -1,8 +1,52 @@
+import type { Page } from 'tesseract.js';
 import type { OcrOptions, OcrResult } from '../components/OcrView';
 import { loadImageFile } from './imageProcessor';
 import languageList from '../../ocr-languages.json';
 
 type Reading = { text: string; confidence: number | null };
+// Some screenshots contain a narrow column of document icons. Tesseract can
+// group it as one long vertical "word", then insert that noise among the good
+// rows. Only remove a likely icon gutter when a substantial, horizontally
+// aligned numbered list is actually present to its right.
+type PageReading = Reading & { numbered?: Map<number, { text: string; confidence: number }> };
+const reviewRows = (page: PageReading) => page.numbered && [...page.numbered].filter(([, row]) => row.confidence < 40).map(([number]) => number);
+function withoutIconGutter(page: Page): PageReading {
+  const raw = page.text.trim();
+  const original = { text: raw, confidence: raw && Number.isFinite(page.confidence) ? page.confidence : null };
+  if (!page.blocks || !raw) return original;
+  const lines = page.blocks.flatMap(block => block.paragraphs.flatMap(p => p.lines));
+  const numbered = lines.flatMap(line => {
+    const match = /^(\d{1,3})[.)]\s+\S/u.exec(line.text.trim());
+    return match ? [{ ...line, number: Number(match[1]) }] : [];
+  }).sort((a, b) => a.bbox.y0 - b.bbox.y0);
+  if (numbered.length < 5) return original;
+  const tallest = Math.max(...numbered.map(line => line.bbox.y1 - line.bbox.y0));
+  const left = Math.min(...numbered.map(line => line.bbox.x0));
+  if (numbered.some((line, i) => (i > 0 && line.number !== numbered[i - 1].number + 1) ||
+    line.bbox.x0 - left > tallest)) return original;
+  const top = numbered[0].bbox.y0, bottom = numbered[numbered.length - 1].bbox.y1;
+  const stray = new Set(lines.filter(line => {
+    const { x0, x1, y0, y1 } = line.bbox;
+    const overlap = Math.min(bottom, y1) - Math.max(top, y0);
+    return x1 <= left && y1 - y0 > Math.max(4 * tallest, 4 * (x1 - x0)) &&
+      overlap > 0.6 * (y1 - y0) && line.words.length > 0 &&
+      line.confidence < 56 && line.text.trim();
+  }).map(line => line.text.trim()));
+  if (!stray.size) return original;
+  const rows = raw.split('\n');
+  const remaining = rows.filter(row => !stray.has(row.trim()));
+  if (remaining.length === rows.length) return original;
+  const candidates = new Map(numbered.map(line => {
+    // The item number is usually clear even when the file name isn't.
+    const words = line.words.slice(1);
+    return [line.number, {
+      text: line.text.trim(),
+      confidence: words.length ? words.reduce((total, word) => total + word.confidence, 0) / words.length : line.confidence,
+    }];
+  }));
+  return { ...original, numbered: candidates, text: remaining.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+}
+
 const available = new Set(languageList.map(([code]) => code));
 const offlinePacks = {
   eng: () => import('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'),
@@ -174,25 +218,60 @@ self.addEventListener('message', event => {
       return w;
     });
     const engine = await withAbort(ready, signal);
-    const run = async (): Promise<Reading> => {
-      const { data } = await withAbort(engine.recognize(input), signal);
-      return { text: data.text.trim(), confidence: Number.isFinite(data.confidence) && data.text.trim() ? data.confidence : null };
+    const run = async (image = input) => {
+      const { data } = await withAbort(engine.recognize(image, {}, { blocks: true }), signal);
+      return withoutIconGutter(data);
     };
-    await withAbort(engine.setParameters({ tessedit_pageseg_mode: options.singleLine ? tess.PSM.SINGLE_LINE : tess.PSM.AUTO }), signal);
-    const original = await run();
+    await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.AUTO }), signal);
+    let original = await run();
+    if (original.numbered && [...original.numbered.values()].some(row => row.confidence < 40) && input.width * input.height <= 1_600_000) {
+      // A local high-contrast retry for ambiguous labels in icon-based lists.
+      // Update only a low-confidence row when the same number is found with
+      // significantly stronger evidence. Keep all other rows in original order.
+      const alternate = document.createElement('canvas');
+      try {
+        alternate.width = input.width * 2;
+        alternate.height = input.height * 2;
+        const ctx = alternate.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(input, 0, 0, alternate.width, alternate.height);
+          const pixels = ctx.getImageData(0, 0, alternate.width, alternate.height);
+          for (let i = 0; i < pixels.data.length; i += 4) {
+            const luma = (77 * pixels.data[i] + 150 * pixels.data[i + 1] + 29 * pixels.data[i + 2]) >> 8;
+            pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = luma > 106 ? 255 : 0;
+          }
+          ctx.putImageData(pixels, 0, 0);
+          pass++;
+          progress(options, .60, 'Rechecking unclear labels in the numbered list…');
+          const stronger = await run(alternate);
+          if (stronger.numbered) {
+            const revised = new Map<string, string>();
+            for (const [number, row] of original.numbered) {
+              const candidate = stronger.numbered.get(number);
+              if (row.confidence < 40 && candidate && candidate.confidence >= row.confidence + 12) {
+                revised.set(row.text, candidate.text);
+                original.numbered.set(number, candidate);
+              }
+            }
+            original = { ...original, text: original.text.split('\n').map(row => revised.get(row.trim()) ?? row).join('\n') };
+          }
+        }
+      } finally { releaseCanvas(alternate); }
+    }
     if (options.mode !== 'assist') {
-      if (original.text || options.singleLine) return { ...original, passes: 1 };
+      if (original.text) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), passes: pass + 1 };
       // Small captions and CJK lines can be missed by automatic page segmentation.
       pass++;
       await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_LINE }), signal);
       const retry = await run();
-      return { ...retry, passes: 2 };
+      return { text: retry.text, confidence: retry.confidence, passes: pass + 1 };
     }
     pass++;
     progress(options, .60, 'Enhancing contrast and checking small text…');
     const { contrastSpan } = contrast(input, signal);
-    if (contrastSpan < 3) return { ...original, passes: 1 };
-    await withAbort(engine.setParameters({ tessedit_pageseg_mode: options.singleLine ? tess.PSM.RAW_LINE : tess.PSM.SPARSE_TEXT }), signal);
+    if (contrastSpan < 3) return { text: original.text, confidence: original.confidence, reviewRows: reviewRows(original), passes: pass + 1 };
+    await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SPARSE_TEXT }), signal);
     const enhanced = await run();
     // Prefer the complete layout-aware reading unless the contrast pass is
     // materially more confident and does not discard most recognized content.
@@ -200,7 +279,7 @@ self.addEventListener('message', event => {
       enhanced.text.length >= original.text.length * .7);
     const primary = preferEnhanced ? enhanced : original;
     const alternate = preferEnhanced ? original : enhanced;
-    return { ...primary, passes: 2, alternative: alternate.text && alternate.text !== primary.text ? alternate.text : undefined };
+    return { text: primary.text, confidence: primary.confidence, reviewRows: reviewRows(primary), passes: pass + 1, alternative: alternate.text && alternate.text !== primary.text ? alternate.text : undefined };
   } finally {
     clearTimeout(timer);
     options.signal.removeEventListener('abort', forward);

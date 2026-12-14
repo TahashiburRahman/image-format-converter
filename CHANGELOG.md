@@ -2,6 +2,8 @@
 
 ## 2.0.0
 
+- Start OCR and local translation when images are selected; read the whole image by default. Add ordered OCR batches, per-image editing, and a combine button.
+
 - Label AI-translated output and allow separate, copyable and editable English grammar suggestions and their Bangla translations on compatible browsers.
 - Explain that OCR confidence does not cover omitted lines. Crop and append a reading without losing text already in the editor.
 

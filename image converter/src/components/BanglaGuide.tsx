@@ -2,11 +2,12 @@ const sections = [
   {
     title: '০ · Image to Text (OCR)',
     items: [
-      ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ছবি নির্বাচন ও ভাষা ঠিক করে Extract Text চাপুন।'],
+      ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ভাষা ঠিক করে ছবি নির্বাচন করুন। পুরো ছবির লেখা আপনা থেকেই পড়বে।'],
+      ['Combine all into editor', 'একসঙ্গে সর্বোচ্চ ৮টি ছবি দিন। ব্রাউজার যে ক্রমে ছবিগুলো দেয়, সেই ক্রমে পড়বে। প্রতিটি ছবির লেখা বদলে Combine all into editor চাপলে সব লেখা একসঙ্গে পাবেন।'],
       ['Reading Assist / Focus on a small area', 'ছোট বা ফিকে লেখার অংশ বেছে নিয়ে Reading Assist দিয়ে আবার পড়তে দিন। হাতের লেখা বা ঝাপসা ছবির ফল আসল ছবির সঙ্গে মিলিয়ে দেখুন।'],
-      ['One text line / Append reading', 'ছোট কোনো লাইন বাদ পড়লে শুধু ওই অংশটি crop করে One text line চালু করুন। এরপর Append reading চাপলে আগের লেখা রেখে নতুন লাইন যোগ হবে।'],
+      ['Append reading', 'সাধারণভাবে পুরো ছবি পড়বে। ছোট কোনো লাইন বাদ পড়লে ওই অংশটি crop করে আবার Extract Text চাপুন। এরপর Append reading দিলে আগের লেখার সঙ্গে নতুন অংশ যোগ হবে।'],
       ['Copy Text / Download .txt', 'ফলাফলের লেখা বদলাতে পারেন। Copy Text দিয়ে কপি করুন, অথবা .txt হিসেবে নামান।'],
-      ['Translate to Bangla & English', 'সমর্থিত ব্রাউজারে অনুবাদ আপনার ডিভাইসেই হয়। দুটো অনুবাদের ঘরেই লেখা বদলানো ও Copy করা যায়। মডেল অনুবাদ করলে AI translated লেখা থাকবে।'],
+      ['Translate to Bangla & English', 'সমর্থিত ব্রাউজারে ছবি পড়ার পর আপনার ডিভাইসেই বাংলা ও English অনুবাদ হবে। দুটো অনুবাদের ঘরেই লেখা বদলানো ও Copy করা যায়। মডেল অনুবাদ করলে AI translated লেখা থাকবে।'],
       ['AI grammar suggestions', 'সমর্থিত ডেস্কটপ Chrome-এ ইংরেজি ব্যাকরণের প্রস্তাব আলাদা ঘরে আসে। চাইলে সেই প্রস্তাব বাংলায় অনুবাদ করুন। দুটোই Edit ও Copy করা যায়; আসল OCR লেখা বদলাবে না।'],
     ],
   },

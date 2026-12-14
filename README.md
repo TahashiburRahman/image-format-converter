@@ -12,7 +12,7 @@ Free image converter and resizer. No uploads, no account, no daily quota.
 
 ## New in v2.0: Image to Text
 
-Open **Image to Text (OCR)** inside **Convert & Resize**. Extract editable text, copy it, or export a TXT. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
+Open **Image to Text (OCR)** inside **Convert & Resize**. Choose up to eight images. OCR starts on selection, reads the whole image, and keeps batches in the order supplied by the picker. Edit each page, combine them into one editor, copy, or export a TXT. Bangla and English fields fill automatically when the browser supports the needed translation models. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
 
 Use **Reading Assist** or focus on a small region for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The Bangla and English boxes are editable and copyable. Automatic results are marked **AI translated**. On supported desktop Chrome, ask for a separate English grammar suggestion, then translate that suggestion into Bangla. Both suggestions can be edited or copied without changing the OCR text. If a tiny line is missing, crop to that line and append the new reading. Missing or illegible writing still needs a human check.
 
