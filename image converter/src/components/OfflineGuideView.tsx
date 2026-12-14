@@ -12,10 +12,10 @@ export function OfflineGuideView({
       <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold text-slate-900 font-display text-balance">
-            Run LocalConvert 100% offline on your PC
+            Use LocalConvert offline
           </h2>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            You do not need Google AI Studio, Node.js, Python, or an internet connection. The standalone package bundles the entire application—UI, bundled fonts, TIFF/BMP/ICO codecs, image resizer, and ZIP exporter—into a single self-contained HTML file.
+            No install needed. After downloading the ZIP, open the included HTML file in your browser. It works without internet.
           </p>
 
           {!isOfflineFileProtocol ? (
@@ -26,13 +26,13 @@ export function OfflineGuideView({
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Standalone Offline ZIP</span>
+                <span>Download Offline ZIP</span>
               </a>
             </div>
           ) : (
             <div className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-emerald-700">
               <ShieldCheck className="w-4 h-4" />
-              <span>You are currently running the standalone offline file directly from your PC.</span>
+              <span>You’re already using the offline version on your device.</span>
             </div>
           )}
         </div>

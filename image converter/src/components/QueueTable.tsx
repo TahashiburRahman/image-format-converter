@@ -1,6 +1,7 @@
 import { MAX_IMAGE_SIDE } from '../utils/imageLimits.mjs';
 import {
   AlertCircle,
+  ArrowUpRight,
   CheckCircle2,
   Download,
   Eye,
@@ -156,7 +157,7 @@ export function QueueTable({
           <button
             type="button"
             onClick={() => { setSearch(''); setStatusFilter('all'); onClearAll(); }}
-            className="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-slate-600 hover:text-red-700 bg-white border border-slate-200 hover:border-red-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-11 lg:h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-slate-600 hover:text-red-700 bg-white border border-slate-200 hover:border-red-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear All</span>
@@ -257,7 +258,7 @@ export function QueueTable({
                           e.target.value as OutputFormat
                         )
                       }
-                      className="h-8 px-2.5 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-700"
+                      className="h-11 lg:h-8 px-2.5 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-700"
                     >
                       {FORMAT_LIST.map((fmt) => {
                         const disabled =
@@ -285,13 +286,13 @@ export function QueueTable({
                               e.currentTarget.value = String(previewTargetW);
                               if (Number.isFinite(value) && value > 0 && value !== previewTargetW) onRowDimensionChange(item.id, 'width', value);
                             }}
-                            className="h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
+                            className="h-11 lg:h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
                         </label>
                         <button type="button" aria-pressed={!item.rowAspectUnlocked}
                           aria-label={`${item.rowAspectUnlocked ? 'Lock' : 'Unlock'} aspect ratio for ${item.name}`}
                           title={item.rowAspectUnlocked ? 'Lock aspect ratio' : 'Unlock aspect ratio'}
                           onClick={() => onToggleRowAspect(item.id)}
-                          className="inline-flex h-8 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
+                          className="inline-flex h-11 w-11 lg:h-8 lg:w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
                           {item.rowAspectUnlocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                         </button>
                         <label className="flex items-center gap-1">H
@@ -303,12 +304,12 @@ export function QueueTable({
                               e.currentTarget.value = String(previewTargetH);
                               if (Number.isFinite(value) && value > 0 && value !== previewTargetH) onRowDimensionChange(item.id, 'height', value);
                             }}
-                            className="h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
+                            className="h-11 lg:h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
                         </label>
                         {item.rowDimensions && <button type="button" title="Reset inline size"
                           aria-label={`Reset inline size for ${item.name}`}
                           onClick={() => onResetRowDimensions(item.id)}
-                          className="inline-flex h-8 w-7 items-center justify-center rounded-md border border-slate-300 bg-white">
+                          className="inline-flex h-11 w-11 lg:h-8 lg:w-7 items-center justify-center rounded-md border border-slate-300 bg-white">
                           <RotateCcw className="h-3.5 w-3.5" />
                         </button>}
                       </div>
@@ -335,12 +336,17 @@ export function QueueTable({
                       </span>
                     )}
                     {item.status === 'done' && (
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span className="font-mono tabular-nums">
-                          {formatBytes(item.outputSize ?? 0)}
-                          {savings ? ` (${savings.label})` : ''}
-                        </span>
+                      <div className={`space-y-1 text-xs font-medium ${(item.outputSize ?? 0) > item.originalSize ? 'text-amber-800' : 'text-emerald-700'}`}>
+                        <div className="flex items-center gap-1.5">
+                          {(item.outputSize ?? 0) > item.originalSize
+                            ? <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                            : <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />}
+                          <span className="font-mono tabular-nums">
+                            {formatBytes(item.outputSize ?? 0)}
+                            {savings ? ` (${savings.label})` : ''}
+                          </span>
+                        </div>
+                        {(item.outputSize ?? 0) > item.originalSize && <p>Larger than the original</p>}
                       </div>
                     )}
                     {item.status === 'error' && (
@@ -366,7 +372,7 @@ export function QueueTable({
                     type="button"
                     onClick={() => onOpenItemSettings(item)}
                     title="Customize resize and format settings for this file"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="h-11 w-11 lg:h-8 lg:w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <Wrench className="w-3.5 h-3.5" />
                   </button>
@@ -377,7 +383,7 @@ export function QueueTable({
                         type="button"
                         onClick={() => onOpenInspector(item)}
                         title="Compare before and after"
-                        className="h-8 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="h-11 lg:h-8 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Compare</span>
@@ -385,7 +391,7 @@ export function QueueTable({
                       <button
                         type="button"
                         onClick={() => onDownloadSingle(item)}
-                        className="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="h-11 lg:h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download</span>
@@ -396,7 +402,7 @@ export function QueueTable({
                       type="button"
                       disabled={item.status === 'processing'}
                       onClick={() => onConvertSingle(item.id)}
-                      className="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                      className="h-11 lg:h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       <Play className="w-3 h-3 fill-current" />
                       <span>Convert</span>
@@ -407,7 +413,7 @@ export function QueueTable({
                     type="button"
                     onClick={() => onRemoveItem(item.id)}
                     aria-label={`Remove ${item.name}`}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                    className="h-11 w-11 lg:h-8 lg:w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>

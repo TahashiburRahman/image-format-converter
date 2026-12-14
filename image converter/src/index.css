@@ -62,7 +62,7 @@ fieldset:disabled select {
 
 .format-route {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) 1.6rem minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1.15fr) 1.6rem minmax(0, 1fr);
   gap: .5rem;
   align-items: end;
   min-width: 0;
@@ -90,13 +90,13 @@ fieldset:disabled select {
   color: #991b1b;
 }
 @media (min-width: 640px) {
-  .format-route { grid-template-columns: minmax(7rem, .9fr) 1.8rem minmax(10.5rem, 1.15fr); gap: .65rem; }
+  .format-route { grid-template-columns: minmax(8.5rem, 1fr) 1.8rem minmax(10.5rem, 1.15fr); gap: .65rem; }
 }
 
 @font-face {
   font-family: "LocalConvert Bangla";
-  src: url("./assets/fonts/noto-sans-bengali.woff") format("woff");
-  font-weight: 100 900;
+  src: url("./assets/fonts/noto-sans-bengali.woff2") format("woff2");
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
@@ -104,4 +104,18 @@ fieldset:disabled select {
 
 .font-bangla {
   font-family: "LocalConvert Bangla", "Nirmala UI", sans-serif;
+}
+
+/* Only the header’s exact Bengali label, not the full modal font. */
+@font-face {
+  font-family: "LocalConvert Bangla Header";
+  src: url("./assets/fonts/noto-sans-bengali-header.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0986, U+0987, U+0997, U+09A1, U+09AC, U+09B2, U+09BE, U+0982;
+}
+.font-bangla-header {
+  font-family: "LocalConvert Bangla Header", "Nirmala UI", sans-serif;
+  font-weight: 600;
 }

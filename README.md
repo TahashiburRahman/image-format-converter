@@ -52,8 +52,8 @@ Both previews move, so you can see the animation survived the conversion.
 
 | Edition | How to use it |
 | --- | --- |
-| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.0/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
-| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.0/LocalConvert-Android-1.2.0.apk) | Signed preview for sideloading; not on Google Play. |
+| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.3/LocalConvert-Android-1.2.3.apk) | Signed preview for sideloading; not on Google Play. |
 | [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

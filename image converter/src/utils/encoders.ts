@@ -184,48 +184,6 @@ export function encodeTiff(imageData: ImageData): Blob {
 }
 
 /**
- * Pure JS TIFF decoder via utif2 returning an HTMLCanvasElement.
- */
-export function decodeTiffToCanvas(arrayBuffer: ArrayBuffer): HTMLCanvasElement {
-  const ifds = UTIF.decode(arrayBuffer);
-  if (!ifds.length) {
-    throw new Error('Invalid or empty TIFF file.');
-  }
-
-  let target = ifds[0];
-  let candidates = ifds;
-  if (ifds[0].subIFD && ifds[0].subIFD.length > 0) {
-    candidates = candidates.concat(ifds[0].subIFD);
-  }
-  let maxArea = 0;
-  for (const ifd of candidates) {
-    const w = ifd.t256?.[0] ?? 0;
-    const h = ifd.t257?.[0] ?? 0;
-    if (w * h > maxArea) {
-      maxArea = w * h;
-      target = ifd;
-    }
-  }
-
-  validateImageDimensions(target.t256?.[0], target.t257?.[0], 'TIFF image');
-  UTIF.decodeImage(arrayBuffer, target, ifds);
-  const rgba = UTIF.toRGBA8(target);
-  const w = target.width;
-  const h = target.height;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Could not initialize 2D canvas context.');
-  }
-  const imgData = new ImageData(new Uint8ClampedArray(rgba), w, h);
-  ctx.putImageData(imgData, 0, 0);
-  return canvas;
-}
-
-/**
  * Standalone SVG container wrapping embedded lossless PNG data at target dimensions.
  */
 export function encodeSvgWrapper(

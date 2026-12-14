@@ -117,7 +117,7 @@ export function BatchToolbar({
   return (
     <section
       aria-label="Batch conversion and resize controls"
-      className="bg-white border border-slate-200 rounded-xl p-5 space-y-5"
+      className="bg-white border border-slate-200 rounded-xl p-3 sm:p-5 space-y-5"
     >
       {/* Top Row: Format + Quality + Primary Batch Actions */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -126,8 +126,8 @@ export function BatchToolbar({
             <div className="format-route-source min-w-0">
               <span className="format-route-label">Detected input</span>
               <div className="flex min-w-0 items-center gap-2">
-                <ImageIcon aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
-                <span className="truncate text-sm font-semibold text-slate-900" title={inputFormats.join(', ')}>
+                <ImageIcon aria-hidden="true" className="hidden size-4 shrink-0 text-slate-500 sm:block" />
+                <span className="break-words text-sm font-semibold leading-tight text-slate-900" title={inputFormats.join(', ')}>
                   {sourceLabel}
                 </span>
               </div>
@@ -216,7 +216,7 @@ export function BatchToolbar({
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
             aria-expanded={showAdvanced}
-            className="h-10 inline-flex items-center justify-center gap-2 px-3.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="h-11 inline-flex items-center justify-center gap-2 px-3.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Transforms &amp; Options</span>
@@ -234,7 +234,7 @@ export function BatchToolbar({
             type="button"
             disabled={totalCount === 0 || isProcessing}
             onClick={onConvertAll}
-            className="h-10 inline-flex items-center gap-2 px-5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+            className="h-11 inline-flex items-center gap-2 px-5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>
@@ -250,7 +250,7 @@ export function BatchToolbar({
             type="button"
             disabled={doneCount === 0 || isZipping}
             onClick={onDownloadZip}
-            className="h-10 inline-flex items-center gap-2 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-11 inline-flex items-center gap-2 px-4 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Archive className="w-4 h-4" />
             <span>
@@ -265,8 +265,9 @@ export function BatchToolbar({
       {/* Divider */}
       <div className="border-t border-slate-100 pt-4 space-y-4">
         {/* Bulk Resize Mode Segmented Selector */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+        <div className="flex min-w-0 flex-col justify-between gap-3 xl:flex-row xl:items-end">
+          <div className="grid min-w-0 grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 lg:grid-cols-4"
+            role="group" aria-label="Resize modes">
             {resizeModes.map((mode) => {
               const active = settings.resizeMode === mode.id;
               return (
@@ -275,7 +276,7 @@ export function BatchToolbar({
                   type="button"
                   onClick={() => update('resizeMode', mode.id)}
                   aria-pressed={active}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-11 min-w-0 rounded-md px-2 py-2 text-xs font-medium leading-tight transition-colors cursor-pointer ${
                     active
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -287,7 +288,7 @@ export function BatchToolbar({
             })}
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-end gap-2 sm:flex-nowrap">
             <button type="button" aria-pressed={settings.resizeMode === 'dimensions'}
               onClick={() => onChange({
                 ...settings,
@@ -297,11 +298,12 @@ export function BatchToolbar({
               className="h-9 shrink-0 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
               Batch Size
             </button>
+            <div className="min-w-0 flex-1 xl:w-52">
             <label
               htmlFor="resize-preset-select"
-              className="text-xs font-medium text-slate-600 whitespace-nowrap"
+              className="mb-1 block text-xs font-medium text-slate-600"
             >
-              Preset:
+              Preset
             </label>
             <select
               id="resize-preset-select"
@@ -309,10 +311,10 @@ export function BatchToolbar({
               onChange={(e) => {
                 if (e.target.value) applyPreset(e.target.value);
               }}
-              className="min-w-0 w-full h-9 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
+              className="min-w-0 w-full h-11 px-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
             >
               <option value="" disabled>
-                Choose social or device size...
+                Choose a size…
               </option>
               {RESIZE_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -320,6 +322,7 @@ export function BatchToolbar({
                 </option>
               ))}
             </select>
+            </div>
           </div>
         </div>
 

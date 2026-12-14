@@ -3,7 +3,6 @@ import type { ConvertSettings, ImageAnimation, QueueItem } from '../types/image'
 import { inspectAnimation } from './animationFormat.mjs';
 import {
   canvasToBlob,
-  decodeTiffToCanvas,
   encodeBmp,
   encodeIco,
   encodeSvgWrapper,
@@ -69,7 +68,8 @@ export async function loadImageFile(file: File): Promise<LoadedSource> {
     }
   }
   if (ext === 'tif' || ext === 'tiff'  || file.type === 'image/tiff') {
-    return canvasPreview(decodeTiffToCanvas(await file.arrayBuffer()));
+    const { decodeTiffToCanvas } = await import('./tiffDecoder');
+    return canvasPreview(await decodeTiffToCanvas(await file.arrayBuffer()));
   }
 
   const objectUrl = URL.createObjectURL(file);

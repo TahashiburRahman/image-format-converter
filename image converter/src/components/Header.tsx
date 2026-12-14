@@ -25,9 +25,9 @@ export function Header({
 
   const guide = (placement: string) => (
     <button type="button" onClick={onOpenGuide}
-      className={`${placement} items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-red-700`}>
+      className={`${placement} items-center gap-1 whitespace-nowrap rounded-md min-h-11 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-red-700`}>
       <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="font-bangla" lang="bn">বাংলা গাইড</span>
+      <span className="font-bangla-header" lang="bn">বাংলা গাইড</span>
     </button>
   );
 
@@ -38,16 +38,16 @@ export function Header({
         <button
           type="button"
           onClick={() => onTabChange('converter')}
-          className="text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded"
+          className="inline-flex min-h-11 items-center text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded"
         >
           LocalConvert
         </button>
-        {guide('hidden md:inline-flex')}
+        {guide('hidden lg:inline-flex')}
         </div>
 
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-4 xl:gap-7"
+          className="hidden lg:flex items-center gap-3 xl:gap-7"
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
@@ -57,7 +57,7 @@ export function Header({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onTabChange(item.id)}
-                className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded ${
+                className={`relative inline-flex min-h-11 items-center py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded ${
                   isActive
                     ? 'text-slate-900'
                     : 'text-slate-600 hover:text-slate-900'
@@ -80,7 +80,7 @@ export function Header({
             <button
               type="button"
               onClick={onAddFilesClick}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>Add Images</span>
@@ -89,17 +89,17 @@ export function Header({
             <a
               href="./LocalConvert-Offline-Standalone.zip"
               download="LocalConvert-Offline-Standalone.zip"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <Download className="w-4 h-4 shrink-0" />
-              <span><span className="hidden sm:inline">Download </span>Offline ZIP</span>
+              <span><span className="hidden lg:inline">Download </span>Offline ZIP</span>
             </a>
           )}
         </div>
       </div>
 
       {/* Mobile compact nav row */}
-      <div className="md:hidden border-t border-slate-100 px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <nav className="lg:hidden flex flex-wrap items-center gap-x-2 border-t border-slate-100 px-2 sm:px-4" aria-label="Primary navigation">
         {guide('inline-flex')}
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
@@ -109,7 +109,7 @@ export function Header({
               type="button"
               aria-current={isActive ? 'page' : undefined}
                 onClick={() => onTabChange(item.id)}
-              className={`text-xs font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+              className={`min-h-11 px-1 text-xs font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                 isActive
                   ? 'border-red-700 text-slate-900'
                   : 'border-transparent text-slate-600'
@@ -119,7 +119,7 @@ export function Header({
             </button>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
 }

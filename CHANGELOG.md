@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3
+
+- Keep all resize options visible at narrow widths, use a shorter tablet header, and enlarge mobile touch targets.
+- Flag files that grow after conversion, show full input labels, clarify the offline guide, and simplify the mobile intro.
+- Load the full Bengali WOFF2 only when the guide opens, with a small inline font for the header label.
+- Apply a hosted Content Security Policy, isolate TIFF decoding in a time-bounded worker, and cap folder traversal.
+
 ## 1.2.0 (v1.2)
 
 - Update the web, offline HTML, Windows, and Android packages for v1.2.

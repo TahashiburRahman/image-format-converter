@@ -33,3 +33,6 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - Check inline sizing with `python tests/smoke_row_dimensions.py /path/to/chromium`: locked ratios are per source, unlocked PNG padding is transparent, JPG padding is opaque, and untouched batch limits remain in effect.
 
 - Use `python tests/smoke_roundtrip.py /path/to/chromium --all-pairs` for all 90 directional still-format pairs. This validates synthetic fixtures, not every possible input variant.
+
+- Run the hosted responsive smoke test at phone, tablet and desktop widths. It checks that control edges are hit-testable, not just that the document has no horizontal scroll.
+- The hosted entry point enforces a Content Security Policy. TIFF metadata and pixel decoding run inside a disposable worker with a time limit; parsers and platform memory still impose limits, so only open trusted input. Folder drag-and-drop has a scan budget as well as a batch limit.

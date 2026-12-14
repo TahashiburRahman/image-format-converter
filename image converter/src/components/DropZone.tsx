@@ -1,6 +1,7 @@
 import { FolderOpen, ImagePlus, Sparkles, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { MAX_BATCH_FILES } from '../utils/imageLimits.mjs';
+import { isSupportedImageFile } from '../utils/formatters';
 
 interface DropZoneProps {
   onFilesAdded: (files: File[]) => void;
@@ -12,56 +13,57 @@ interface DropZoneProps {
 
 async function collectFilesFromDataTransfer(
   dataTransfer: DataTransfer
-): Promise<File[]> {
-  // A real drop's data store becomes protected after the first await.
-  const items = Array.from(dataTransfer.items || [], (item) => ({
+): Promise<{ files: File[]; scanLimitReached: boolean }> {
+  const maxEntries = 4096;
+  const maxFiles = MAX_BATCH_FILES + 1; // one extra lets the queue report its batch limit
+  // Capture references before awaiting: real drag data becomes protected.
+  const items = Array.from(dataTransfer.items || []).slice(0, maxEntries).map((item) => ({
     entry: item.webkitGetAsEntry?.() ?? null,
     file: item.getAsFile(),
   }));
-  const fallback = Array.from(dataTransfer.files || []);
+  const fallback = Array.from(dataTransfer.files || []).slice(0, maxEntries);
   const collected: File[] = [];
+  let unsupported: File | undefined;
+  let visited = 0;
+  let scanLimitReached = (dataTransfer.items?.length ?? 0) > maxEntries || (dataTransfer.files?.length ?? 0) > maxEntries;
 
-  const traverseEntry = async (entry: FileSystemEntry): Promise<void> => {
+  const add = (file: File) => {
+    if (isSupportedImageFile(file)) collected.push(file);
+    else unsupported ??= file;
+  };
+  const traverse = async (entry: FileSystemEntry, depth: number): Promise<void> => {
+    if (collected.length >= maxFiles) return;
+    if (++visited > maxEntries || depth > 32) { scanLimitReached = true; return; }
     if (entry.isFile) {
-      const fileEntry = entry as FileSystemFileEntry;
       await new Promise<void>((resolve) => {
-        fileEntry.file(
-          (file) => {
-            collected.push(file);
-            resolve();
-          },
-          () => resolve()
-        );
+        (entry as FileSystemFileEntry).file((file) => { add(file); resolve(); }, () => resolve());
       });
     } else if (entry.isDirectory) {
-      const dirEntry = entry as FileSystemDirectoryEntry;
-      const reader = dirEntry.createReader();
-      const readAllEntries = async (): Promise<FileSystemEntry[]> => {
-        const all: FileSystemEntry[] = [];
-        while (true) {
-          const batch = await new Promise<FileSystemEntry[]>((resolve) => {
-            reader.readEntries(
-              (entries) => resolve(entries),
-              () => resolve([])
-            );
-          });
-          if (!batch.length) break;
-          all.push(...batch);
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      while (collected.length < maxFiles && visited < maxEntries) {
+        const next = await new Promise<FileSystemEntry[]>((resolve) => reader.readEntries(resolve, () => resolve([])));
+        if (!next.length) break;
+        for (const child of next) {
+          if (collected.length >= maxFiles || visited >= maxEntries) break;
+          await traverse(child, depth + 1);
         }
-        return all;
-      };
-      const entries = await readAllEntries();
-      for (const child of entries) {
-        await traverseEntry(child);
       }
+      if (visited >= maxEntries) scanLimitReached = true;
     }
   };
 
   for (const { entry, file } of items) {
-    if (entry) await traverseEntry(entry);
-    else if (file) collected.push(file);
+    if (collected.length >= maxFiles || visited >= maxEntries) break;
+    if (entry) await traverse(entry, 0);
+    else if (file) { visited++; add(file); }
   }
-  return collected.length ? collected : fallback;
+  if (!items.length) {
+    for (const file of fallback) {
+      if (collected.length >= maxFiles) break;
+      add(file);
+    }
+  }
+  return { files: collected.length ? collected : unsupported ? [unsupported] : [], scanLimitReached };
 }
 
 export function DropZone({
@@ -73,6 +75,7 @@ export function DropZone({
 }: DropZoneProps) {
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [scanLimited, setScanLimited] = useState(false);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -90,13 +93,15 @@ export function DropZone({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    const files = await collectFilesFromDataTransfer(e.dataTransfer);
+    const { files, scanLimitReached } = await collectFilesFromDataTransfer(e.dataTransfer);
+    setScanLimited(scanLimitReached);
     if (files.length > 0) {
       onFilesAdded(files);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setScanLimited(false);
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
       onFilesAdded(files);
@@ -113,7 +118,7 @@ export function DropZone({
         isDragging
           ? 'border-red-600 bg-red-50/60'
           : 'border-dashed border-slate-300 bg-white hover:border-slate-400'
-      } ${compact ? 'px-5 py-4' : 'px-6 py-10'}`}
+      } ${compact ? 'px-5 py-4' : 'px-4 py-5 sm:px-6 sm:py-10'}`}
     >
       <input
         ref={fileInputRef}
@@ -132,6 +137,7 @@ export function DropZone({
         className="hidden"
       />
 
+      {scanLimited && <p role="status" className="mb-3 text-sm text-amber-800">Only part of this folder was scanned. Add the remaining images in smaller groups.</p>}
       {compact ? (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -152,7 +158,7 @@ export function DropZone({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ImagePlus className="w-3.5 h-3.5" />
               <span>Add Files</span>
@@ -160,7 +166,7 @@ export function DropZone({
             <button
               type="button"
               onClick={() => folderInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" />
               <span>Add Folder</span>
@@ -169,21 +175,21 @@ export function DropZone({
         </div>
       ) : (
         <div className="max-w-xl mx-auto text-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 mx-auto mb-4">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 mx-auto mb-2 sm:mb-4">
             <Upload className="w-6 h-6" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900 font-display">
             Drop images or entire folders to convert and resize
           </h2>
           <p className="mt-1.5 text-sm text-slate-600">
-            All decoding, resizing, and compression happens on your PC. Zero files leave your device.
+            Everything runs on your device. No files are uploaded.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-4 flex sm:mt-6 flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <ImagePlus className="w-4 h-4" />
               <span>Select Images</span>
@@ -191,7 +197,7 @@ export function DropZone({
             <button
               type="button"
               onClick={() => folderInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FolderOpen className="w-4 h-4" />
               <span>Select Folder</span>
@@ -200,7 +206,7 @@ export function DropZone({
               type="button"
               onClick={onLoadSamples}
               disabled={isLoadingSamples}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               <Sparkles className="w-4 h-4" />
               <span>{isLoadingSamples ? 'Generating...' : 'Load Sample Batch'}</span>

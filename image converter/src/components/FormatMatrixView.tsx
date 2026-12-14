@@ -50,7 +50,7 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
                           <span>{fmt.id === 'gif' ? 'Binary' : 'Alpha'}</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-700">
                           <Minus className="w-3.5 h-3.5" />
                           <span>Opaque</span>
                         </span>

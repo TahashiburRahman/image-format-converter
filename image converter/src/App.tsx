@@ -501,18 +501,18 @@ export default function App() {
         }}
       />
 
-      <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
         {activeTab === 'converter' && (
           <>
             {/* Compact Hero Lead */}
             <div className="workspace-intro flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="workspace-kicker">LOCALCONVERT / IMAGE WORKSPACE</p>
+                <p className="workspace-kicker hidden sm:block">LOCALCONVERT / IMAGE WORKSPACE</p>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-display text-balance">
                   Convert and resize. Keep your images yours.
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
-                  Convert or resize one image or a batch in the same workspace. Download files individually or together as a ZIP.
+                  Convert or resize one image or a batch. Download the results as files or a ZIP.
                 </p>
                 <ul aria-label="LocalConvert benefits" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
                   <li><span aria-hidden="true" className="text-red-700">✓ </span> No uploads</li>
@@ -624,7 +624,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert v1.2 · Client-side image conversion &amp; bulk resizing
+            LocalConvert v1.2.3 · Client-side image conversion &amp; bulk resizing
           </span>
           <div className="flex items-center gap-4">
             <button

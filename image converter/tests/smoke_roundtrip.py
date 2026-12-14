@@ -1,5 +1,8 @@
 """Run the real upload/download workflow for every output, offline in Chromium."""
 from io import BytesIO
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -9,6 +12,12 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parents[1]
+HOSTED = "--hosted" in sys.argv
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
 CSP = ("default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; "
        "style-src 'unsafe-inline'; font-src data:; img-src blob: data:; "
        "connect-src blob:; worker-src blob:; frame-src 'none'; object-src 'none'; "
@@ -51,11 +60,19 @@ with TemporaryDirectory() as directory, sync_playwright() as run:
         html.write_text(z.read(html.name).decode().replace(
             "<head>", f'<head><meta http-equiv="Content-Security-Policy" content="{CSP}">', 1
         ))
+    server = None
+    if HOSTED:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=APP / "dist"))
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
+    else:
+        url = html.as_uri()
     browser = run.chromium.launch(executable_path=sys.argv[1] if len(sys.argv) > 1 else None)
-    page = browser.new_context(offline=True).new_page()
-    http = []
+    page = browser.new_context(offline=not HOSTED).new_page()
+    http, errors, csp_errors = [], [], []
     page.on("request", lambda req: http.append(req.url) if req.url.startswith(("http:", "https:")) else None)
-    page.on("pageerror", lambda error: print(error, flush=True))
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: csp_errors.append(msg.text) if msg.type == "error" and "Content Security Policy" in msg.text else None)
     # Force the fallback even on browsers with native AVIF, without changing the app.
     page.add_init_script("""
       const realBlobUrl = URL.createObjectURL.bind(URL);
@@ -74,7 +91,7 @@ with TemporaryDirectory() as directory, sync_playwright() as run:
         return realToBlob.call(this, callback, mime === 'image/avif' ? 'image/png' : mime, quality);
       };
     """)
-    page.goto(html.as_uri())
+    page.goto(url)
     fixtures = {}
     for codec, ext, mime, magic in FORMATS:
         name, encoded = upload_convert(page, "two-colors.png", "image/png", source_png, codec)
@@ -103,5 +120,11 @@ with TemporaryDirectory() as directory, sync_playwright() as run:
                         pixel = frame.convert("RGB").getpixel(tuple(int(v*d) for v,d in zip(xy,frame.size)))
                         assert all(abs(x-y) < 38 for x,y in zip(pixel,expected)), (origin, ext, pixel)
                 print(f"PASS {origin} → {ext}", flush=True)
-    assert not http, http
+    assert not errors and not csp_errors, (errors, csp_errors)
+    if HOSTED:
+        assert http and all(request.startswith(url) for request in http), http
+    else:
+        assert not http, http
     browser.close()
+    if server:
+        server.shutdown()
