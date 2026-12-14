@@ -2,6 +2,7 @@
 
 ## LocalConvert Toolbox v2.2.0
 
+- Publish matching v2.2 Windows x64, signed Android, and Offline HTML downloads with SHA-256 checksums. The standalone bundle uses its built-in OCR packs on both desktop files and the Android app’s local WebView origin.
 - A replacement scan always starts a new record. A blank, unreadable, or cancelled replacement cannot be copied or downloaded as the previous record. Rereading keeps deliberate edits per image and in the combined editor.
 - Separate **Read images again** from **Clean up text**. Cleanup uses only an already-ready browser model with English selected; labeled personnel fields, numbers and identifiers must survive unchanged. Remove the obsolete Translator shortcut.
 - Exclude hidden worksheet rows and columns and cached formula results from Excel export; do not interpret visual styling as redaction.

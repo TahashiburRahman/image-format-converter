@@ -105,7 +105,7 @@ export default function App() {
   itemsRef.current = items;
 
   const isOfflineFileProtocol =
-    typeof window !== 'undefined' && window.location.protocol === 'file:';
+    import.meta.env.MODE === 'standalone' || (typeof window !== 'undefined' && window.location.protocol === 'file:');
 
   useEffect(() => {
     detectBrowserCapabilities().then(setCapabilities);

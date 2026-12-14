@@ -16,7 +16,7 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - GitHub Actions deploys the web app to this repository's GitHub Pages project path. It does not touch other GitHub Pages repositories.
 - The root `image converter.zip` is the app source snapshot, not a runtime. Rebuild it from the tracked files under `image converter/` with those paths relative to that directory. Never include dependencies, generated builds, or signing keys.
 - The Windows launcher is intentionally thin and opens the adjacent offline HTML in the default browser. On Linux x64, run `bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip'` with GNU binutils, unzip and Python 3. The package is unsigned; use the browser version if your device doesn't trust it.
-- Build Android from the same web bundle using the [Android wrapper instructions](../android/README.md). Keep the signing key and its credentials outside the repository. Publish the verified APK, Windows ZIP, offline HTML ZIP, and checksums as separate release assets.
+- Build Android from the same web bundle using the [Android wrapper instructions](../android/README.md). Keep the signing key and its credentials outside the repository. Publish the verified APK, Windows ZIP, Offline HTML ZIP and checksums on the project’s download page. Pages builds the Windows ZIP against the deployed HTML and assembles the already-signed Android APK using the hash-pinned parts under release-assets. Keep signed package bytes and signing credentials separate.
 
 ## Preview and discovery checks
 
@@ -50,7 +50,7 @@ The OCR picker accepts up to eight images; it processes files sequentially in th
 
 ## Toolbox v2.2 web edition
 
-Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project or replace old native release assets.
+Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project. Its download page is the current distribution channel.
 
 ### OCR on slow connections
 

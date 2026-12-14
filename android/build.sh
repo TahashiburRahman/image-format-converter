@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 : "${LOCALCONVERT_KEY_PASSWORD:?Set LOCALCONVERT_KEY_PASSWORD in the build environment}"
 if [[ $# -lt 1 ]]; then echo "Usage: $0 standalone-web.zip [output.apk]" >&2; exit 2; fi
 input="$(realpath "$1")"
-output="$(realpath -m "${2:-$PWD/LocalConvert-Android-2.0.0.apk}")"
+output="$(realpath -m "${2:-$PWD/LocalConvert-Android-v2.2.0.apk}")"
 [[ ! -e "$output" ]] || { echo "Refusing to replace existing output" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -18,23 +18,17 @@ from pathlib import Path
 from zipfile import ZipFile
 source, bridge, target = map(Path, sys.argv[1:])
 with ZipFile(source) as archive:
-    html = archive.read("LocalConvert-Offline.html").decode("utf-8")
+    html = archive.read("LocalConvert-Offline.html")
+    if b'http-equiv="Content-Security-Policy"' not in html or b"sha256-" not in html:
+        raise ValueError("Use the hashed-CSP standalone release ZIP")
+    target.write_bytes(html)
     for name in sorted(archive.namelist()):
         parts = name.split("/")
         if len(parts) == 2 and parts[0] == "third-party" and parts[1] not in ("", ".", ".."):
             notice = target.parent / name
             notice.parent.mkdir(exist_ok=True)
             notice.write_bytes(archive.read(name))
-assert html.count("</head>") == 1
-script = bridge.read_text(encoding="utf-8")
-assert "</script" not in script.lower()
-addition = """
-<style>a[href="./LocalConvert-Offline-Standalone.zip"]{display:none!important}</style>
-<script>
-""" + script + """
-</script>
-"""
-Path(target).write_text(html.replace("</head>", addition + "</head>"), encoding="utf-8")
+target.with_name("download-bridge.js").write_bytes(bridge.read_bytes())
 PY
 tools="$ANDROID_BUILD_TOOLS"
 "$tools/aapt2" compile --dir "$here/res" -o "$work/resources.zip"

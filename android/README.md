@@ -1,6 +1,6 @@
 # LocalConvert for Android
 
-An offline Android WebView wrapper around the same single-file LocalConvert app. Android 8.0+ and a current Android System WebView are required. Open image files using Android’s picker, then choose a location when saving a result or ZIP. The wrapper does not request Internet or storage permissions. Picker availability and supported codecs vary by device. Folder selection is not supported in the Android wrapper, and an individual export is limited to 64 MiB.
+An offline Android WebView wrapper around the same single-file LocalConvert app. Android 8.0+ and a current Android System WebView are required. Open supported images, PDFs, and Office files in Android’s system picker, then choose a save location for the result. The APK contains the exact offline web HTML with its hashed Content Security Policy. English, Bangla and Hindi OCR are bundled. The wrapper does not request Internet or storage permissions. Picker availability and supported codecs vary by device. Folder selection is not supported in the Android wrapper, and an individual export is limited to 64 MiB.
 
 ## Build
 
@@ -10,7 +10,7 @@ An offline Android WebView wrapper around the same single-file LocalConvert app.
 4. From the repository root:
 
 ```sh
-bash android/build.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' LocalConvert-Android-2.0.0.apk
+bash android/build.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' LocalConvert-Android-v2.2.0.apk
 ```
 
-The build checks APK signature, alignment, and manifest metadata. Those checks do not replace installing and exercising the file chooser and export on an Android device.
+Version 2.2.0 uses Android versionCode 20200. The build checks APK signature, alignment, and manifest metadata. Those checks do not replace installing and exercising the file chooser and export on an Android device.

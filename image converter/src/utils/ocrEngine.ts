@@ -161,7 +161,7 @@ function closeTranscription(original: string, candidate: string) {
   return distance[b.length] <= Math.max(1, Math.min(3, Math.floor(original.length * .22)));
 }
 async function rereadUncertainLabels(page: PageReading, input: HTMLCanvasElement, signal: AbortSignal): Promise<PageReading> {
-  if (!page.numbered || location.protocol === 'file:') return page;
+  if (!page.numbered || (import.meta.env.MODE === 'standalone' || location.protocol === 'file:')) return page;
   const ctx = input.getContext('2d');
   if (!ctx) return page;
   const rows: Array<{ number: number; row: NumberedRow; header: string; old: string }> = [];
@@ -257,7 +257,7 @@ async function loadPacks(codes: string[], signal: AbortSignal, track: TrackBytes
   return Promise.all(codes.map(async code => {
     if (!available.has(code)) throw new Error('This language is not in the OCR catalog.');
     const local = offlinePacks[code as keyof typeof offlinePacks];
-    const offline = location.protocol === 'file:';
+    const offline = (import.meta.env.MODE === 'standalone' || location.protocol === 'file:');
     if (!local && offline) throw new Error('The offline ZIP includes Bengali, English, and Hindi. Open the website for more OCR languages.');
     const keepMixedBanglaQuality = code === 'ben' && codes.includes('eng');
     const preferBundled = (offline || assist || keepMixedBanglaQuality) ? local : undefined;
@@ -268,7 +268,7 @@ async function loadPacks(codes: string[], signal: AbortSignal, track: TrackBytes
   }));
 }
 async function loadCore(signal: AbortSignal, track: TrackBytes) {
-  if (location.protocol !== 'file:' && typeof DecompressionStream === 'function') {
+  if ((import.meta.env.MODE !== 'standalone' && location.protocol !== 'file:') && typeof DecompressionStream === 'function') {
     const url = new URL('./ocr/languages/core-lstm-7.0.0.gzipbin',document.baseURI).href;
     const packed = await readBytes(url,'engine',signal,track,2_500_000);
     const buffer = new Uint8Array(packed);
@@ -542,7 +542,7 @@ self.addEventListener('message', event => {
         }
       } finally { releaseCanvas(alternate); }
     }
-    if (lang.includes('eng') && reviewRows(original)?.length && location.protocol !== 'file:') {
+    if (lang.includes('eng') && reviewRows(original)?.length && (import.meta.env.MODE !== 'standalone' && location.protocol !== 'file:')) {
       progress(options, .78, 'Checking uncertain English labels with on-device AI…');
       original = await rereadUncertainLabels(original, input, signal);
     }

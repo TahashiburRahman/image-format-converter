@@ -34,9 +34,15 @@ jobs:
           . "$RUNNER_TEMP/localconvert-qa/bin/activate"
           python -m pip install --disable-pip-version-check -r tests/requirements.txt
           chrome="$(command -v google-chrome || command -v chromium)"
-          for test in ocr_record_isolation ocr_arrange standalone_policy pdf_merge_worker xlsx_hidden_export release_bounds; do
+          for test in ocr_record_isolation ocr_arrange standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
             python "tests/smoke_$test.py" "$chrome"
           done
+      - name: Assemble v2.2 native downloads and checksums
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' 'image converter/dist/downloads/LocalConvert-Windows-v2.2.0-x64.zip'
+          python3 windows/verify-windows.py 'image converter/dist/downloads/LocalConvert-Windows-v2.2.0-x64.zip' 'image converter/dist/LocalConvert-Offline-Standalone.zip'
+          python3 release-assets/publish-native-v22.py 'image converter/dist'
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

@@ -88,12 +88,12 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**Toolbox v2.2** is the current web edition. The Windows and Android builds below are older releases.
+**v2.2 is the current version for the web, Windows, Android, and Offline HTML.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |
-| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v2.0.0/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
-| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v2.0.0/LocalConvert-Android-2.0.0.apk) | Signed preview for sideloading; not on Google Play. |
+| [Windows x64 ZIP](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Windows-v2.2.0-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Android-v2.2.0.apk) | Signed APK for direct installation; not on Google Play. |
 | [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Release validation](docs/RELEASE-VALIDATION.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

@@ -3,7 +3,7 @@ export function rereadLocally(crops: ImageData[], signal: AbortSignal): Promise<
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection;
   const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType ?? '') ||
     (typeof connection?.downlink === 'number' && connection.downlink > 0 && connection.downlink < 1.5);
-  if (!crops.length || signal.aborted || location.protocol === 'file:' || slow ||
+  if (!crops.length || signal.aborted || (import.meta.env.MODE === 'standalone' || location.protocol === 'file:') || slow ||
       typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return Promise.resolve(null);
   return new Promise(resolve => {
     let worker: Worker;

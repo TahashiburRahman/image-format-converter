@@ -1,6 +1,10 @@
 (() => {
   const native = window.LocalConvertAndroid;
-  if (!native) return;
+  if (!native || document.querySelector('[data-android-download-bridge]')) return;
+  const style = document.createElement('style');
+  style.dataset.androidDownloadBridge = 'true';
+  style.textContent = 'a[href="./LocalConvert-Offline-Standalone.zip"]{display:none!important}';
+  document.head.append(style);
   let transferring = false;
   function status(message) {
     let node = document.querySelector('[data-android-save-status]');

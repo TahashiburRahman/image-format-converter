@@ -19,23 +19,29 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.MimeTypeMap;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/index.html";
-    private static final String CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
     private static final int PICK = 1, SAVE = 2, MAX_BYTES = 64 * 1024 * 1024;
+    private static final int MAX_PICKED_FILES = 20;
     private WebView web;
     private ValueCallback<Uri[]> selection;
     private final ExportBridge bridge = new ExportBridge();
@@ -74,13 +80,15 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                return !request.isForMainFrame() || !HOME.equals(url.buildUpon().fragment(null).build().toString());
+                return !request.isForMainFrame() || !isHome(url);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (request.isForMainFrame() && HOME.equals(request.getUrl().toString())) {
+                if (request.isForMainFrame() && isHome(request.getUrl())) {
                     try {
                         Map<String, String> headers = new HashMap<>();
-                        headers.put("Content-Security-Policy", CSP);
+                        // The exact offline document enforces its hashed script CSP.
+                        // This header adds framing defence without widening that policy.
+                        headers.put("Content-Security-Policy", "frame-ancestors 'none'");
                         headers.put("X-Content-Type-Options", "nosniff");
                         return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, getAssets().open("LocalConvert-Offline.html"));
                     } catch (IOException ignored) { }
@@ -88,6 +96,17 @@ public final class MainActivity extends Activity {
                 // Chromium handles blob and data resources internally. No other remote
                 // document, frame, third-party asset or navigation is allowed.
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (!isHome(Uri.parse(url)) || !isHome(Uri.parse(view.getUrl() == null ? "" : view.getUrl()))) return;
+                try (InputStream input = getAssets().open("download-bridge.js")) {
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    for (int n; (n = input.read(chunk)) != -1;) bytes.write(chunk, 0, n);
+                    // Only install our bundled bridge into the trusted WebView document.
+                    // Do not modify the HTML, expand CSP, or evaluate document input.
+                    view.evaluateJavascript(new String(bytes.toByteArray(), StandardCharsets.UTF_8), null);
+                } catch (IOException ignored) { notifyUser("Offline export could not initialize."); }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -99,7 +118,9 @@ public final class MainActivity extends Activity {
                     return true;
                 }
                 selection = cb;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+                String[] types = pickerTypes(params.getAcceptTypes());
+                if (types != null) intent.putExtra(Intent.EXTRA_MIME_TYPES, types);
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try { startActivityForResult(intent, PICK); }
                 catch (android.content.ActivityNotFoundException ex) {
@@ -111,6 +132,29 @@ public final class MainActivity extends Activity {
             }
         });
         web.loadUrl(HOME);
+    }
+
+    private static boolean isHome(Uri url) {
+        return "https".equals(url.getScheme()) && "appassets.androidplatform.net".equals(url.getHost())
+            && url.getPort() == -1 && url.getUserInfo() == null && "/index.html".equals(url.getEncodedPath());
+    }
+
+    private static String[] pickerTypes(String[] accepted) {
+        if (accepted == null || accepted.length == 0) return null;
+        LinkedHashSet<String> types = new LinkedHashSet<>();
+        for (String item : accepted) {
+            if (item == null) continue;
+            for (String raw : item.toLowerCase(Locale.ROOT).split(",")) {
+                String type = raw.trim();
+                if (type.startsWith(".")) {
+                    type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(type.substring(1));
+                    if (type == null) return null; // Keep camera RAW and less common formats selectable.
+                }
+                if ("*/*".equals(type)) return null;
+                if (type.matches("[a-z0-9.+-]+/[a-z0-9.+*-]+")) types.add(type);
+            }
+        }
+        return types.isEmpty() ? null : types.toArray(new String[0]);
     }
 
     private void notifyUser(String message) {
@@ -129,6 +173,11 @@ public final class MainActivity extends Activity {
             if (status == RESULT_OK && data != null) {
                 ClipData clip = data.getClipData();
                 if (clip != null) {
+                    if (clip.getItemCount() > MAX_PICKED_FILES) {
+                        cb.onReceiveValue(null);
+                        notifyUser("Choose at most 20 files at once.");
+                        return;
+                    }
                     for (int i = 0; i < clip.getItemCount(); i++) addDocument(uris, clip.getItemAt(i).getUri());
                 } else addDocument(uris, data.getData());
             }
@@ -185,8 +234,11 @@ public final class MainActivity extends Activity {
             filename = name == null ? "LocalConvert" : name.replaceAll("[\\\\/\\p{Cntrl}]", "_");
             if (filename.length() > 180) filename = filename.substring(0, 180);
             if (filename.trim().isEmpty()) filename = "LocalConvert";
-            mime = "application/zip".equals(type) || (type != null && type.matches("image/[a-zA-Z0-9.+-]+"))
-                ? type : "application/octet-stream";
+            String requested = type == null ? "" : type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+            mime = requested.matches("image/[a-z0-9.+-]+") ||
+                requested.matches("text/(plain|csv|html)") ||
+                requested.matches("application/(zip|pdf|vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet))")
+                ? requested : "application/octet-stream";
             try {
                 file = File.createTempFile("localconvert-", ".part", getCacheDir());
                 stream = new FileOutputStream(file);
