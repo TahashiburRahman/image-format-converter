@@ -6,14 +6,28 @@
 
 Free image converter and resizer. No uploads, no account, no daily quota.
 
-[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+## [Open the converter →](https://tahashiburrahman.github.io/image-format-converter/)
+
+[Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 ## What you can do
 
-- **iPhone HEIC → JPG or PNG:** Open iPhone photos in apps, on devices, or in forms that don’t accept HEIC.
-- **Bulk resize with a file-size limit:** Resize up to 20 images at once, set a per-image 2 MB or 4 MB cap, and download the batch as a ZIP.
-- **JPG → PNG:** Save a PNG copy when a tool requires it. This does not restore detail lost to JPEG compression.
-- **Image → ICO:** Turn a logo or image into a favicon or Windows icon, with one size or multiple sizes in the same file.
+### iPhone HEIC → JPG or PNG
+
+Open iPhone photos in apps, on devices, or in forms that don’t accept HEIC.
+
+### Bulk resize with a file-size limit
+
+Resize up to 20 images at once, set a per-image 2 MB or 4 MB cap, and download the batch as a ZIP.
+
+### JPG → PNG
+
+Save a PNG copy when a tool requires it. This does not restore detail lost to JPEG compression.
+
+### Image → ICO
+
+Turn a logo or image into a favicon or Windows icon, with one size or multiple sizes in the same file.
+
 
 Drop one image or a batch into **Convert & Resize**. Choose **Save as** and resize or convert in the same workspace. **Target KB** caps each still image at up to **4 MB (4,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
