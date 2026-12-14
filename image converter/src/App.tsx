@@ -95,12 +95,7 @@ export default function App() {
   const handleTabChange = (tab: ActiveTab) => {
     if (queueLock.current) return;
     setActiveTab(tab);
-    if (tab === 'resizer' && globalSettings.resizeMode === 'none') {
-      setGlobalSettings((prev) => ({
-        ...prev,
-        resizeMode: 'dimensions',
-      }));
-    }
+
   };
 
   const handleFilesAdded = useCallback(
@@ -431,8 +426,6 @@ export default function App() {
     [items, settingsItemId]
   );
 
-  const isWorkspaceTab = activeTab === 'converter' || activeTab === 'resizer';
-
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <a href="#workspace" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-white">Skip to workspace</a>
@@ -444,19 +437,17 @@ export default function App() {
       />
 
       <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {isWorkspaceTab && (
+        {activeTab === 'converter' && (
           <>
             {/* Compact Hero Lead */}
             <div className="workspace-intro flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <p className="workspace-kicker">LOCALCONVERT / IMAGE WORKSPACE</p>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-display text-balance">
-                  {activeTab === 'resizer'
-                    ? 'Resize your images'
-                    : 'Convert images. Keep them yours.'}
+                  Convert images. Keep them yours.
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
-                  Add your images, pick what to save them as, and download one file or an entire batch.
+                  Convert or resize one image or a batch in the same workspace. Download files individually or together as a ZIP.
                 </p>
                 <ul aria-label="LocalConvert benefits" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
                   <li><span aria-hidden="true" className="text-red-700">✓ </span> No uploads</li>
@@ -468,7 +459,7 @@ export default function App() {
               {doneItems.length > 0 && (
                 <div className="text-left md:text-right shrink-0">
                   <div className="text-xs text-slate-500">
-                    Batch output summary
+                    {items.length === 1 ? 'Output summary' : 'Batch output summary'}
                   </div>
                   <div className="text-sm font-mono tabular-nums font-semibold text-slate-900">
                     {formatBytes(totalSavedBytes.orig)} →{' '}
@@ -524,7 +515,6 @@ export default function App() {
               onConvertAll={() => void runConversion(itemsRef.current.map((item) => item.id))}
               onDownloadZip={handleDownloadZip}
               isZipping={isZipping}
-              defaultExpandedOptions={activeTab === 'resizer'}
               referenceAspect={referenceAspect}
             />
 

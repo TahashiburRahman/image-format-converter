@@ -108,7 +108,7 @@ export const FORMAT_MAP: Record<OutputFormat, FormatInfo> = FORMAT_LIST.reduce(
 );
 
 export const MIN_TARGET_KB = 5;
-export const MAX_TARGET_KB = 2000;
+export const MAX_TARGET_KB = 4000;
 
 export function normalizeTargetKb(kb: number): number {
   return Number.isFinite(kb) ? Math.max(MIN_TARGET_KB, Math.min(MAX_TARGET_KB, Math.trunc(kb))) : MIN_TARGET_KB;

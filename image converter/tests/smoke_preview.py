@@ -25,7 +25,7 @@ def changes(page, *images):
     shots = [set() for _ in images]
     for _ in range(7):
         for seen, image in zip(shots, images):
-            assert image.evaluate("(img) => img.complete && img.naturalWidth > 0")
+            page.wait_for_function("(img) => img.complete && img.naturalWidth > 0", arg=image.element_handle())
             seen.add(image.screenshot())
         if all(len(s) >= 2 for s in shots):
             return
@@ -62,7 +62,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.keyboard.press("Escape")
             expect(modal).to_have_count(0)
             expect(inspect_button).to_be_focused()
-        page.get_by_role("button", name="Convert All (1)", exact=True).click()
+        page.get_by_role("button", name="Convert Image", exact=True).click()
         with page.expect_download() as download:
             page.get_by_role("button", name="Download", exact=True).click()
         data = Path(download.value.path()).read_bytes()
@@ -84,7 +84,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
     page.set_viewport_size({"width": 320, "height": 720})
     file_input.set_input_files({"name": "orbit.gif", "mimeType": "image/gif", "buffer": gif()})
     output.select_option("tiff")
-    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_role("button", name="Convert Image", exact=True).click()
     with page.expect_download() as download:
         page.get_by_role("button", name="Download", exact=True).click()
     with Image.open(download.value.path()) as im:

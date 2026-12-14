@@ -2,7 +2,8 @@
 
 ## 1.1.3 Full
 
-- Add a 2 MB (2,000 KB) preset and enforce the selected decimal byte cap per image. Never produce an oversized download in Target KB mode.
+- Merge Bulk Resizer into Converter. Resize and convert in one workspace, with ZIP export for batches.
+- Add 2 MB (2,000 KB) and 4 MB (4,000 KB) presets and enforce the selected decimal byte cap per image. Never produce an oversized download in Target KB mode.
 - Add size caps for PNG and ICO, alongside JPG, WebP, AVIF, and HEIC. Scale down when needed while preserving the requested format. Smaller ICOs may have fewer embedded icon sizes.
 - Refresh the hosted app and offline HTML ZIP. Windows and Android installers remain on the original 1.1.3 release.
 

@@ -45,17 +45,35 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     page.get_by_label("Conversion direction").get_by_text("PNG", exact=True).wait_for()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "populated view overflow"
     page.get_by_role("button", name="Clear All", exact=True).click()
+    page.locator('input[type="file"]').first.set_input_files(inputs[:2])
+    page.get_by_role("button", name="Convert All (2)", exact=True).wait_for()
+    page.get_by_label("Output Format", exact=True).select_option("jpeg")
+    page.get_by_role("button", name="Dimensions (px)", exact=True).click()
+    page.locator("#resize-width").fill("24")
+    page.get_by_role("button", name="Convert All (2)", exact=True).click()
+    with page.expect_download() as transfer:
+        page.get_by_role("button", name="Download ZIP (2)", exact=True).click()
+    with ZipFile(transfer.value.path()) as batch:
+        assert len(batch.namelist()) == 2
+        for filename in batch.namelist():
+            with Image.open(BytesIO(batch.read(filename))) as resized:
+                assert resized.format == "JPEG" and resized.size == (24, 12)
+    page.get_by_role("button", name="Clear All", exact=True).click()
+    page.get_by_role("button", name="Original Size", exact=True).click()
+    page.get_by_label("Output Format", exact=True).select_option("png")
     path = tmp / "detail.png"
     Image.frombytes("RGB", (900, 600), random.Random(7).randbytes(900*600*3)).save(path)
     page.locator('input[type="file"]').first.set_input_files(path)
-    page.get_by_role("button", name="Convert All (1)", exact=True).wait_for()
+    page.get_by_role("button", name="Convert Image", exact=True).wait_for()
+    assert page.get_by_role("button", name="Bulk Resizer", exact=True).count() == 0
+    assert page.get_by_role("button", name="Download ZIP", exact=False).count() == 0
     page.get_by_role("button", name="Target KB", exact=True).click()
     page.get_by_label("Output Format", exact=True).select_option("bmp")
-    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_role("button", name="Convert Image", exact=True).click()
     page.locator('[title="Target KB supports JPG, PNG, ICO, WebP, AVIF, and HEIC stills."]').wait_for()
     page.get_by_label("Output Format", exact=True).select_option("jpeg")
     page.locator("#target-kb-input").fill("5")
-    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_role("button", name="Convert Image", exact=True).click()
     with page.expect_download() as transfer:
         page.get_by_role("button", name="Download", exact=True).click()
     assert Path(transfer.value.path()).stat().st_size <= 5000
@@ -67,10 +85,10 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     page.get_by_role("button", name="Converter", exact=True).first.click()
     page.get_by_role("button", name="Clear All", exact=True).click()
     page.locator('input[type="file"]').first.set_input_files(app / "tests" / "fixtures" / "avif-still.avif")
-    page.get_by_role("button", name="Convert All (1)", exact=True).wait_for()
+    page.get_by_role("button", name="Convert Image", exact=True).wait_for()
     page.get_by_role("button", name="Original Size", exact=True).click()
     page.get_by_label("Output Format", exact=True).select_option("png")
-    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_role("button", name="Convert Image", exact=True).click()
     with page.expect_download() as avif_result:
         page.get_by_role("button", name="Download", exact=True).click()
     recovered = Image.open(avif_result.value.path())
@@ -88,7 +106,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     page.get_by_text("This batch is full (20 images).", exact=False).wait_for()
     page.get_by_role("button", name="Clear All", exact=True).click()
     page.locator('input[type="file"]').first.set_input_files(inputs[0])
-    page.get_by_role("button", name="Convert All (1)", exact=True).wait_for()
+    page.get_by_role("button", name="Convert Image", exact=True).wait_for()
     assert not web_requests, web_requests
     assert not page_errors, page_errors
     browser.close()

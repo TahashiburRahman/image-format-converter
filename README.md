@@ -15,7 +15,7 @@
 | Open an iPhone photo on another device | Converts HEIC/HEIF to JPG or PNG. You can also export to HEIC. |
 | Keep an animation moving | Converts GIF to animated WebP and back while preserving frame order, timing within format limits, and loops. |
 
-Add an image, choose **Save as**, then click **Convert**. You can also resize or use **Target KB** to cap each still image at up to **2 MB (2,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
+Drop one image or a batch into **Converter**. Choose **Save as** and resize or convert in the same workspace. **Target KB** caps each still image at up to **4 MB (4,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
 ## Animated GIF ↔ WebP
 

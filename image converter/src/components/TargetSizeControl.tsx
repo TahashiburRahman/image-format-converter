@@ -24,7 +24,7 @@ export function TargetSizeControl({ id, value, onChange }: {
         }}
         className="h-9 w-24 rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-sm" />
       <div className="flex flex-wrap items-center gap-1.5">
-        {[50, 100, 250, 500, 1000, 2000].map((kb) => (
+        {[50, 100, 250, 500, 1000, 2000, MAX_TARGET_KB].map((kb) => (
           <button key={kb} type="button" aria-pressed={value === kb} onClick={() => { setDraft(null); onChange(kb); }}
             className={`h-8 rounded-md border px-2.5 font-mono text-xs ${value === kb ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
             {kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB`}

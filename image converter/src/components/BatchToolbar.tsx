@@ -36,7 +36,6 @@ interface BatchToolbarProps {
   onConvertAll: () => void;
   onDownloadZip: () => void;
   isZipping: boolean;
-  defaultExpandedOptions?: boolean;
   referenceAspect?: number;
 }
 
@@ -51,10 +50,9 @@ export function BatchToolbar({
   onConvertAll,
   onDownloadZip,
   isZipping,
-  defaultExpandedOptions = false,
   referenceAspect = 16 / 9,
 }: BatchToolbarProps) {
-  const [showAdvanced, setShowAdvanced] = useState(defaultExpandedOptions);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const activeFormat = FORMAT_MAP[settings.format];
   const sourceLabel = inputFormats.length === 0 ? 'Add images' : inputFormats.length > 2
@@ -239,13 +237,13 @@ export function BatchToolbar({
             <span>
               {isProcessing
                 ? 'Processing...'
-                : totalCount > 0
+                : totalCount > 1
                   ? `Convert All (${totalCount})`
-                  : 'Convert All'}
+                  : 'Convert Image'}
             </span>
           </button>
 
-          <button
+          {totalCount > 1 && <button
             type="button"
             disabled={doneCount === 0 || isZipping}
             onClick={onDownloadZip}
@@ -257,7 +255,7 @@ export function BatchToolbar({
                 ? 'Packaging ZIP...'
                 : `Download ZIP (${doneCount})`}
             </span>
-          </button>
+          </button>}
         </div>
       </div>
 

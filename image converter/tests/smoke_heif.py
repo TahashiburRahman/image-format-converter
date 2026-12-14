@@ -33,7 +33,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
             {"name": f"sample.{ext}", "mimeType": mime, "buffer": fixture}
         )
         page.get_by_label("Output Format", exact=True).select_option(output)
-        page.get_by_role("button", name="Convert All (1)", exact=True).click(timeout=27000)
+        page.get_by_role("button", name="Convert Image", exact=True).click(timeout=27000)
         with page.expect_download() as download:
             page.get_by_role("button", name="Download", exact=True).click(timeout=27000)
         assert download.value.suggested_filename.startswith("sample.")

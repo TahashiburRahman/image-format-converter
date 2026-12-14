@@ -1,6 +1,6 @@
 import { Download, Plus } from 'lucide-react';
 
-export type ActiveTab = 'converter' | 'resizer' | 'formats' | 'offline';
+export type ActiveTab = 'converter' | 'formats' | 'offline';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -17,7 +17,6 @@ export function Header({
 }: HeaderProps) {
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'converter', label: 'Converter' },
-    { id: 'resizer', label: 'Bulk Resizer' },
     { id: 'formats', label: 'Format Support' },
     { id: 'offline', label: 'Offline Guide' },
   ];

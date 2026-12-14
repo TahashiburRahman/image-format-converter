@@ -67,7 +67,7 @@ def set_files(page,*files):
 def convert(page,blob,source,output):
     set_files(page,(f"sample.{source}",f"image/{source}",blob))
     page.get_by_label('Output Format',exact=True).select_option(output)
-    page.get_by_role('button',name='Convert All (1)',exact=True).click()
+    page.get_by_role('button',name='Convert Image',exact=True).click()
     try:
         with page.expect_download(timeout=100000) as d:
             page.get_by_role('button',name='Download',exact=True).click(timeout=98000)
@@ -124,7 +124,7 @@ with TemporaryDirectory() as d, sync_playwright() as run:
         assert im.convert('RGBA').getpixel((13,23))==(216,35,45,255)
     set_files(page,('one.webp','image/webp',original),('two.webp','image/webp',original))
     page.get_by_text('Add only one animated GIF or WebP at a time.',exact=False).wait_for()
-    page.get_by_role('button',name='Convert All (1)',exact=True).wait_for()
+    page.get_by_role('button',name='Convert Image',exact=True).wait_for()
     page.get_by_role('button',name='Clear All',exact=True).click()
     set_files(page,('too-many.gif','image/gif',fixture("GIF",count=121)))
     page.get_by_text('Animation is too large.',exact=False).wait_for()

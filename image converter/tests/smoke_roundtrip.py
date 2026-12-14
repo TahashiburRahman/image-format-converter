@@ -33,7 +33,7 @@ def upload_convert(page, name, mime, buffer, output):
         {"name": name, "mimeType": mime, "buffer": buffer}
     )
     page.get_by_label("Output Format", exact=True).select_option(output)
-    page.get_by_role("button", name="Convert All (1)", exact=True).click(timeout=48000)
+    page.get_by_role("button", name="Convert Image", exact=True).click(timeout=48000)
     try:
         with page.expect_download(timeout=70000) as download:
             page.get_by_role("button", name="Download", exact=True).click(timeout=70000)

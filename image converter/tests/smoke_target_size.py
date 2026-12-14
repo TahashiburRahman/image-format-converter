@@ -69,8 +69,19 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
             with Image.open(BytesIO(blob)) as im:
                 assert im.format == "ICO" and im.width < 256
     print("PASS 5 KB ICO cap lowers icon dimensions", flush=True)
-    picker.fill("2500")
+    page.get_by_role("button", name="4 MB", exact=True).click()
+    expect(picker).to_have_value("4000")
+    output.select_option("png")
+    page.get_by_role("button", name="Convert All (2)", exact=True).click()
+    with page.expect_download(timeout=60000) as d:
+        page.get_by_role("button", name="Download ZIP (2)", exact=True).click(timeout=55000)
+    with ZipFile(d.value.path()) as z:
+        assert len(z.namelist()) == 2
+        for filename in z.namelist():
+            assert 2_000_000 < len(z.read(filename)) <= 4_000_000
+    print("PASS 4 MB PNG cap allows larger output while keeping every file within 4,000,000 bytes", flush=True)
+    picker.fill("4500")
     picker.press("Tab")
-    expect(picker).to_have_value("2000")
+    expect(picker).to_have_value("4000")
     assert not requests and not errors, (requests, errors)
     browser.close()
