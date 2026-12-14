@@ -24,4 +24,4 @@ Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format of
 - Target KB limits each JPG, PNG, ICO, WebP, AVIF or HEIC still to 5–4,000 KB (1 KB = 1,000 bytes). The converter may reduce dimensions, quality, or ICO entries to fit. Nothing over the cap is exported. Run `python tests/smoke_target_size.py /path/to/chromium` after building.
 - Use trusted inputs. Re-encoding does not preserve source EXIF, GPS, or color profiles; this is not a forensic metadata audit.
 
-The top-left Bangla Guide explains each control in Banglish and is bundled in the offline HTML. After changes to available controls, run `python tests/smoke_workspace_options.py /path/to/chromium`.
+The top-left বাংলা গাইড explains each control in Bengali script and keeps button names in English. It is bundled in the offline HTML. After changes to available controls, run `python tests/smoke_workspace_options.py /path/to/chromium`.

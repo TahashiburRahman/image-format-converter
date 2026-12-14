@@ -14,4 +14,4 @@ For file-size caps, run `python tests/smoke_target_size.py /path/to/chromium` af
 
 When changing user-facing text, keep the Convert & Resize workspace label, README screenshots, and website share metadata in sync.
 
-Update the in-app Banglish guide when adding, renaming, or changing converter controls.
+Update the Bengali-script guide when converter controls change. Keep control names in English as shown in the app.

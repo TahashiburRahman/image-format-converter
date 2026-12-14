@@ -14,3 +14,7 @@ To use a modified decoder: follow the dependency's README and run its `share/lib
 The export worker uses [Heifer at faad851](https://github.com/HarpeLm/Heifer/tree/faad851bc885b5aa0d0b6ddcd1d30b317eccb52e), 1.5.0, MIT or Apache-2.0, with a small Rust wrapper and wasm-bindgen 0.2.129 (MIT or Apache-2.0). Source, exact dependency lock, build script and licence files are in `codecs/heif-avif/`. Run `bash codecs/heif-avif/rebuild.sh` with the pinned Rust toolchain and CLI to rebuild the browser assets, then run `npm run build`. HEVC may be subject to patents; open-source licence terms do not grant universal patent clearance.
 
 Single-frame GIF output uses [gifenc 1.0.3](https://registry.npmjs.org/gifenc/-/gifenc-1.0.3.tgz), MIT, with its licence distributed alongside the build.
+
+## Bengali guide font
+
+The Bengali guide includes a locally bundled Bengali-only WOFF subset of [Noto Sans Bengali](https://github.com/google/fonts/tree/b9b4b56be4f67f120752a756f39299b47366223c/ofl/notosansbengali), licensed under the SIL Open Font License 1.1. The original font is `NotoSansBengali[wdth,wght].ttf` (SHA-256 `dcd42978094e584a849c84a51450eeac40c8826057d566ea6d4b9627a403a05a`). The subset retains the Bengali shaping tables and includes U+0980–09FF, U+200C–200D, and U+25CC. The licence is in `src/assets/fonts/NotoSansBengali-OFL.txt` in source and `third-party/NOTO-SANS-BENGALI-OFL.txt` in hosted and offline packages.

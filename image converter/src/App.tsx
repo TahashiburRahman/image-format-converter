@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { BanglishGuide } from './components/BanglishGuide';
+import { BanglaGuide } from './components/BanglaGuide';
 import JSZip from 'jszip';
 import { uniqueArchiveName } from './utils/outputNames.mjs';
 import { MAX_BATCH_FILES } from './utils/imageLimits.mjs';
@@ -586,7 +586,7 @@ export default function App() {
       </footer>
 
       {/* Modals */}
-      {guideOpen && <BanglishGuide onClose={() => setGuideOpen(false)} />}
+      {guideOpen && <BanglaGuide onClose={() => setGuideOpen(false)} />}
       {inspectorItem && <BeforeAfterModal
         key={inspectorItem.id}
         item={inspectorItem}

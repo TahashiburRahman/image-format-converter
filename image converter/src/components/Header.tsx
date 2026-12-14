@@ -27,7 +27,7 @@ export function Header({
     <button type="button" onClick={onOpenGuide}
       className={`${placement} items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-red-700`}>
       <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-      Bangla Guide
+      <span className="font-bangla" lang="bn">বাংলা গাইড</span>
     </button>
   );
 

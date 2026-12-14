@@ -18,6 +18,7 @@ for (const license of fs.readdirSync(encoderLicences)) {
   fs.copyFileSync(path.join(encoderLicences, license), path.join(noticesDir, 'ENCODER-' + license));
 }
 fs.copyFileSync(path.join(rootDir, 'node_modules/gifenc/LICENSE.md'), path.join(noticesDir, 'GIFENC-LICENSE.md'));
+fs.copyFileSync(path.join(rootDir, 'src/assets/fonts/NotoSansBengali-OFL.txt'), path.join(noticesDir, 'NOTO-SANS-BENGALI-OFL.txt'));
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
@@ -46,7 +47,7 @@ Notes:
 - Animated GIF and WebP preserve animation when exported to either of those formats with ImageDecoder support; other outputs from these files save the first frame.
 - Exports are re-encoded from pixels without source metadata.
 - SVG export wraps PNG pixels; it does not create editable vectors.
-- See third-party/ for codec notices, source, and relinking instructions.
+- See third-party/ for codec and font licences, source, and relinking instructions.
 - Up to 20 images per batch, processed one at a time. No daily quota.
 - Use trusted input files. Inputs are limited to 64 MiB, and images to 40 MP and 8,192 px per side.
 `;

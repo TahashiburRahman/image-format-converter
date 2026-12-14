@@ -2,7 +2,7 @@
 
 ## 1.1.3 Full
 
-- Add a top-left Bangla Guide with Banglish explanations of the controls, available offline too.
+- Add a top-left বাংলা গাইড with Bengali-script explanations and the original English control names, available offline too.
 - Expose transparent padding for compatible outputs. Fix multi-file drops and the offline file picker from other tabs, align dimension limits with the processing limits, and preserve the chosen resampling filter in Target KB mode.
 - Improve per-file resize controls and reset queue filters when clearing a batch.
 

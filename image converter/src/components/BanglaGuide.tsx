@@ -1,0 +1,104 @@
+import { X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+
+const sections = [
+  {
+    title: '১ · ছবি যোগ ও Convert',
+    items: [
+      ['Select Images / Add Files', 'একটা বা একাধিক ছবি বেছে নিন, অথবা Drop Zone-এ টেনে ছেড়ে দিন। ছবি আপনার ব্রাউজারেই প্রসেস হয়, কোথাও আপলোড হয় না।'],
+      ['Select Folder / Add Folder', 'পুরো ফোল্ডার থেকে সমর্থিত ছবিগুলো যোগ করুন। এক ব্যাচে সর্বোচ্চ ২০টি ছবি রাখা যায়।'],
+      ['Load Sample Batch', 'নিজের ছবি ছাড়াই নমুনা ছবি দিয়ে টুলটি পরীক্ষা করুন।'],
+      ['Detected Input → Save as', 'বাঁ দিকে ছবির বর্তমান ফরম্যাট দেখবেন। ডান দিকের Save as থেকে JPG, PNG, WebP, AVIF, HEIC, GIF, ICO, BMP, TIFF বা SVG বেছে নিন।'],
+      ['Compression Quality', 'মান কমালে ফাইল ছোট হতে পারে, তবে ছবির সূক্ষ্ম অংশ ঝাপসা হতে পারে। যে ফরম্যাটে মান বদলানো যায়, সেখানেই Slider দেখাবে।'],
+      ['ICO Size', 'একটি আইকনের মাপ বেছে নিন, অথবা Multi-Size দিয়ে একই ফাইলে কয়েকটি মাপ রাখুন।'],
+    ],
+  },
+  {
+    title: '২ · Resize, Fit Behavior ও ফাইলের মাপ',
+    items: [
+      ['Original Size', 'ছবির মাপ না বদলে ফরম্যাট পাল্টান। Rotation বা ICO Size আলাদা করে প্রযোজ্য।'],
+      ['Dimensions (px) / তালা', 'Width ও Height পিক্সেলে দিন। তালা চালু থাকলে ছবির অনুপাত ধরে একটি বদলালে অন্যটি নিজে থেকে বদলায়। চূড়ান্ত মাপ Fit Behavior-এর ওপর নির্ভর করে।'],
+      ['Contain', 'অনুপাত ঠিক রেখে ছবিটি বক্সের ভেতর বসায়। ছবি কাটে না, ফাঁকা বারও যোগ করে না। বর্গাকার ছবি বর্গাকারই থাকে।'],
+      ['Cover', 'পুরো বক্স ভরতে প্রয়োজনে মাঝ বরাবর রেখে ছবির ধার কেটে দেয়। ঠিক দেওয়া মাপ চাইলে Do not enlarge smaller images বন্ধ করতে হতে পারে।'],
+      ['Pad', 'দেওয়া মাপের ক্যানভাস বানায়, কিন্তু ছবি কাটে না। ফাঁকা অংশ ডিফল্টে সাদা। Transforms & Options থেকে কালো, অন্য রং, বা সমর্থিত ফরম্যাটে Transparent বেছে নিতে পারেন।'],
+      ['Stretch', 'Width ও Height আলাদাভাবে বদলায়। তাই ছবি লম্বা বা চ্যাপ্টা দেখাতে পারে। ঠিক দেওয়া মাপ চাইলে Do not enlarge smaller images বন্ধ করুন।'],
+      ['Do not enlarge smaller images', 'ছোট ছবিকে বড় হতে দেয় না। Pad-এ ক্যানভাস বড় হতে পারে, কিন্তু ছবিটা বড় হবে না।'],
+      ['Percentage (%)', '৫০% দিলে Width এবং Height দুটোই অর্ধেক হয়। ১০০% মানে আগের মাপ।'],
+      ['Max Edge', 'ছবির সবচেয়ে লম্বা পাশের মাপ ঠিক করুন। অন্য পাশটি অনুপাত ধরে বদলাবে।'],
+      ['Target KB', '২ MB বা ৪ MB (৪,০০০,০০০ bytes) হলো প্রতিটি ছবির আলাদা সীমা, পুরো ZIP-এর নয়। JPG, PNG, WebP, ICO, AVIF ও HEIC-এর স্থির ছবিতে কাজ করে। সীমার মধ্যে আনতে মান, মাপ বা আইকনের সংখ্যা কমতে পারে। সীমার চেয়ে বড় ফাইল ডাউনলোড হবে না।'],
+      ['Preset', 'সোশ্যাল পোস্ট, থাম্বনেইল, favicon বা স্ক্রিনের তৈরি মাপ ব্যবহার করুন। ফরম্যাট আলাদাভাবে Save as থেকে বেছে নিন।'],
+    ],
+  },
+  {
+    title: '৩ · Transforms & Options',
+    items: [
+      ['Rotate / Flip', 'Rotate দিয়ে প্রতি ক্লিকে ৯০° ঘোরান। Horizontal Flip বাঁ–ডান উল্টায়, Vertical Flip ওপর–নিচ উল্টায়।'],
+      ['Matte / Padding Fill', 'Pad-এর ফাঁকা জায়গার রং বেছে নিন। JPG ও BMP স্বচ্ছতা ধরে রাখতে পারে না, তাই স্বচ্ছ অংশ রং দিয়ে ভরে।'],
+      ['Resampling Filter', 'ছবি মসৃণ রাখতে Smooth ব্যবহার করুন। Pixel Art-এর ধারালো পিক্সেল ধরে রাখতে Nearest Neighbor ব্যবহার করুন।'],
+      ['Filename Suffix', 'নতুন ফাইলের নামের শেষে লেখা যোগ করুন। _{width}x{height} দিলে চূড়ান্ত মাপ, আর {format} দিলে আউটপুট ফরম্যাট নামের সঙ্গে যুক্ত হবে।'],
+    ],
+  },
+  {
+    title: '৪ · ছবির তালিকা, Preview ও Download',
+    items: [
+      ['All / Ready / Done / Errors', 'অবস্থা অনুযায়ী তালিকা দেখুন, অথবা Filter filenames-এ নাম লিখে খুঁজুন। Filter শুধু তালিকার দৃশ্য বদলায়। Convert All পুরো ব্যাচে কাজ করে।'],
+      ['ফরম্যাটের তালিকা / গিয়ার আইকন', 'একটি ছবির ফরম্যাট বা Resize আলাদা করে ঠিক করুন। Apply to File দিয়ে সেটিং সংরক্ষণ করুন। Use Global Batch Settings দিয়ে আবার পুরো ব্যাচের সেটিংসে ফিরুন।'],
+      ['Convert Image / Convert All / Convert', 'একটি ছবির জন্য Convert Image, একাধিক ছবির জন্য Convert All। ছবির সারিতে থাকা Convert শুধু ওই ছবির জন্য কাজ করে।'],
+      ['Thumbnail / Compare', 'আসল ছবি ও ফলাফল দেখুন। Side by Side পাশাপাশি দেখায়, Split Slider একই জায়গায় দুই ছবি তুলনা করতে দেয়। GIF বা WebP আবার চালাতে Replay animation চাপুন। কিছু ফরম্যাটে Preview এনকোড করার আগের ছবি দেখায়।'],
+      ['Download / Download ZIP', 'সারি থেকে একটি ফাইল নামান, অথবা ব্যাচের সফল ফাইলগুলো ZIP-এ নামান। Remove শুধু ওই ছবিটি সরায়, Clear All পুরো তালিকা খালি করে।'],
+    ],
+  },
+  {
+    title: '৫ · Animation, Format Support ও অফলাইন ব্যবহার',
+    items: [
+      ['GIF ↔ WebP', 'সমর্থিত ব্রাউজারে GIF ও WebP দুই দিকেই অ্যানিমেশন থাকে। একসঙ্গে একটি অ্যানিমেশন নেওয়া যায়। অ্যানিমেশন রেখে এক্সপোর্ট করলে Target KB ব্যবহার করা যায় না। অন্য ফরম্যাটে শুধু প্রথম ফ্রেম সংরক্ষণ হয়।'],
+      ['Format Support', 'আপনার ব্রাউজারে কোন ফরম্যাট নেওয়া ও বের করা যায় দেখুন। HEIC ও HEIF নেওয়া যায়, HEIC আউটপুটের এক্সটেনশন .heic। SVG আউটপুট ছবির পিক্সেল রাখে, সম্পাদনাযোগ্য ভেক্টর বানায় না।'],
+      ['Offline Guide / Offline ZIP', 'ZIP নামিয়ে Extract করুন। তারপর ভেতরের HTML ফাইলটি ব্রাউজারে খুলুন। ইন্টারনেট ছাড়াও একই টুল ব্যবহার করা যাবে। ফরম্যাট সমর্থন ব্রাউজারের ওপর নির্ভর করে।'],
+    ],
+  },
+];
+
+export function BanglaGuide({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog ref={ref} aria-labelledby="bangla-guide-title" lang="bn"
+      className="font-bangla fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-2xl max-h-[88vh] overflow-auto rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/60"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div>
+          <h2 id="bangla-guide-title" className="text-lg font-bold text-slate-900">বাংলা গাইড</h2>
+          <p className="mt-1 text-sm text-slate-600">কোন বাটন কী কাজ করে, সহজ বাংলায় দেখুন।</p>
+        </div>
+        <button type="button" autoFocus onClick={onClose} aria-label="বাংলা গাইড বন্ধ করুন"
+          className="rounded-md p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-red-700"><X className="h-5 w-5" /></button>
+      </div>
+      <div className="space-y-3 p-4 sm:p-6">
+        {sections.map((section, index) => (
+          <details key={section.title} open={index === 0} className="rounded-lg border border-slate-200 bg-slate-50">
+            <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold text-slate-900">{section.title}</summary>
+            <dl className="space-y-3 border-t border-slate-200 px-4 py-3 text-sm">
+              {section.items.map(([name, description]) => (
+                <div key={name}>
+                  <dt className="font-semibold text-slate-900" lang="en">{name}</dt>
+                  <dd className="mt-0.5 leading-relaxed text-slate-700">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        ))}
+      </div>
+    </dialog>
+  );
+}

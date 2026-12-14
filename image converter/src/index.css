@@ -92,3 +92,16 @@ fieldset:disabled select {
 @media (min-width: 640px) {
   .format-route { grid-template-columns: minmax(7rem, .9fr) 1.8rem minmax(10.5rem, 1.15fr); gap: .65rem; }
 }
+
+@font-face {
+  font-family: "LocalConvert Bangla";
+  src: url("./assets/fonts/noto-sans-bengali.woff") format("woff");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
+}
+
+.font-bangla {
+  font-family: "LocalConvert Bangla", "Nirmala UI", sans-serif;
+}

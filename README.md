@@ -6,7 +6,7 @@
 
 Free image converter and resizer. No uploads, no account, no daily quota.
 
-[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#animated-gif--webp) · [Offline downloads](#downloads)
+[**Open the converter →**](https://tahashiburrahman.github.io/image-format-converter/) · [Animation demo](#animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 ## Why use LocalConvert?
 
