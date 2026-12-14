@@ -49,3 +49,7 @@ The OCR picker accepts up to eight images; it processes files sequentially in th
 ## Toolbox v1.0 web edition
 
 Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project or replace old native release assets.
+
+### OCR on slow connections
+
+Standard hosted OCR uses the verified fast language set and a compressed engine asset, retaining the more accurate Bangla model in mixed Bangla and English mode; Reading Assist can use the bundled higher-accuracy language models. The standalone edition continues to use bundled English, Bangla and Hindi without a download. Asset loading, the first reading and optional checks have separate deadlines. A completed reading is shown immediately and kept if an optional check fails, unless the user intentionally replaces it. The larger rereader is skipped on slow connections and data saver. Run tests/smoke_ocr_speed.py with --slow to exercise a cold Android-like Chromium profile at roughly 0.56 Mbps, as well as blocked asset recovery.

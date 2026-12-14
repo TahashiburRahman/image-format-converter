@@ -102,7 +102,7 @@ async function rereadUncertainLabels(page: PageReading, input: HTMLCanvasElement
 }
 
 const available = new Set(languageList.map(([code]) => code));
-const offlinePacks = {
+const offlinePacks: Record<string, (() => Promise<{ default: string }>) | undefined> = {
   eng: () => import('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'),
   ben: () => import('@tesseract.js-data/ben/4.0.0_best_int/ben.traineddata.gz?url'),
   hin: () => import('@tesseract.js-data/hin/4.0.0_best_int/hin.traineddata.gz?url'),
@@ -118,25 +118,78 @@ function releaseCanvas(canvas?: HTMLCanvasElement) {
 }
 
 async function readAsset(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error('Could not load a local OCR asset.');
-  return response;
+  try {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`OCR request failed (${response.status})`);
+    return response;
+  } catch (error) {
+    if (signal.aborted) throw signal.reason ?? error;
+    throw new Error('Could not download the OCR files. Check your connection and retry, or use the Offline ZIP.');
+  }
 }
 
-async function loadPacks(codes: string[], signal: AbortSignal) {
+type TrackBytes = (key: string, loaded: number, total: number) => void;
+
+async function readBytes(url: string, key: string, signal: AbortSignal, track: TrackBytes, limit = 8_000_000) {
+  const response = await readAsset(url,signal);
+  const size = Number(response.headers.get('content-length')) || 0;
+  if (size > limit) throw new Error('An OCR file exceeded its download limit.');
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > limit) throw new Error('An OCR file exceeded its download limit.');
+    track(key,bytes.length,bytes.length);
+    return bytes;
+  }
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let loaded = 0;
+  try {
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      if (value) {
+        loaded += value.byteLength;
+        if (loaded > limit) throw new Error('An OCR file exceeded its download limit.');
+        parts.push(value);
+        track(key,loaded,size);
+      }
+    }
+    track(key,loaded,loaded);
+    const out = new Uint8Array(loaded);
+    let offset=0;
+    for (const part of parts) { out.set(part,offset); offset+=part.length; }
+    return out;
+  } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
+}
+
+async function loadPacks(codes: string[], signal: AbortSignal, track: TrackBytes, assist: boolean) {
   return Promise.all(codes.map(async code => {
     if (!available.has(code)) throw new Error('This language is not in the OCR catalog.');
     const local = offlinePacks[code as keyof typeof offlinePacks];
-    if (!local && window.location.protocol === 'file:') {
-      throw new Error('The offline ZIP includes Bengali, English, and Hindi. Open the website for more OCR languages.');
-    }
-    const url = local ? (await local()).default : new URL(`./ocr/languages/${code}.traineddata.gz`, document.baseURI).href;
-    const data = new Uint8Array(await (await readAsset(url, signal)).arrayBuffer());
-    if (data.length < 256 || data.length > 10_000_000 || data[0] !== 0x1f || data[1] !== 0x8b) {
-      throw new Error('Invalid OCR language pack.');
-    }
+    const offline = location.protocol === 'file:';
+    if (!local && offline) throw new Error('The offline ZIP includes Bengali, English, and Hindi. Open the website for more OCR languages.');
+    const keepMixedBanglaQuality = code === 'ben' && codes.includes('eng');
+    const preferBundled = (offline || assist || keepMixedBanglaQuality) ? local : undefined;
+    const url = preferBundled ? (await preferBundled()).default : new URL(`./ocr/languages/${code}.traineddata.gz`,document.baseURI).href;
+    const data = await readBytes(url,code,signal,track);
+    if (data.length < 256 || data[0] !== 0x1f || data[1] !== 0x8b) throw new Error('Invalid OCR language pack.');
     return { code, data };
   }));
+}
+async function loadCore(signal: AbortSignal, track: TrackBytes) {
+  if (location.protocol !== 'file:' && typeof DecompressionStream === 'function') {
+    const url = new URL('./ocr/languages/core-lstm-7.0.0.gzipbin',document.baseURI).href;
+    const packed = await readBytes(url,'engine',signal,track,2_500_000);
+    const buffer = new Uint8Array(packed);
+    const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).text();
+  }
+  const module = await import('tesseract.js-core/tesseract-core-lstm.wasm.js?url');
+  return new TextDecoder().decode(await readBytes(module.default,'engine',signal,track));
+}
+async function loadWorkerCode(signal: AbortSignal, track: TrackBytes) {
+  const module = await import('tesseract.js/dist/worker.min.js?url');
+  return new TextDecoder().decode(await readBytes(module.default,'worker',signal,track,750_000));
 }
 
 async function raster(file: File, assist: boolean, signal: AbortSignal, crop: OcrOptions['crop']) {
@@ -218,26 +271,44 @@ export async function recognizeImage(file: File, options: OcrOptions): Promise<O
   const forward = () => controller.abort(options.signal.reason);
   options.signal.addEventListener('abort', forward, { once: true });
   if (options.signal.aborted) forward();
-  const timer = setTimeout(() => controller.abort(new Error('OCR timed out. Try cropping closer or selecting fewer languages.')), options.mode === 'assist' ? 90_000 : 55_000);
+  let timer: ReturnType<typeof setTimeout>;
+  const setDeadline = (delay: number, message: string) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new Error(message)),delay);
+  };
+  setDeadline(150_000,'Opening the OCR model took too long. Try a stronger connection or use the Offline ZIP.');
   const { signal } = controller;
   let canvas: HTMLCanvasElement | undefined;
   let workerUrl: string | undefined;
   let worker: Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>> | undefined;
+  let firstReading: OcrResult | undefined;
+  const downloads = new Map<string,{loaded:number;total:number}>();
+  let lastReport = -Infinity;
+  const track: TrackBytes = (key,loaded,total) => {
+    downloads.set(key,{loaded,total});
+    if (performance.now()-lastReport<350 || signal.aborted) return;
+    lastReport=performance.now();
+    let received=0, expected=0;
+    for (const part of downloads.values()) { received+=part.loaded; expected+=part.total; }
+    const mb=(received/1024/1024).toFixed(1);
+    progress(options, expected ? .04+.13*Math.min(1,received/expected) : .04, `Loading OCR files… ${mb} MB received`);
+  };
   try {
     signal.throwIfAborted();
-    progress(options, .04, 'Preparing the image and selected language packs…');
-    const [tess, workerModule, coreModule, packs, input] = await Promise.all([
+    progress(options, .04, 'Preparing image and loading OCR files…');
+    const rasterTask=raster(file,options.mode==='assist',signal,options.crop).then(value=>{
+      if (signal.aborted) { releaseCanvas(value); throw signal.reason; }
+      canvas=value; return value;
+    });
+    const [tess, packs, input, core, script] = await withAbort(Promise.all([
       import('tesseract.js'),
-      import('tesseract.js/dist/worker.min.js?url'),
-      import('tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
-      loadPacks(lang, signal),
-      raster(file, options.mode === 'assist', signal, options.crop),
-    ]);
-    canvas = input;
-    const [core, script] = await Promise.all([
-      readAsset(coreModule.default, signal).then(r => r.text()),
-      readAsset(workerModule.default, signal).then(r => r.text()),
-    ]);
+      loadPacks(lang, signal, track, options.mode==='assist'),
+      rasterTask,
+      loadCore(signal,track),
+      loadWorkerCode(signal,track),
+    ]),signal);
+    setDeadline(60_000,'OCR could not finish reading this image. Try one smaller, sharper image.');
+    progress(options,.18,'Starting the local OCR engine…');
     signal.throwIfAborted();
     // The Blob contains only dependency-pinned script text. Image and language bytes
     // are transferred as data, never interpolated into worker code.
@@ -278,6 +349,11 @@ self.addEventListener('message', event => {
     };
     await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.AUTO }), signal);
     let original = await run();
+    if (original.text) {
+      firstReading = { text: original.text, confidence: original.confidence, passes: 1, reviewRows: reviewRows(original) };
+      try { options.onPreview?.(firstReading); } catch { /* Preview cannot interrupt recognition. */ }
+      setDeadline(options.mode==='assist' ? 22_000 : 12_000,'Optional OCR checks reached their limit.');
+    }
     if (original.numbered && [...original.numbered.values()].some(row => row.confidence < 40) && input.width * input.height <= 1_600_000) {
       // A local high-contrast retry for ambiguous labels in icon-based lists.
       // Update only a low-confidence row when the same number is found with
@@ -338,9 +414,14 @@ self.addEventListener('message', event => {
     const primary = preferEnhanced ? enhanced : original;
     const alternate = preferEnhanced ? original : enhanced;
     return { text: primary.text, confidence: primary.confidence, reviewRows: reviewRows(primary), aiReviewed: primary.aiReviewed, passes: pass + 1, alternative: alternate.text && alternate.text !== primary.text ? alternate.text : undefined };
+  } catch (error) {
+    // A failure in a slower optional pass must never discard a finished reading.
+    if (firstReading && !options.signal.aborted) return firstReading;
+    throw error;
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer!);
     options.signal.removeEventListener('abort', forward);
+    if (!controller.signal.aborted) controller.abort();
     if (worker) await worker.terminate().catch(() => undefined);
     if (workerUrl) URL.revokeObjectURL(workerUrl);
     releaseCanvas(canvas);

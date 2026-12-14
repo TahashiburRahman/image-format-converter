@@ -74,7 +74,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
     for label,s,font,index,tokens in fixtures:
         count=len(requests)
         recognized=run_ocr(online,label,paper(s,font,index),tokens)
-        assert len([u for u in requests[count:] if '/ocr/languages/' in u])<=1
+        assert len([u for u in requests[count:] if '/ocr/languages/' in u and u.endswith('.traineddata.gz')])<=1
         print('PASS printed OCR:',label, repr(recognized),flush=True)
     def page_fixture(*lines):
         im = Image.new('RGB', (1150, 430), 'white')

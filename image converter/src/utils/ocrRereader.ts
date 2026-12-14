@@ -1,7 +1,9 @@
 type Candidate = { text: string; confidence: number };
 export function rereadLocally(crops: ImageData[], signal: AbortSignal): Promise<Array<Candidate | null> | null> {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (!crops.length || signal.aborted || location.protocol === 'file:' || connection?.saveData ||
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } }).connection;
+  const slow = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType ?? '') ||
+    (typeof connection?.downlink === 'number' && connection.downlink > 0 && connection.downlink < 1.5);
+  if (!crops.length || signal.aborted || location.protocol === 'file:' || slow ||
       typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function') return Promise.resolve(null);
   return new Promise(resolve => {
     let worker: Worker;
@@ -14,7 +16,7 @@ export function rereadLocally(crops: ImageData[], signal: AbortSignal): Promise<
       resolve(result);
     };
     const cancel = () => finish(null);
-    const timeout = setTimeout(cancel, 15_000);
+    const timeout = setTimeout(cancel, 8500);
     signal.addEventListener('abort', cancel, { once: true });
     worker.onmessage = ({ data }) => finish(Array.isArray(data) ? data : null);
     worker.onerror = cancel;

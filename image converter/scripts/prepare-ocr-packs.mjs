@@ -8,9 +8,11 @@ const catalog = JSON.parse(await readFile('ocr-languages.json','utf8'));
 const folder = 'public/ocr/languages';
 const base = `https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${lock.revision}/`;
 const cache = process.env.OCR_LANG_CACHE ?? '.ocr-cache';
-const local = new Set(['eng','ben','hin']);
 await mkdir(folder,{recursive:true});
 await mkdir(cache,{recursive:true});
+// Named as binary so a static server does not transparently ungzip the asset.
+const core = await readFile('node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js');
+await writeFile(path.join(folder,'core-lstm-7.0.0.gzipbin'), gzipSync(core,{level:9}));
 const hashes = (bytes, entry) => bytes.length === entry.size &&
   createHash('sha256').update(bytes).digest('hex') === entry.sha256;
 async function download(name) {
@@ -31,11 +33,11 @@ async function download(name) {
     }
   }
 }
-const todo = catalog.map(([code])=>code).filter(code=>!local.has(code));
+const todo = catalog.map(([code])=>code);
 await Promise.all(Array.from({length:6},async () => {
   for (let code; (code=todo.shift());) {
     const bytes=await download(`${code}.traineddata`);
     await writeFile(path.join(folder,`${code}.traineddata.gz`),gzipSync(bytes,{level:6}));
   }
 }));
-console.log(`Prepared ${catalog.length-local.size} verified on-demand OCR language packs.`);
+console.log(`Prepared ${catalog.length} verified on-demand OCR language packs.`);

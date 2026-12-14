@@ -7,7 +7,7 @@ import { Copy, Download, FileText, ImagePlus, ScanText, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
 export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
-export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; crop?: OcrCrop };
+export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; onPreview?: (reading: OcrResult) => void; crop?: OcrCrop };
 type OcrPage = { name: string; text: string; needsReview: boolean };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
 const maxOcrImages = 8;
@@ -165,12 +165,21 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     const prepared = canReplace ? prepareTranslation(true) : undefined;
     if (!prepared) releaseWarmup();
     let handedOff = false;
+    let previewRevision: number | null = null;
     try {
       const readPage = (image: File, index: number, count: number) => recognize(image, {
         languages: selected.languages,
         mode: assist ? 'assist' : 'standard',
         signal: run.signal,
         crop: wholeImage,
+        onPreview: (previewReading) => {
+          if (count !== 1 || active.current !== run || !canReplace || outputRevision.current !== revisionBeforeRun ||
+              !previewReading.text.trim() || (previewReading.confidence !== null && previewReading.confidence < 45)) return;
+          changeText(previewReading.text);
+          previewRevision = outputRevision.current;
+          autoRevision.current = outputRevision.current;
+          setResult(previewReading);
+        },
         onProgress: (p, message) => {
           if (active.current !== run) return;
           setProgress((previous) => Math.max(previous, Number.isFinite(p) ? (index + Math.min(1, Math.max(0, p))) / count : 0));
@@ -210,8 +219,8 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
         setStatus('No readable text found. Try a sharper or better-lit image, or turn on Reading Assist.');
       } else if (reading.confidence !== null && reading.confidence < 45) {
         setStatus('Low-confidence reading. Check it against the image before using it.');
-      } else if (!canReplace || revisionBeforeRun !== outputRevision.current) {
-        setStatus('New reading ready below. Your existing text was kept.');
+      } else if (!canReplace || (previewRevision ?? revisionBeforeRun) !== outputRevision.current) {
+        setStatus('New reading ready below. Your edits were kept.');
       } else {
         changeText(reading.text);
         autoRevision.current = outputRevision.current;
