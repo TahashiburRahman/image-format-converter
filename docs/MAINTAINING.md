@@ -17,3 +17,9 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - The root `image converter.zip` is the app source snapshot, not a runtime. Rebuild it from the tracked files under `image converter/` with those paths relative to that directory. Never include dependencies, generated builds, or signing keys.
 - The Windows launcher is intentionally thin and opens the adjacent offline HTML in the default browser. On Linux x64, run `bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip'` with GNU binutils, unzip and Python 3. The package is unsigned; use the browser version if your device doesn't trust it.
 - Build Android from the same web bundle using the [Android wrapper instructions](../android/README.md). Keep the signing key and its credentials outside the repository. Publish the verified APK, Windows ZIP, offline HTML ZIP, and checksums as separate release assets.
+
+## Preview and discovery checks
+
+- After building, run `python tests/smoke_preview.py /path/to/chromium` to confirm both animation directions move in the inspector, the TIFF preview fallback displays, and the downloaded still preserves the first frame.
+- The only canonical site root is [the GitHub Pages project URL](https://tahashiburrahman.github.io/image-format-converter/). Keep root and guide titles, social cards, canonical links, demo metadata, and the [sitemap](https://tahashiburrahman.github.io/image-format-converter/sitemap.xml) aligned. New guides should answer a different conversion question, not duplicate existing pages.
+- Check the home page with JavaScript disabled as well as enabled. The static summary and guide links should remain available without JavaScript; conversion itself needs it. Search indexing and ranking are not guaranteed by a successful deployment.

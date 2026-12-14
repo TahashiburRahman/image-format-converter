@@ -37,4 +37,4 @@ Add an image, choose **Save as**, then click **Convert**. You can also resize or
 | [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Android-1.1.3.apk) | Original v1.1.3 signed preview for sideloading; not on Google Play. |
 | [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Remastered. Extract and open the HTML in a modern browser; no install. |
 
-[Developer setup and tests](image%20converter/README.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)
+[Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

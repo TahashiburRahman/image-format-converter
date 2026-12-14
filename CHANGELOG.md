@@ -5,6 +5,7 @@
 - Play both animation files in the inspector, default to Side by Side, and add a replay control. Still exports continue to use the first frame.
 - Use a PNG preview for TIFF downloads. Label pre-encoding previews, show conversion warnings in the inspector, and restore keyboard focus when it closes.
 - Record a fresh inline README demo and serve the Remastered offline ZIP from the website. The original Windows and Android release files are unchanged.
+- Add crawlable help links to the homepage, video and social metadata for the demo, and a maintenance skill for preview and release checks.
 
 ## 1.1.3
 
