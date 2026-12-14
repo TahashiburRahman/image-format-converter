@@ -19,6 +19,11 @@ for (const license of fs.readdirSync(encoderLicences)) {
 }
 fs.copyFileSync(path.join(rootDir, 'node_modules/gifenc/LICENSE.md'), path.join(noticesDir, 'GIFENC-LICENSE.md'));
 fs.copyFileSync(path.join(rootDir, 'src/assets/fonts/NotoSansBengali-OFL.txt'), path.join(noticesDir, 'NOTO-SANS-BENGALI-OFL.txt'));
+for (const [component, filename] of [['tesseract.js', 'LICENSE.md'], ['tesseract.js-core', 'LICENSE']]) {
+  const license = path.join(rootDir, 'node_modules', component, filename);
+  const fallback = path.join(rootDir, 'node_modules', component, 'LICENSE');
+  fs.copyFileSync(fs.existsSync(license) ? license : fallback, path.join(noticesDir, component.toUpperCase() + '-LICENSE.txt'));
+}
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
@@ -47,7 +52,8 @@ Notes:
 - Animated GIF and WebP preserve animation when exported to either of those formats with ImageDecoder support; other outputs from these files save the first frame.
 - Exports are re-encoded from pixels without source metadata.
 - SVG export wraps PNG pixels; it does not create editable vectors.
-- See third-party/ for codec and font licences, source, and relinking instructions.
+- Image to Text includes Bengali, English and Hindi OCR offline. Other language packs are available on the website.
+- See third-party/ for codec, OCR and font licences, source, and relinking instructions.
 - Up to 20 images per batch, processed one at a time. No daily quota.
 - Use trusted input files. Inputs are limited to 64 MiB, and images to 40 MP and 8,192 px per side.
 `;

@@ -124,7 +124,7 @@ export function DropZone({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/*,.tif,.tiff,.bmp,.ico,.svg,.avif,.webp,.heic,.heif"
+        accept="image/*,.tif,.tiff,.bmp,.ico,.svg,.avif,.webp,.heic,.heif,.arw,.nef,.dng,.cr3"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -175,7 +175,7 @@ export function DropZone({
         </div>
       ) : (
         <div className="max-w-xl mx-auto text-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 mx-auto mb-2 sm:mb-4">
+          <div className="hidden w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 items-center justify-center text-slate-800 mx-auto mb-4 sm:flex">
             <Upload className="w-6 h-6" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900 font-display">
@@ -214,7 +214,7 @@ export function DropZone({
           </div>
 
           <p className="mt-5 text-xs text-slate-500">
-            Up to {MAX_BATCH_FILES} images per batch, including one animated GIF or WebP
+            Up to {MAX_BATCH_FILES} images per batch. Camera RAW uses the embedded JPEG preview, not full sensor data.
           </p>
         </div>
       )}

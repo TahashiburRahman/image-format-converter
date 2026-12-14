@@ -18,3 +18,7 @@ Single-frame GIF output uses [gifenc 1.0.3](https://registry.npmjs.org/gifenc/-/
 ## Bengali guide font
 
 The Bengali guide includes two locally bundled WOFF2 subsets of [Noto Sans Bengali](https://github.com/google/fonts/tree/b9b4b56be4f67f120752a756f39299b47366223c/ofl/notosansbengali), licensed under the SIL Open Font License 1.1. The original font is `NotoSansBengali[wdth,wght].ttf` (SHA-256 `dcd42978094e584a849c84a51450eeac40c8826057d566ea6d4b9627a403a05a`). Both subsets retain Bengali shaping tables. The 600-weight header subset contains only the letters needed for “বাংলা গাইড” and is inlined in the hosted CSS. The full guide subset includes U+0980–09FF, U+200C–200D, and U+25CC at weights 400–700. The hosted browser downloads the latter when the guide opens; both fonts are inlined in the offline HTML. The licence is in `src/assets/fonts/NotoSansBengali-OFL.txt` in source and `third-party/NOTO-SANS-BENGALI-OFL.txt` in hosted and offline packages.
+
+## OCR
+
+Tesseract.js 7.0.0, Tesseract.js Core 7.0.0, and the Tesseract language data are Apache-2.0. Bengali, English, and Hindi come from pinned @tesseract.js-data npm packages. Additional language files are verified SHA-256 downloads from [Tesseract tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd) and are hosted with the app. Browser-provided Translator and Prompt models are not distributed by LocalConvert.

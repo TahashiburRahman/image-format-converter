@@ -1,6 +1,6 @@
 import { BookOpen, Download, Plus } from 'lucide-react';
 
-export type ActiveTab = 'converter' | 'formats' | 'offline';
+export type ActiveTab = 'converter' | 'guide' | 'formats' | 'offline';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -24,7 +24,7 @@ export function Header({
   ];
 
   const guide = (placement: string) => (
-    <button type="button" onClick={onOpenGuide}
+    <button type="button" aria-current={activeTab === 'guide' ? 'page' : undefined} onClick={onOpenGuide}
       className={`${placement} items-center gap-1 whitespace-nowrap rounded-md min-h-11 px-2 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-red-700`}>
       <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="font-bangla-header" lang="bn">বাংলা গাইড</span>

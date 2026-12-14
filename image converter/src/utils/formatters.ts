@@ -291,8 +291,11 @@ export function buildOutputFilename(
   return `${safeFilename(base + resolvedSuffix)}.${ext}`;
 }
 
+export const RAW_PREVIEW_EXTENSIONS = new Set(['arw', 'nef', 'dng', 'cr3']);
+
 export function detectInputFormat(file: File): string {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (RAW_PREVIEW_EXTENSIONS.has(ext)) return `${ext.toUpperCase()} preview`;
   if (ext === 'jpg' || ext === 'jpeg') return 'JPG';
   if (ext === 'png') return 'PNG';
   if (ext === 'webp') return 'WEBP';
@@ -328,5 +331,5 @@ const SUPPORTED_EXTENSIONS = new Set([
 export function isSupportedImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) return true;
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  return SUPPORTED_EXTENSIONS.has(ext);
+  return SUPPORTED_EXTENSIONS.has(ext) || RAW_PREVIEW_EXTENSIONS.has(ext);
 }

@@ -1,9 +1,12 @@
+import { translateLocally } from './utils/localTranslation';
+import ocrLanguageList from '../ocr-languages.json';
+import type { OcrOptions } from './components/OcrView';
 import { flushSync } from 'react-dom';
 import { BanglaGuide } from './components/BanglaGuide';
 import JSZip from 'jszip';
 import { uniqueArchiveName } from './utils/outputNames.mjs';
 import { MAX_BATCH_FILES, MAX_IMAGE_SIDE } from './utils/imageLimits.mjs';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BatchToolbar } from './components/BatchToolbar';
 import { BeforeAfterModal } from './components/BeforeAfterModal';
 import { DropZone } from './components/DropZone';
@@ -33,6 +36,19 @@ import {
   processImageItem,
 } from './utils/imageProcessor';
 
+const OcrView = lazy(() => import('./components/OcrView').then(module => ({ default: module.OcrView })));
+const bundledOcr = ['eng', 'ben', 'hin'];
+const ocrChoices = [
+  { label: 'বাংলা + English', languages: ['ben', 'eng'] },
+  { label: 'हिन्दी + English', languages: ['hin', 'eng'] },
+  ...ocrLanguageList.map(([code, , label]) => ({ label, languages: [code] })),
+];
+
+async function runOcr(file: File, options: OcrOptions) {
+  const { recognizeImage } = await import('./utils/ocrEngine');
+  return recognizeImage(file, options);
+}
+
 function createItemId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -52,8 +68,9 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('converter');
-  const [guideOpen, setGuideOpen] = useState(() => new URLSearchParams(window.location.search).get('guide') === 'bn');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => new URLSearchParams(window.location.search).get('guide') === 'bn' ? 'guide' : 'converter');
+  const [workspaceMode, setWorkspaceMode] = useState<'convert' | 'ocr'>(() => new URLSearchParams(window.location.search).get('tool') === 'ocr' ? 'ocr' : 'convert');
+  const [ocrOpened, setOcrOpened] = useState(() => new URLSearchParams(window.location.search).get('tool') === 'ocr');
   const [globalSettings, setGlobalSettings] =
     useState<ConvertSettings>(() => {
       const to = new URLSearchParams(window.location.search).get('to');
@@ -112,7 +129,7 @@ export default function App() {
 
       if (valid.length === 0) {
         setNotice(
-          'No supported image files found. Try PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, or SVG.'
+          'No supported image files found. Try PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, SVG, or a supported camera RAW preview.'
         );
         return;
       }
@@ -493,16 +510,24 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         isOfflineFileProtocol={isOfflineFileProtocol}
-        onOpenGuide={() => setGuideOpen(true)}
+        onOpenGuide={() => handleTabChange('guide')}
         onAddFilesClick={() => {
           if (queueLock.current) return;
-          if (activeTab !== 'converter') flushSync(() => setActiveTab('converter'));
+          if (activeTab !== 'converter' || workspaceMode !== 'convert') flushSync(() => { setActiveTab('converter'); setWorkspaceMode('convert'); });
           fileInputRef.current?.click();
         }}
       />
 
       <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
         {activeTab === 'converter' && (
+          <div className="grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="Workspace tool">
+            <button type="button" aria-pressed={workspaceMode === 'convert'} onClick={() => setWorkspaceMode('convert')}
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold sm:px-3 sm:text-sm aria-pressed:bg-slate-900 aria-pressed:text-white">Convert &amp; Resize Images</button>
+            <button type="button" aria-pressed={workspaceMode === 'ocr'} onClick={() => { setOcrOpened(true); setWorkspaceMode('ocr'); }}
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold sm:px-3 sm:text-sm aria-pressed:bg-slate-900 aria-pressed:text-white">Image to Text (OCR)</button>
+          </div>
+        )}
+        {activeTab === 'converter' && workspaceMode === 'convert' && (
           <>
             {/* Compact Hero Lead */}
             <div className="workspace-intro flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -603,6 +628,15 @@ export default function App() {
           </>
         )}
 
+        {ocrOpened && <div hidden={activeTab !== 'converter' || workspaceMode !== 'ocr'}>
+          <Suspense fallback={<p role="status">Opening OCR workspace…</p>}>
+            <OcrView recognize={runOcr} translate={translateLocally} languageChoices={
+              isOfflineFileProtocol ? ocrChoices.filter(choice => choice.languages.every(code => bundledOcr.includes(code))) : ocrChoices
+            } />
+          </Suspense>
+        </div>}
+
+        {activeTab === 'guide' && <BanglaGuide />}
         {activeTab === 'formats' && (
           <FormatMatrixView capabilities={capabilities} />
         )}
@@ -624,7 +658,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert v1.2.3 · Client-side image conversion &amp; bulk resizing
+            LocalConvert v2.0 · Client-side image conversion &amp; bulk resizing
           </span>
           <div className="flex items-center gap-4">
             <button
@@ -646,7 +680,6 @@ export default function App() {
       </footer>
 
       {/* Modals */}
-      {guideOpen && <BanglaGuide onClose={() => setGuideOpen(false)} />}
       {inspectorItem && <BeforeAfterModal
         key={inspectorItem.id}
         item={inspectorItem}

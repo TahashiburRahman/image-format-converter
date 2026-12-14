@@ -6,3 +6,6 @@ public/LocalConvert-Offline-Standalone.zip
 .env.*
 public/third-party/
 codecs/**/target/
+
+.ocr-cache/
+public/ocr/languages/

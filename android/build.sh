@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 : "${LOCALCONVERT_KEY_PASSWORD:?Set LOCALCONVERT_KEY_PASSWORD in the build environment}"
 if [[ $# -lt 1 ]]; then echo "Usage: $0 standalone-web.zip [output.apk]" >&2; exit 2; fi
 input="$(realpath "$1")"
-output="$(realpath -m "${2:-$PWD/LocalConvert-Android-1.2.3.apk}")"
+output="$(realpath -m "${2:-$PWD/LocalConvert-Android-2.0.0.apk}")"
 [[ ! -e "$output" ]] || { echo "Refusing to replace existing output" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

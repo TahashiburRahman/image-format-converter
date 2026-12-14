@@ -36,17 +36,17 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
     page.goto(html.as_uri())
     guide_button = page.get_by_role("button", name="বাংলা গাইড", exact=True)
     guide_button.click()
-    guide = page.get_by_role("dialog", name="বাংলা গাইড")
+    guide = page.get_by_role("region", name="বাংলা গাইড")
     expect(guide).to_be_visible()
     assert guide.get_attribute("lang") == "bn"
     assert guide.evaluate("""async () => (await document.fonts.load('16px "LocalConvert Bangla"', 'বাংলা')).some(f => f.status === 'loaded')""")
+    guide.get_by_text("১ · ছবি যোগ ও Convert", exact=True).click()
     expect(guide.get_by_text("Select Images / Add Files", exact=True)).to_be_visible()
     guide.get_by_text("২ · Resize, Fit Behavior ও ফাইলের মাপ", exact=True).click()
     expect(guide.get_by_text("৪,০০০,০০০ bytes", exact=False)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Convert & Resize", exact=True).click()
     expect(guide).to_have_count(0)
-    expect(guide_button).to_be_focused()
     page.set_viewport_size({"width": 1180, "height": 900})
 
     # The offline header picker must still open from a non-workspace view.

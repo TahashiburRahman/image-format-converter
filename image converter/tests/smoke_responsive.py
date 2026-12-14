@@ -59,10 +59,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=APP /
     page.evaluate("scrollTo(0, 0)")
     assert page.get_by_role("button", name="Select Images", exact=True).bounding_box()["y"] < 640
     page.get_by_role("button", name="বাংলা গাইড", exact=True).click()
-    expect(page.get_by_role("dialog", name="বাংলা গাইড")).to_be_visible()
+    expect(page.get_by_role("heading", name="বাংলা গাইড")).to_be_visible()
     assert page.evaluate("""async () => (await document.fonts.load('16px "LocalConvert Bangla"', 'বাংলা')).some(font => font.status === 'loaded')""")
     assert len([u for u in requests if "bengali" in u.lower()]) == 1, requests
-    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Convert & Resize", exact=True).click()
 
     page.get_by_role("button", name="Load Sample Batch", exact=True).click()
     page.get_by_role("button", name="Convert All (3)", exact=True).wait_for()

@@ -8,7 +8,15 @@ Free image converter and resizer. No uploads, no account, no daily quota.
 
 ## [Open the converter →](https://tahashiburrahman.github.io/image-format-converter/)
 
-[Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+[Image to Text](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+
+## New in v2.0: Image to Text
+
+Open **Image to Text (OCR)** inside **Convert & Resize**. Extract editable text, copy it, or export a TXT. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
+
+Use **Reading Assist** or focus on a small region for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The separate Bangla and English translation boxes are editable and copyable. Automatic translation requires a supported browser and language pair.
+
+**Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
 
 ## What you can do
 
@@ -52,8 +60,8 @@ Both previews move, so you can see the animation survived the conversion.
 
 | Edition | How to use it |
 | --- | --- |
-| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
-| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.3/LocalConvert-Android-1.2.3.apk) | Signed preview for sideloading; not on Google Play. |
+| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v2.0.0/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v2.0.0/LocalConvert-Android-2.0.0.apk) | Signed preview for sideloading; not on Google Play. |
 | [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

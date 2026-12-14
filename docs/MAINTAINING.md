@@ -36,3 +36,6 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 
 - Run the hosted responsive smoke test at phone, tablet and desktop widths. It checks that control edges are hit-testable, not just that the document has no horizontal scroll.
 - The hosted entry point enforces a Content Security Policy. TIFF metadata and pixel decoding run inside a disposable worker with a time limit; parsers and platform memory still impose limits, so only open trusted input. Folder drag-and-drop has a scan budget as well as a batch limit.
+
+- OCR loads only the selected language packs. Run the smoke_ocr.py test after building to verify sample recognition, offline packs, editable/copyable output, and that user files are not uploaded. OCR_LANG_CACHE points to an optional local folder of verified raw model files for offline builds.
+- Camera RAW input converts an embedded rendered JPEG preview, not sensor data. The worker enforces file limits and rejects containers with no readable preview.

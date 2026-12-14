@@ -1,7 +1,13 @@
-import { X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-
 const sections = [
+  {
+    title: '০ · Image to Text (OCR)',
+    items: [
+      ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ছবি নির্বাচন ও ভাষা ঠিক করে Extract Text চাপুন।'],
+      ['Reading Assist / Focus on a small area', 'ছোট বা ফিকে লেখার অংশ বেছে নিয়ে Reading Assist দিয়ে আবার পড়তে দিন। হাতের লেখা বা ঝাপসা ছবির ফল আসল ছবির সঙ্গে মিলিয়ে দেখুন।'],
+      ['Copy Text / Download .txt', 'ফলাফলের লেখা বদলাতে পারেন। Copy Text দিয়ে কপি করুন, অথবা .txt হিসেবে নামান।'],
+      ['Translate to Bangla & English', 'সমর্থিত ব্রাউজারে অনুবাদ আপনার ডিভাইসেই হয়। দুটো অনুবাদের ঘরেই লেখা বদলানো ও Copy করা যায়।'],
+    ],
+  },
   {
     title: '১ · ছবি যোগ ও Convert',
     items: [
@@ -60,31 +66,12 @@ const sections = [
   },
 ];
 
-export function BanglaGuide({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const trigger = document.activeElement;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
-    };
-  }, []);
-
+export function BanglaGuide() {
   return (
-    <dialog ref={ref} aria-labelledby="bangla-guide-title" lang="bn"
-      className="font-bangla fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-2xl max-h-[88vh] overflow-auto rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/60"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
-        <div>
-          <h2 id="bangla-guide-title" className="text-lg font-bold text-slate-900">বাংলা গাইড</h2>
-          <p className="mt-1 text-sm text-slate-600">কোন বাটন কী কাজ করে, সহজ বাংলায় দেখুন।</p>
-        </div>
-        <button type="button" autoFocus onClick={onClose} aria-label="বাংলা গাইড বন্ধ করুন"
-          className="rounded-md p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-red-700"><X className="h-5 w-5" /></button>
+    <section aria-labelledby="bangla-guide-title" lang="bn" className="font-bangla mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
+        <h1 id="bangla-guide-title" className="text-2xl font-bold text-slate-900">বাংলা গাইড</h1>
+        <p className="mt-1 text-sm text-slate-600">কোন বাটন কী কাজ করে, সহজ বাংলায় দেখুন।</p>
       </div>
       <div className="space-y-3 p-4 sm:p-6">
         {sections.map((section, index) => (
@@ -101,6 +88,6 @@ export function BanglaGuide({ onClose }: { onClose: () => void }) {
           </details>
         ))}
       </div>
-    </dialog>
+    </section>
   );
 }

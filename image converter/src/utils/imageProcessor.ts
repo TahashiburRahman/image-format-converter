@@ -8,7 +8,7 @@ import {
   encodeSvgWrapper,
   encodeTiff,
 } from './encoders';
-import { buildOutputFilename, detectInputFormat, FORMAT_MAP, normalizeTargetKb, supportsDimensionsLimit, supportsTargetSize } from './formatters';
+import { buildOutputFilename, detectInputFormat, FORMAT_MAP, RAW_PREVIEW_EXTENSIONS, normalizeTargetKb, supportsDimensionsLimit, supportsTargetSize } from './formatters';
 import { decodeHeifToCanvas } from './heifDecoder';
 import { encodeLocal } from './localExport';
 
@@ -39,6 +39,10 @@ async function canvasPreview(canvas: HTMLCanvasElement): Promise<LoadedSource> {
 export async function loadImageFile(file: File): Promise<LoadedSource> {
   if (file.size > MAX_FILE_BYTES) throw new Error('Files over 64 MiB are not supported.');
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (RAW_PREVIEW_EXTENSIONS.has(ext)) {
+    const { loadCameraRawPreview } = await import('./cameraRaw');
+    return loadCameraRawPreview(file);
+  }
   if (ext === 'heic' || ext === 'heif' || /^image\/(heic|heif)(-sequence)?$/i.test(file.type)) {
     try {
       const canvas = await decodeHeifToCanvas(file);

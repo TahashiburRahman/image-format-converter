@@ -1,0 +1,20 @@
+[
+  ["eng","en","English"],["ben","bn","বাংলা (Bengali)"],["hin","hi","हिन्दी (Hindi)"],
+  ["ara","ar","العربية (Arabic)"],["jpn","ja","日本語 (Japanese)"],
+  ["chi_sim","zh","中文（简体） (Chinese Simplified)"],["chi_tra","zh-Hant","中文（繁體） (Chinese Traditional)"],
+  ["spa","es","Español (Spanish)"],["fra","fr","Français (French)"],["por","pt","Português (Portuguese)"],
+  ["rus","ru","Русский (Russian)"],["deu","de","Deutsch (German)"],["ita","it","Italiano (Italian)"],
+  ["kor","ko","한국어 (Korean)"],["vie","vi","Tiếng Việt (Vietnamese)"],["tha","th","ไทย (Thai)"],
+  ["ind","id","Bahasa Indonesia (Indonesian)"],["msa","ms","Bahasa Melayu (Malay)"],
+  ["tur","tr","Türkçe (Turkish)"],["nld","nl","Nederlands (Dutch)"],["pol","pl","Polski (Polish)"],
+  ["ukr","uk","Українська (Ukrainian)"],["fas","fa","فارسی (Persian)"],["urd","ur","اردو (Urdu)"],
+  ["tam","ta","தமிழ் (Tamil)"],["tel","te","తెలుగు (Telugu)"],["mar","mr","मराठी (Marathi)"],
+  ["guj","gu","ગુજરાતી (Gujarati)"],["pan","pa","ਪੰਜਾਬੀ (Punjabi)"],["kan","kn","ಕನ್ನಡ (Kannada)"],
+  ["mal","ml","മലയാളം (Malayalam)"],["ori","or","ଓଡ଼ିଆ (Odia)"],["asm","as","অসমীয়া (Assamese)"],
+  ["nep","ne","नेपाली (Nepali)"],["sin","si","සිංහල (Sinhala)"],["mya","my","မြန်မာ (Burmese)"],
+  ["khm","km","ខ្មែរ (Khmer)"],["lao","lo","ລາວ (Lao)"],["heb","he","עברית (Hebrew)"],
+  ["ell","el","Ελληνικά (Greek)"],["swe","sv","Svenska (Swedish)"],["nor","no","Norsk (Norwegian)"],
+  ["dan","da","Dansk (Danish)"],["fin","fi","Suomi (Finnish)"],["ces","cs","Čeština (Czech)"],
+  ["hun","hu","Magyar (Hungarian)"],["ron","ro","Română (Romanian)"],["bul","bg","Български (Bulgarian)"],
+  ["srp","sr","Српски (Serbian)"],["hrv","hr","Hrvatski (Croatian)"]
+]

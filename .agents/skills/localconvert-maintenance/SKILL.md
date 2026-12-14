@@ -15,3 +15,5 @@ For file-size caps, run `python tests/smoke_target_size.py /path/to/chromium` af
 When changing user-facing text, keep the Convert & Resize workspace label, README screenshots, and website share metadata in sync.
 
 Update the Bengali-script guide when converter controls change. Keep control names in English as shown in the app.
+
+For OCR changes, run `smoke_ocr.py` and `smoke_ocr_browser_adapters.py`. The adapter test checks stubbed APIs, not actual AI recognition or translation accuracy. For RAW changes, run `smoke_raw_preview.py` with real compatible ARW, NEF, DNG, and CR3 files. Check the Bangla Guide as a page and make sure switching workspace modes preserves the queue and OCR edits.

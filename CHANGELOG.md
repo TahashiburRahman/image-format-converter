@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+- Add Image to Text in the same Convert & Resize workspace, with 50 on-demand OCR languages and three bundled offline languages.
+- Add an editable OCR result, Copy Text and TXT download, crop controls, contrast-assisted retry, and an optional browser-local AI image reading candidate.
+- Add editable Bangla and English translation boxes with browser-local translation when available.
+- Make বাংলা গাইড a separate page instead of a popup.
+- Open embedded JPEG previews from compatible ARW, NEF, DNG, and CR3 files. Full sensor decoding and RAW export are not included.
+
 ## 1.2.3
 
 - Keep all resize options visible at narrow widths, use a shorter tablet header, and enlarge mobile touch targets.

@@ -12,3 +12,5 @@ Target KB is a hard per-image cap in decimal bytes. Never export an oversized fi
 Keep LocalConvert as the product name and Convert & Resize as the unified workspace label. Keep public titles and share cards consistent with the site.
 
 Update the Bengali-script guide when converter controls change. Keep control names in English as shown in the app.
+
+For Image to Text, keep the original image and extracted text local. Load OCR languages only as needed, keep low-confidence and AI readings separate from accepted text, and do not overwrite manual edits. RAW input is an embedded preview, not sensor decoding or RAW export.
