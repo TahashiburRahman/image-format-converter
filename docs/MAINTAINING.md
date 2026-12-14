@@ -4,10 +4,13 @@
 
 React manages a queue of files selected by the user. `src/utils/imageProcessor.ts` reads the browser image or TIFF decoder, calculates bounded canvas dimensions, then applies rotation, crop, resize and encoding. ZIP exports reserve output names case-insensitively to avoid overwrites when extracted. Inputs and outputs stay on the device; there is no backend, database, or API.
 
+HEIC/HEIF stills use a lazy-loaded, local decoder in a disposable Web Worker. The Android wrapper allows local blob workers and WASM without enabling general JavaScript evaluation. The [codec notices and relinking instructions](../image%20converter/THIRD-PARTY.md) ship alongside all editions.
+
 ## Build, test, and publish
 
 - Run `npm ci`, then `npm run check` from `image converter/`. Vite builds the static site under `dist/`, including the single-file offline ZIP.
 - Run the [offline Chromium smoke test](../image%20converter/README.md#develop) after building. For a native release, also try file picking, one conversion, and a saved output on the actual platform before claiming native runtime support.
+- Also run `python tests/smoke_heif.py /path/to/chromium` in the app directory after building. It exercises real synthetic HEIC/HEIF bytes, corrupt-file handling, offline downloads, and the Android-style content security policy.
 - GitHub Actions deploys the web app to this repository's GitHub Pages project path. It does not touch other GitHub Pages repositories.
 - The root `image converter.zip` is the app source snapshot, not a runtime. Rebuild it from the tracked files under `image converter/` with those paths relative to that directory. Never include dependencies, generated builds, or signing keys.
 - The Windows launcher is intentionally thin and opens the adjacent offline HTML in the default browser. On Linux x64, run `bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip'` with GNU binutils, unzip and Python 3. The package is unsigned; use the browser version if your device doesn't trust it.

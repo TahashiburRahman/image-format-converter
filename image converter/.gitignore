@@ -4,3 +4,4 @@ dist-standalone/
 public/LocalConvert-Offline-Standalone.zip
 .env
 .env.*
+public/third-party/

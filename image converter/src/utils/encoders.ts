@@ -26,6 +26,19 @@ export function canvasToBlob(
   });
 }
 
+// A locally generated 4×4 AVIF still. Import support must be tested independently
+// of Canvas export; a browser can decode AVIF but only encode PNG from Canvas.
+const AVIF_PROBE = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAbAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAEAAAABAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAjbWRhdAoFGAR9sAgyEhgAAABQAABAA1Lt5xf080WmIA==";
+
+function canDecodeAvif(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth === 4 && image.naturalHeight === 4);
+    image.onerror = () => resolve(false);
+    image.src = AVIF_PROBE;
+  });
+}
+
 export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> {
   const probe = document.createElement('canvas');
   probe.width = 4;
@@ -45,12 +58,13 @@ export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> 
     }
   };
 
-  const [webp, avif] = await Promise.all([
+  const [webp, avif, avifDecode] = await Promise.all([
     checkMime('image/webp'),
     checkMime('image/avif'),
+    canDecodeAvif(),
   ]);
 
-  return { webp, avif };
+  return { webp, avif, avifDecode };
 }
 
 /**

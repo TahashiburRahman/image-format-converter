@@ -122,7 +122,7 @@ export function DropZone({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/*,.tif,.tiff,.bmp,.ico,.svg,.avif,.webp"
+        accept="image/*,.tif,.tiff,.bmp,.ico,.svg,.avif,.webp,.heic,.heif"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -146,7 +146,7 @@ export function DropZone({
                 Drop more images or folders here
               </p>
               <p className="text-xs text-slate-500">
-                PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG · Processed locally in your browser
+                PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, SVG · Processed locally in your browser
               </p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export function DropZone({
           </div>
 
           <p className="mt-5 text-xs text-slate-500">
-            Inputs: PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG · Outputs: WebP, PNG, JPG, AVIF, ICO, BMP, TIFF, SVG
+            Inputs: PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, SVG · Outputs: WebP, PNG, JPG, AVIF, ICO, BMP, TIFF, SVG
           </p>
         </div>
       )}

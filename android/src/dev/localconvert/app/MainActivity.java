@@ -34,7 +34,7 @@ import java.util.UUID;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/index.html";
-    private static final String CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    private static final String CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
     private static final int PICK = 1, SAVE = 2, MAX_BYTES = 64 * 1024 * 1024;
     private WebView web;
     private ValueCallback<Uri[]> selection;

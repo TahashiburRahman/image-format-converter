@@ -14,10 +14,10 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
           Local Codec &amp; Format Matrix
         </h2>
         <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
-          Every conversion runs directly inside your browser engine using HTML5 Canvas, pure JavaScript encoders (BMP, ICO, TIFF, SVG), and JSZip. No remote servers or cloud queues are ever used.
+          Import and export support can differ. The checks below reflect this browser; your images never leave your device.
         </p>
 
-        <div className="mt-6 overflow-x-auto">
+        <div className="mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="Image format support table">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
@@ -25,11 +25,19 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
                 <th className="py-3 px-4">Extension</th>
                 <th className="py-3 px-4">Transparency</th>
                 <th className="py-3 px-4">Quality Control</th>
-                <th className="py-3 px-4">Browser Status</th>
+                <th className="py-3 px-4">Import / Export</th>
                 <th className="py-3 pl-4">Notes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
+              <tr className="hover:bg-slate-50/70">
+                <th scope="row" className="py-3.5 pr-4 font-semibold text-slate-900 whitespace-nowrap">HEIC / HEIF</th>
+                <td className="py-3.5 px-4 font-mono text-xs text-slate-600">.heic, .heif</td>
+                <td className="py-3.5 px-4 text-xs text-slate-600">Depends on source</td>
+                <td className="py-3.5 px-4 text-xs text-slate-600">Not applicable</td>
+                <td className="py-3.5 px-4 text-xs font-medium text-emerald-700 whitespace-nowrap">Import only</td>
+                <td className="py-3.5 pl-4 text-xs text-slate-600">Convert iPhone photos to JPEG, PNG, or another supported output.</td>
+              </tr>
               {FORMAT_LIST.map((fmt) => {
                 const supported =
                   fmt.id === 'avif'
@@ -63,7 +71,19 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
                       {fmt.supportsQuality ? 'Lossy / Target KB' : 'Lossless / Container'}
                     </td>
                     <td className="py-3.5 px-4">
-                      {supported ? (
+                      {fmt.id === 'avif' ? (
+                        <div className="space-y-1 text-xs font-medium whitespace-nowrap">
+                          <div className={capabilities.avifDecode ? 'text-emerald-700' : 'text-slate-600'}>
+                            Import: {capabilities.avifDecode === undefined ? 'checking…' : capabilities.avifDecode ? 'available' : 'unavailable'}
+                          </div>
+                          <div className={capabilities.avifDecode === undefined ? 'text-slate-600' : supported ? 'text-emerald-700' : 'text-amber-800'}>
+                            Export: {capabilities.avifDecode === undefined ? 'checking…' : supported ? 'available' : 'unavailable'}
+                          </div>
+                          {capabilities.avifDecode && !supported && (
+                            <div className="font-normal text-slate-600">Import AVIF, then export as PNG or JPEG.</div>
+                          )}
+                        </div>
+                      ) : supported ? (
                         <span className="text-xs font-medium text-emerald-700">
                           Ready locally
                         </span>
@@ -89,7 +109,7 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
           Supported Input Formats
         </h3>
         <p className="mt-1.5 text-sm text-slate-600">
-          You can drop PNG, JPG/JPEG, WebP, AVIF, GIF, BMP, ICO, SVG, and TIFF files (including mixed-format batches and entire folders). EXIF and GPS location metadata are automatically stripped when re-encoding locally.
+          Choose HEIC, HEIF, PNG, JPG/JPEG, WebP, AVIF, GIF, BMP, ICO, SVG, or TIFF. Still images are re-encoded from pixels; source EXIF and GPS metadata are not copied.
         </p>
       </div>
     </div>

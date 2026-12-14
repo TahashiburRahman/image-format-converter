@@ -1,17 +1,28 @@
 # LocalConvert
 
-[**Open Converter**](https://tahashiburrahman.github.io/image-format-converter/)
+![LocalConvert: convert images without uploading them](docs/images/banner.svg)
 
-Convert and resize images in your browser. Choose files, select the output format or size, then download individual images or one ZIP. Images stay on your device. No account, API key, or app download is required.
+[**Open Converter**](https://tahashiburrahman.github.io/image-format-converter/) · [Downloads](#downloads)
 
-- **Convert:** JPEG, PNG, WebP, AVIF where supported, BMP, TIFF, ICO, or SVG-wrapped PNG.
-- **Resize:** exact pixels, percentage, longest edge, fit or crop. Target size is best-effort on JPEG, WebP and AVIF.
-- **Work offline:** use **Download Offline ZIP** in the app, extract the file, and open the included HTML.
+Turn HEIC photos from your iPhone into JPEG or PNG, resize a batch, or grab every result in one ZIP. Choose a file, pick an output format, and click **Convert**. The images stay on your device. No account or API key.
+
+![LocalConvert’s workspace after converting a synthetic HEIC photo to PNG](docs/images/converter.jpg)
+
+**What fits:** HEIC/HEIF is input only. AVIF import and export are checked separately because your browser may read AVIF without being able to save it.
+
+<details>
+<summary>See the format table</summary>
+
+![Format table showing HEIC/HEIF as import only and separate AVIF import and export status](docs/images/formats.jpg)
+
+</details>
 
 ## Downloads
 
-[Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.0/LocalConvert-Windows-x64.zip) · [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.0/LocalConvert-Android-1.1.0.apk) · [Offline HTML ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.0/LocalConvert-Offline-Standalone.zip)
-
-The Windows ZIP contains a portable, unsigned EXE that opens the bundled HTML in your browser. Extract the whole ZIP first. The Android APK is a signed preview download, not a Play Store release. Neither package has been tested on a physical device; use the web version if unsure.
+| Edition | How to use it |
+| --- | --- |
+| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.1/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.1/LocalConvert-Android-1.1.1.apk) | Signed preview for sideloading; not distributed through Google Play. |
+| [Offline HTML ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.1/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

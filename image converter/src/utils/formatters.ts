@@ -244,6 +244,7 @@ export function detectInputFormat(file: File): string {
   if (ext === 'png') return 'PNG';
   if (ext === 'webp') return 'WEBP';
   if (ext === 'avif') return 'AVIF';
+  if (ext === 'heic' || ext === 'heif') return ext.toUpperCase();
   if (ext === 'gif') return 'GIF';
   if (ext === 'bmp') return 'BMP';
   if (ext === 'ico') return 'ICO';
@@ -261,6 +262,8 @@ const SUPPORTED_EXTENSIONS = new Set([
   'jpeg',
   'webp',
   'avif',
+  'heic',
+  'heif',
   'gif',
   'bmp',
   'ico',

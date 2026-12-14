@@ -9,6 +9,7 @@ import {
   encodeTiff,
 } from './encoders';
 import { buildOutputFilename, detectInputFormat, FORMAT_MAP } from './formatters';
+import { decodeHeifToCanvas } from './heifDecoder';
 
 interface LoadedSource {
   width: number;
@@ -25,19 +26,28 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function canvasPreview(canvas: HTMLCanvasElement): Promise<LoadedSource> {
+  const png = await canvasToBlob(canvas, 'image/png');
+  const { width, height } = canvas;
+  canvas.width = 0;
+  canvas.height = 0;
+  return { width, height, previewUrl: URL.createObjectURL(png) };
+}
+
 export async function loadImageFile(file: File): Promise<LoadedSource> {
   if (file.size > MAX_FILE_BYTES) throw new Error('Files over 64 MiB are not supported.');
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'heic' || ext === 'heif' || /^image\/(heic|heif)(-sequence)?$/i.test(file.type)) {
+    try {
+      const canvas = await decodeHeifToCanvas(file);
+      return canvasPreview(canvas);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('megapixels')) throw error;
+      throw new Error('HEIC/HEIF file could not be decoded. Try a still iPhone photo or export it as JPEG on the device.');
+    }
+  }
   if (ext === 'tif' || ext === 'tiff' || file.type === 'image/tiff') {
-    const buffer = await file.arrayBuffer();
-    const canvas = decodeTiffToCanvas(buffer);
-    const pngBlob = await canvasToBlob(canvas, 'image/png');
-    const previewUrl = URL.createObjectURL(pngBlob);
-    return {
-      width: canvas.width,
-      height: canvas.height,
-      previewUrl,
-    };
+    return canvasPreview(decodeTiffToCanvas(await file.arrayBuffer()));
   }
 
   const objectUrl = URL.createObjectURL(file);

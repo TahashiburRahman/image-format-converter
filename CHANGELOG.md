@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Import HEIC/HEIF still photos locally and convert them to JPEG, PNG, or any other supported output. No new output format.
+- Report AVIF import and export separately using a decoder probe and a Canvas encoder check.
+- Add a README banner, actual converter screenshot, and link-preview artwork.
+
 ## 1.1.0
 
 - Add a browser-ready GitHub Pages build beside the offline HTML and source ZIPs.

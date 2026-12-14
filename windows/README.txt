@@ -1,4 +1,4 @@
-LocalConvert for Windows x64 (version 1.1.0)
+LocalConvert for Windows x64 (version 1.1.1)
 Extract the ZIP, then open LocalConvert.exe.
 The portable launcher opens the offline converter in your default browser.
 No installation, server, or network connection is needed.

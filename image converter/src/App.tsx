@@ -105,7 +105,7 @@ export default function App() {
 
       if (valid.length === 0) {
         setNotice(
-          'No supported image files found. Try PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, or SVG.'
+          'No supported image files found. Try PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, or SVG.'
         );
         return;
       }

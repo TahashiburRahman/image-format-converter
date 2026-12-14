@@ -83,6 +83,8 @@ export interface FormatInfo {
 export interface BrowserCapabilities {
   webp: boolean;
   avif: boolean;
+  // Undefined only while the browser probe is running.
+  avifDecode?: boolean;
 }
 
 export interface ResizePreset {

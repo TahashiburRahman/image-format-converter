@@ -6,6 +6,13 @@ import JSZip from 'jszip';
 const rootDir = process.cwd();
 const standaloneOutDir = path.join(rootDir, 'dist-standalone');
 const publicDir = path.join(rootDir, 'public');
+// Copy notices alongside both hosted and standalone codec distributions.
+const heifPackage = path.join(rootDir, 'node_modules', '@ai-ecoverse', 'wasm-libheif');
+const noticesDir = path.join(publicDir, 'third-party');
+fs.mkdirSync(noticesDir, { recursive: true });
+fs.copyFileSync(path.join(heifPackage, 'LICENSE'), path.join(noticesDir, 'HEIF-CODEC-LICENSE.txt'));
+fs.copyFileSync(path.join(heifPackage, 'THIRD-PARTY-NOTICES.md'), path.join(noticesDir, 'HEIF-CODEC-NOTICES.md'));
+fs.copyFileSync(path.join(rootDir, 'THIRD-PARTY.md'), path.join(noticesDir, 'SOURCE-AND-RELINK.md'));
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
@@ -29,10 +36,11 @@ How to run 100% offline on your PC (No internet or AI Studio required):
 
 Notes:
 - All conversion, resizing, compression, and ZIP creation run strictly inside your browser.
-- Supported inputs: PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
+- Supported inputs: HEIC/HEIF still photos, PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
 - Supported outputs: WebP, PNG, JPG, AVIF (on supported browsers), ICO (single or multi-size), BMP, TIFF, SVG.
 - Exports are re-encoded from pixels; source metadata and animation are not preserved.
 - SVG export wraps PNG pixels; it does not create editable vectors.
+- See third-party/ for codec notices, source, and relinking instructions.
 - Use trusted input files. Inputs are limited to 64 MiB, and images to 40 MP and 8,192 px per side.
 `;
 
@@ -42,6 +50,13 @@ const zip = new JSZip();
 const date = new Date('2000-01-01T00:00:00Z');
 zip.file('LocalConvert-Offline.html', htmlContent, { date });
 zip.file('README.txt', readmeContent, { date });
+if (fs.existsSync(noticesDir)) {
+  for (const entry of fs.readdirSync(noticesDir, { withFileTypes: true })) {
+    if (entry.isFile() && /^[-.a-zA-Z0-9_]+$/.test(entry.name)) {
+      zip.file(`third-party/${entry.name}`, fs.readFileSync(path.join(noticesDir, entry.name)), { date });
+    }
+  }
+}
 
 const zipBuffer = await zip.generateAsync({
   type: 'nodebuffer',
