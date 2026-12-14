@@ -1,9 +1,13 @@
+import { MAX_IMAGE_SIDE } from '../utils/imageLimits.mjs';
 import {
   AlertCircle,
   CheckCircle2,
   Download,
   Eye,
   Loader2,
+  Lock,
+  Unlock,
+  RotateCcw,
   Play,
   Search,
   Trash2,
@@ -17,7 +21,7 @@ import type {
   OutputFormat,
   QueueItem,
 } from '../types/image';
-import { FORMAT_LIST, formatBytes, formatSavings } from '../utils/formatters';
+import { effectiveItemSettings, FORMAT_LIST, formatBytes, formatSavings } from '../utils/formatters';
 import { computeTargetDimensions } from '../utils/imageProcessor';
 
 interface QueueTableProps {
@@ -25,6 +29,9 @@ interface QueueTableProps {
   globalSettings: ConvertSettings;
   capabilities: BrowserCapabilities;
   onUpdateItemFormat: (id: string, format: OutputFormat) => void;
+  onRowDimensionChange: (id: string, axis: 'width' | 'height', value: number) => void;
+  onToggleRowAspect: (id: string) => void;
+  onResetRowDimensions: (id: string) => void;
   onOpenItemSettings: (item: QueueItem) => void;
   onOpenInspector: (item: QueueItem) => void;
   onConvertSingle: (id: string) => void;
@@ -40,6 +47,9 @@ export function QueueTable({
   globalSettings,
   capabilities,
   onUpdateItemFormat,
+  onRowDimensionChange,
+  onToggleRowAspect,
+  onResetRowDimensions,
   onOpenItemSettings,
   onOpenInspector,
   onConvertSingle,
@@ -162,9 +172,7 @@ export function QueueTable({
           </div>
         ) : (
           filteredItems.map((item) => {
-            const effective = item.useCustomSettings
-              ? item.customSettings
-              : globalSettings;
+            const effective = effectiveItemSettings(item, globalSettings);
             const targetDims = computeTargetDimensions(
               item.originalWidth,
               item.originalHeight,
@@ -213,7 +221,7 @@ export function QueueTable({
                       <span className="text-sm font-medium text-slate-900 truncate">
                         {item.name}
                       </span>
-                      {item.useCustomSettings && (
+                      {(item.useCustomSettings || item.rowFormat || item.rowDimensions) && (
                         <span className="text-xs font-medium text-red-700 shrink-0">
                           · Custom
                         </span>
@@ -263,10 +271,52 @@ export function QueueTable({
                     </select>
                   </div>
 
-                  <div className="text-xs font-mono tabular-nums text-slate-600 min-w-[130px]">
-                    → {item.status === 'done' && item.outputWidth && item.outputHeight
-                      ? `${item.outputWidth} × ${item.outputHeight} px`
-                      : effective.resizeMode === 'target-size' ? `≤ ${effective.targetKb} KB` : `${previewTargetW} × ${previewTargetH} px`}
+                  <div className="space-y-1 text-xs text-slate-600">
+                    {isIco ? (
+                      <div>Icon size: {previewTargetW} × {previewTargetH} px</div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Output size for ${item.name}`}>
+                        <label className="flex items-center gap-1">W
+                          <input key={`w-${previewTargetW}`} type="number" min={1} max={MAX_IMAGE_SIDE} step={1}
+                            aria-label={`Output width for ${item.name}`} defaultValue={previewTargetW}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                            onBlur={(e) => {
+                              const value = e.currentTarget.valueAsNumber;
+                              e.currentTarget.value = String(previewTargetW);
+                              if (Number.isFinite(value) && value > 0 && value !== previewTargetW) onRowDimensionChange(item.id, 'width', value);
+                            }}
+                            className="h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
+                        </label>
+                        <button type="button" aria-pressed={!item.rowAspectUnlocked}
+                          aria-label={`${item.rowAspectUnlocked ? 'Lock' : 'Unlock'} aspect ratio for ${item.name}`}
+                          title={item.rowAspectUnlocked ? 'Lock aspect ratio' : 'Unlock aspect ratio'}
+                          onClick={() => onToggleRowAspect(item.id)}
+                          className="inline-flex h-8 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
+                          {item.rowAspectUnlocked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                        </button>
+                        <label className="flex items-center gap-1">H
+                          <input key={`h-${previewTargetH}`} type="number" min={1} max={MAX_IMAGE_SIDE} step={1}
+                            aria-label={`Output height for ${item.name}`} defaultValue={previewTargetH}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                            onBlur={(e) => {
+                              const value = e.currentTarget.valueAsNumber;
+                              e.currentTarget.value = String(previewTargetH);
+                              if (Number.isFinite(value) && value > 0 && value !== previewTargetH) onRowDimensionChange(item.id, 'height', value);
+                            }}
+                            className="h-8 w-[4.25rem] rounded-md border border-slate-300 bg-white px-1.5 font-mono text-xs" />
+                        </label>
+                        {item.rowDimensions && <button type="button" title="Reset inline size"
+                          aria-label={`Reset inline size for ${item.name}`}
+                          onClick={() => onResetRowDimensions(item.id)}
+                          className="inline-flex h-8 w-7 items-center justify-center rounded-md border border-slate-300 bg-white">
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </button>}
+                      </div>
+                    )}
+                    {item.status === 'done' && item.outputWidth && item.outputHeight
+                      ? <div>Saved: {item.outputWidth} × {item.outputHeight} px</div>
+                      : (effective.resizeMode === 'target-size' || (effective.resizeMode === 'dimensions' && effective.limitDimensionsOutput)) &&
+                        <div>≤ {effective.targetKb} KB{effective.resizeMode === 'target-size' ? ' · can resize to fit' : ''}</div>}
                   </div>
 
                   {/* Status Column */}

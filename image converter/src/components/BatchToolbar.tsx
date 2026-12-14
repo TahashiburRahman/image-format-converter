@@ -93,6 +93,7 @@ export function BatchToolbar({
     onChange({
       ...settings,
       resizeMode: 'dimensions',
+      limitDimensionsOutput: settings.resizeMode === 'target-size' || settings.limitDimensionsOutput,
       width: preset.width,
       height: preset.height,
       fitMode: preset.fitMode,
@@ -108,7 +109,6 @@ export function BatchToolbar({
 
   const resizeModes: { id: ResizeMode; label: string }[] = [
     { id: 'none', label: 'Original Size' },
-    { id: 'dimensions', label: 'Dimensions (px)' },
     { id: 'percentage', label: 'Percentage (%)' },
     { id: 'max-edge', label: 'Max Edge' },
     { id: 'target-size', label: 'Target KB' },
@@ -287,7 +287,16 @@ export function BatchToolbar({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button type="button" aria-pressed={settings.resizeMode === 'dimensions'}
+              onClick={() => onChange({
+                ...settings,
+                resizeMode: 'dimensions',
+                limitDimensionsOutput: settings.resizeMode === 'target-size' || settings.limitDimensionsOutput,
+              })}
+              className="h-9 shrink-0 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
+              Batch Size
+            </button>
             <label
               htmlFor="resize-preset-select"
               className="text-xs font-medium text-slate-600 whitespace-nowrap"

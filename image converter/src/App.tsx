@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom';
 import { BanglaGuide } from './components/BanglaGuide';
 import JSZip from 'jszip';
 import { uniqueArchiveName } from './utils/outputNames.mjs';
-import { MAX_BATCH_FILES } from './utils/imageLimits.mjs';
+import { MAX_BATCH_FILES, MAX_IMAGE_SIDE } from './utils/imageLimits.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BatchToolbar } from './components/BatchToolbar';
 import { BeforeAfterModal } from './components/BeforeAfterModal';
@@ -21,12 +21,14 @@ import type {
 import { detectBrowserCapabilities } from './utils/encoders';
 import {
   DEFAULT_SETTINGS,
+  effectiveItemSettings,
   detectInputFormat,
   formatBytes,
   isSupportedImageFile,
 } from './utils/formatters';
 import {
   generateSampleBatchFiles,
+  computeTargetDimensions,
   loadImageFile,
   processImageItem,
 } from './utils/imageProcessor';
@@ -216,11 +218,7 @@ export default function App() {
     const targetItem = itemsRef.current.find((i) => i.id === id);
     if (!targetItem) return;
 
-    const effective =
-      overrideSettings ??
-      (targetItem.useCustomSettings
-        ? targetItem.customSettings
-        : globalSettings);
+    const effective = overrideSettings ?? effectiveItemSettings(targetItem, globalSettings);
 
     setItems((prev) =>
       prev.map((item) => {
@@ -292,14 +290,11 @@ export default function App() {
       prev.map((item) => {
         if (item.id !== id) return item;
         if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
-        const base = item.useCustomSettings
-          ? item.customSettings
-          : globalSettings;
         return {
           ...item,
           status: 'pending',
-          useCustomSettings: true,
-          customSettings: { ...base, format },
+          rowFormat: format,
+          errorMessage: undefined,
           outputBlob: undefined,
           outputUrl: undefined,
           outputSize: undefined,
@@ -307,6 +302,62 @@ export default function App() {
       })
     );
   };
+
+  const handleRowDimension = (id: string, axis: 'width' | 'height', value: number) => {
+    if (!Number.isFinite(value) || value < 1) return;
+    setItems((prev) => prev.map((item) => {
+      if (item.id !== id) return item;
+      const effective = effectiveItemSettings(item, globalSettings);
+      if (effective.format === 'ico') return item;
+      const target = computeTargetDimensions(item.originalWidth, item.originalHeight, effective);
+      const previous = item.rowDimensions ?? { width: target.width, height: target.height };
+      const whole = (n: number) => Math.max(1, Math.min(MAX_IMAGE_SIDE, Math.round(n)));
+      const dimensions = { ...previous, [axis]: whole(value) };
+      if (!item.rowAspectUnlocked) {
+        const ratio = effective.rotate === 90 || effective.rotate === 270
+          ? item.originalHeight / item.originalWidth : item.originalWidth / item.originalHeight;
+        // Bound the edited axis if needed so its paired dimension can still fit.
+        if (axis === 'width') {
+          dimensions.width = whole(Math.min(dimensions.width, Math.floor(MAX_IMAGE_SIDE * ratio)));
+          dimensions.height = whole(dimensions.width / ratio);
+        } else {
+          dimensions.height = whole(Math.min(dimensions.height, Math.floor(MAX_IMAGE_SIDE / ratio)));
+          dimensions.width = whole(dimensions.height * ratio);
+        }
+      }
+      if (item.rowDimensions && item.rowDimensions.width === dimensions.width && item.rowDimensions.height === dimensions.height) return item;
+      if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+      return {
+        ...item,
+        rowDimensions: dimensions,
+        status: 'pending',
+        errorMessage: undefined,
+        outputBlob: undefined,
+        outputUrl: undefined,
+        outputSize: undefined,
+      };
+    }));
+  };
+
+  const handleToggleRowAspect = (id: string) => setItems((prev) => prev.map((item) => {
+    if (item.id !== id) return item;
+    const rowAspectUnlocked = !item.rowAspectUnlocked;
+    if (!item.rowDimensions) return { ...item, rowAspectUnlocked };
+    if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+    return {
+      ...item, rowAspectUnlocked, status: 'pending', errorMessage: undefined,
+      outputBlob: undefined, outputUrl: undefined, outputSize: undefined,
+    };
+  }));
+
+  const handleResetRowDimensions = (id: string) => setItems((prev) => prev.map((item) => {
+    if (item.id !== id) return item;
+    if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+    return {
+      ...item, rowDimensions: undefined, rowAspectUnlocked: false,
+      status: 'pending', errorMessage: undefined, outputBlob: undefined, outputUrl: undefined, outputSize: undefined,
+    };
+  }));
 
   const handleSaveCustomItemSettings = (
     id: string,
@@ -321,6 +372,9 @@ export default function App() {
           status: 'pending',
           useCustomSettings: true,
           customSettings,
+          rowFormat: undefined,
+          rowDimensions: undefined,
+          rowAspectUnlocked: false,
           outputBlob: undefined,
           outputUrl: undefined,
           outputSize: undefined,
@@ -339,6 +393,9 @@ export default function App() {
           status: 'pending',
           useCustomSettings: false,
           customSettings: { ...globalSettings },
+          rowFormat: undefined,
+          rowDimensions: undefined,
+          rowAspectUnlocked: false,
           outputBlob: undefined,
           outputUrl: undefined,
           outputSize: undefined,
@@ -532,6 +589,9 @@ export default function App() {
               globalSettings={globalSettings}
               capabilities={capabilities}
               onUpdateItemFormat={handleUpdateItemFormat}
+              onRowDimensionChange={handleRowDimension}
+              onToggleRowAspect={handleToggleRowAspect}
+              onResetRowDimensions={handleResetRowDimensions}
               onOpenItemSettings={(item) => setSettingsItemId(item.id)}
               onOpenInspector={(item) => setInspectorItemId(item.id)}
               onConvertSingle={(id) => void runConversion([id])}
@@ -564,7 +624,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert v1.1.3 Full · Client-side image conversion &amp; bulk resizing
+            LocalConvert v1.2 · Client-side image conversion &amp; bulk resizing
           </span>
           <div className="flex items-center gap-4">
             <button

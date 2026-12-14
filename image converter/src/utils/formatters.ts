@@ -3,6 +3,7 @@ import type {
   ConvertSettings,
   FormatInfo,
   OutputFormat,
+  QueueItem,
   ResizePreset,
 } from '../types/image';
 
@@ -120,6 +121,24 @@ export function supportsTargetSize(format: OutputFormat): boolean {
 
 export function supportsDimensionsLimit(format: OutputFormat): boolean {
   return supportsTargetSize(format) && format !== 'ico';
+}
+
+export function effectiveItemSettings(item: QueueItem, batch: ConvertSettings): ConvertSettings {
+  const inherited = item.useCustomSettings ? item.customSettings : batch;
+  const base = item.rowFormat ? { ...inherited, format: item.rowFormat } : inherited;
+  if (!item.rowDimensions || base.format === 'ico') return base;
+  return {
+    ...base,
+    ...item.rowDimensions,
+    resizeMode: 'dimensions',
+    fitMode: 'pad',
+    noUpscale: false,
+    lockAspect: !item.rowAspectUnlocked,
+    backgroundColor: item.rowAspectUnlocked && FORMAT_MAP[base.format].supportsTransparency
+      ? 'transparent' : base.backgroundColor,
+    limitDimensionsOutput: base.resizeMode === 'target-size' ||
+      (base.resizeMode === 'dimensions' && base.limitDimensionsOutput),
+  };
 }
 
 export const RESIZE_PRESETS: ResizePreset[] = [

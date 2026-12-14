@@ -19,11 +19,13 @@ Free image converter and resizer. No uploads, no account, no daily quota.
 
 Drop one image or a batch into **Convert & Resize**. Choose **Save as** and resize or convert in the same workspace. **Target KB** caps each still image at up to **4 MB (4,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
-Need a specific width and height **and** a maximum file size? Use **Dimensions → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
+Use each image’s **W / H** fields for different output sizes. The lock preserves each image’s own ratio; unlock for independent dimensions and transparent padding in compatible formats.
+
+Need a specific batch width and height **and** a maximum file size? Use **Batch Size → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
 
 ## Animated GIF ↔ WebP
 
-**v1.1.3 Full:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
+**v1.2:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
 
 ![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both the original and converted previews animate.](docs/images/animation-demo.gif)
 
@@ -37,8 +39,8 @@ Need a specific width and height **and** a maximum file size? Use **Dimensions �
 
 | Edition | How to use it |
 | --- | --- |
-| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. Original v1.1.3. The unsigned EXE opens the bundled converter in your browser. |
-| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Android-1.1.3.apk) | Original v1.1.3 signed preview for sideloading; not on Google Play. |
-| [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Full. Extract and open the HTML in a modern browser; no install. |
+| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.0/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.2.0/LocalConvert-Android-1.2.0.apk) | Signed preview for sideloading; not on Google Play. |
+| [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

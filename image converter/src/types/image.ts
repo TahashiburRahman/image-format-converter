@@ -72,6 +72,9 @@ export interface QueueItem {
   errorMessage?: string;
   useCustomSettings: boolean;
   customSettings: ConvertSettings;
+  rowFormat?: OutputFormat;
+  rowDimensions?: { width: number; height: number };
+  rowAspectUnlocked?: boolean;
   outputBlob?: Blob;
   outputUrl?: string;
   outputSize?: number;

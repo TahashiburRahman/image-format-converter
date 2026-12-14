@@ -75,8 +75,10 @@ with TemporaryDirectory() as directory, sync_playwright() as run:
       };
     """)
     page.goto(html.as_uri())
+    fixtures = {}
     for codec, ext, mime, magic in FORMATS:
         name, encoded = upload_convert(page, "two-colors.png", "image/png", source_png, codec)
+        fixtures[ext] = (name, mime, encoded)
         assert name == f"two-colors.{ext}", name
         assert magic in encoded[:16], (codec, encoded[:16])
         _, restored = upload_convert(page, name, mime, encoded, "png")
@@ -86,5 +88,20 @@ with TemporaryDirectory() as directory, sync_playwright() as run:
                 pixel = frame.convert("RGB").getpixel(tuple(int(a*b) for a,b in zip(coords,frame.size)))
                 assert all(abs(x-y) < 22 for x,y in zip(pixel,expected)), (codec, pixel)
         print(f"PASS PNG → {ext} → PNG", flush=True)
+    if "--all-pairs" in sys.argv:
+        for origin, (filename, mime, encoded) in fixtures.items():
+            for codec, ext, outmime, magic in FORMATS:
+                if origin == ext:
+                    continue
+                name, output = upload_convert(page, filename, mime, encoded, codec)
+                assert name == f"two-colors.{ext}" and magic in output[:16], (origin, ext, name)
+                if ext != "png":
+                    _, output = upload_convert(page, name, outmime, output, "png")
+                with Image.open(BytesIO(output)) as frame:
+                    assert frame.size == ((256, 256) if "ico" in (origin, ext) else (64, 64))
+                    for xy, expected in [((.3, .4), (190, 54, 44)), ((.7, .4), (48, 95, 164))]:
+                        pixel = frame.convert("RGB").getpixel(tuple(int(v*d) for v,d in zip(xy,frame.size)))
+                        assert all(abs(x-y) < 38 for x,y in zip(pixel,expected)), (origin, ext, pixel)
+                print(f"PASS {origin} → {ext}", flush=True)
     assert not http, http
     browser.close()

@@ -36,7 +36,7 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     ])
     output = page.get_by_label("Output Format", exact=True)
     output.select_option("jpeg")
-    page.get_by_role("button", name="Dimensions (px)", exact=True).click()
+    page.get_by_role("button", name="Batch Size", exact=True).click()
     page.get_by_role("button", name="Unlock aspect ratio", exact=True).click()
     page.get_by_label("Width (px)", exact=True).fill("1600")
     page.get_by_label("Height (px)", exact=True).fill("700")

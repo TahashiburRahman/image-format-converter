@@ -29,3 +29,7 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - Keep the top-left বাংলা গাইড in sync with the available controls. Run `python tests/smoke_workspace_options.py /path/to/chromium` for guide navigation, input and drop handling, fit behavior, transparent padding, transforms, and per-file overrides.
 
 - When Dimensions and a size limit are combined, run `python tests/smoke_dimensions_limit.py /path/to/chromium`. Check the downloaded raster dimensions and byte count together; impossible limits must not create smaller or oversized files.
+
+- Check inline sizing with `python tests/smoke_row_dimensions.py /path/to/chromium`: locked ratios are per source, unlocked PNG padding is transparent, JPG padding is opaque, and untouched batch limits remain in effect.
+
+- Use `python tests/smoke_roundtrip.py /path/to/chromium --all-pairs` for all 90 directional still-format pairs. This validates synthetic fixtures, not every possible input variant.

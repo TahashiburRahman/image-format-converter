@@ -1,8 +1,14 @@
 # Changelog
 
-## 1.1.3 Full
+## 1.2.0 (v1.2)
+
+- Update the web, offline HTML, Windows, and Android packages for v1.2.
+
+- Edit each image’s output width and height directly in its row. Each lock follows that image’s ratio, and unlocked rows use transparent padding in compatible formats. Move shared dimensions to the **Batch Size** button and apply any active Target KB limit to inline sizes.
 
 - Combine custom Dimensions and a per-image file-size limit for JPG, PNG, WebP, AVIF, and HEIC stills. Keep the fitted size or report that the limit cannot be met.
+
+## 1.1.3 Full
 
 - Add a top-left বাংলা গাইড with Bengali-script explanations and the original English control names, available offline too.
 - Expose transparent padding for compatible outputs. Fix multi-file drops and the offline file picker from other tabs, align dimension limits with the processing limits, and preserve the chosen resampling filter in Target KB mode.

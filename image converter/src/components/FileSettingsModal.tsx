@@ -11,7 +11,7 @@ import type {
   RotationAngle,
 } from '../types/image';
 import { DimensionsSizeLimit, TargetSizeControl } from './TargetSizeControl';
-import { supportsDimensionsLimit, supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
+import { effectiveItemSettings, supportsDimensionsLimit, supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
 
 interface FileSettingsModalProps {
   item: QueueItem;
@@ -35,7 +35,7 @@ export function FileSettingsModal({
 
   useEffect(() => {
     if (item) {
-      const base = item.useCustomSettings ? item.customSettings : globalSettings;
+      const base = effectiveItemSettings(item, globalSettings);
       setDraft({
         ...base,
         width:
@@ -378,7 +378,7 @@ export function FileSettingsModal({
         </div>
 
         <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
-          {item.useCustomSettings ? (
+          {(item.useCustomSettings || item.rowFormat || item.rowDimensions) ? (
             <button
               type="button"
               onClick={() => {

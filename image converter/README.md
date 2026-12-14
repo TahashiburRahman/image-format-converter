@@ -1,4 +1,4 @@
-# LocalConvert 1.1.3 Full
+# LocalConvert v1.2
 
 **Convert & Resize** is a single browser workspace for converting and resizing one image or a batch. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
 
@@ -26,4 +26,6 @@ Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format of
 
 The top-left বাংলা গাইড explains each control in Bengali script and keeps button names in English. It is bundled in the offline HTML. After changes to available controls, run `python tests/smoke_workspace_options.py /path/to/chromium`.
 
-**Dimensions → Limit file size too** keeps the chosen fitted dimensions under a user-entered size limit or reports an error. Use Pad for exact dimensions without cropping. This combination is available for JPG, PNG, WebP, AVIF, and HEIC stills. Run `python tests/smoke_dimensions_limit.py /path/to/chromium` after building.
+**Batch Size → Limit file size too** keeps the chosen fitted dimensions under a user-entered size limit or reports an error. Use Pad for exact dimensions without cropping. This combination is available for JPG, PNG, WebP, AVIF, and HEIC stills. Run `python tests/smoke_dimensions_limit.py /path/to/chromium` after building.
+
+Each row has independent W/H fields and an aspect lock. Unlocked rows pad instead of stretching and use transparent bars in alpha-capable formats. Test row edits with `python tests/smoke_row_dimensions.py /path/to/chromium`.

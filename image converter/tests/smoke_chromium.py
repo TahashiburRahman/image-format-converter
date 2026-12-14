@@ -48,7 +48,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     page.locator('input[type="file"]').first.set_input_files(inputs[:2])
     page.get_by_role("button", name="Convert All (2)", exact=True).wait_for()
     page.get_by_label("Output Format", exact=True).select_option("jpeg")
-    page.get_by_role("button", name="Dimensions (px)", exact=True).click()
+    page.get_by_role("button", name="Batch Size", exact=True).click()
     page.locator("#resize-width").fill("24")
     page.get_by_role("button", name="Convert All (2)", exact=True).click()
     with page.expect_download() as transfer:
