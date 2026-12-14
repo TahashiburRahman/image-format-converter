@@ -14,7 +14,9 @@ type NumberedRow = { text: string; confidence: number; bodyBounds?: Rect };
 type PageReading = Reading & { numbered?: Map<number, NumberedRow>; aiReviewed?: number[] };
 const reviewRows = (page: PageReading) => page.numbered && [...page.numbered].filter(([, row]) => row.confidence < 40).map(([number]) => number);
 function withoutIconGutter(page: Page): PageReading {
-  const raw = page.text.trim();
+  // Tesseract fast can emit a spurious glyph at exactly 0 confidence
+  // on a blank image. Treat that as no reading, not a review candidate.
+  const raw = page.confidence === 0 ? '' : page.text.trim();
   const original = { text: raw, confidence: raw && Number.isFinite(page.confidence) ? page.confidence : null };
   if (!page.blocks || !raw) return original;
   const lines = page.blocks.flatMap(block => block.paragraphs.flatMap(p => p.lines));
