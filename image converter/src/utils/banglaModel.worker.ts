@@ -14,10 +14,10 @@ function progress(p: Progress) {
     }
   }
 }
-self.onmessage=async ({data}:MessageEvent<{id:number;base:string;text:string}>)=>{
+self.onmessage=async ({data}:MessageEvent<{id:number;base:string;text?:string}>)=>{
   const {id,text}=data;
   try {
-    if (typeof text !== 'string' || !text.trim() || text.length>420) throw new Error('Translate shorter English passages with the downloaded model.');
+    if (text !== undefined && (typeof text !== 'string' || !text.trim() || text.length>420)) throw new Error('Translate shorter English passages with the downloaded model.');
     const base=new URL(data.base);
     if (base.origin!==self.location.origin || !base.pathname.endsWith('/translation/')) throw new Error('Invalid local model path.');
     if(!model){
@@ -36,6 +36,7 @@ self.onmessage=async ({data}:MessageEvent<{id:number;base:string;text:string}>)=
       })();
     }
     const engine=await model;
+    if (text === undefined) { self.postMessage({id,value:''}); return; }
     const result=await engine(text,{max_new_tokens:160,num_beams:1});
     const value=result?.[0]?.translation_text?.trim();
     if(!value || !/[\u0980-\u09ff]/.test(value)) throw new Error('The downloaded model did not produce Bangla text.');

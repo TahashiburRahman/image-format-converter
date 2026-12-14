@@ -25,21 +25,50 @@
     <meta name="twitter:description" content="Image, PDF, OCR and QR tools that work on your device. No uploads or account." />
     <meta name="twitter:image:alt" content="LocalConvert Toolbox v1.0 Full: free image, PDF, OCR and QR tools that keep files on your device." />
     <meta name="twitter:image" content="https://tahashiburrahman.github.io/image-format-converter/social-preview.jpg" />
+    <style>
+      .lc-opening { box-sizing:border-box; max-width:74rem; margin:clamp(1rem,6vw,4.5rem) auto; padding:0 clamp(.875rem,3vw,2rem); font-family:system-ui,sans-serif; color:#17182e; }
+      .lc-opening * { box-sizing:border-box; }
+      .lc-opening-hero { position:relative; isolation:isolate; overflow:hidden; display:grid; gap:2rem; padding:clamp(1.35rem,5vw,4.5rem); border-radius:1.5rem; color:#fff; background:radial-gradient(ellipse at 2% 0%,#a21c5d 0%,transparent 52%),radial-gradient(ellipse at 100% 10%,#582c9c 0%,transparent 68%),linear-gradient(130deg,#351c50,#161a34 77%); box-shadow:0 1.125rem 3rem #1c14312c; }
+      .lc-opening-brand { display:flex; align-items:center; gap:.65rem; margin:0 0 1.35rem; font-size:.76rem; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+      .lc-opening-mark { display:grid; place-items:center; width:2rem; height:2rem; border-radius:.62rem; background:linear-gradient(145deg,#ffd2ad,#ff84ae 65%,#cca7ff); color:#381641; font-size:1.25rem; letter-spacing:0; }
+      .lc-opening-title { margin:0; font-size:clamp(2.1rem,5.7vw,4.4rem); line-height:1.02; font-weight:800; letter-spacing:-.06em; }
+      .lc-opening-title span { display:block; color:#ffc3d4; }
+      .lc-opening-lede { max-width:34rem; margin:1rem 0 0; color:#f3eaf9; line-height:1.6; font-size:clamp(.96rem,1.7vw,1.12rem); }
+      .lc-opening-proof { display:flex; flex-wrap:wrap; gap:.4rem .85rem; margin:1.1rem 0 0; padding:0; list-style:none; color:#fadbea; font-size:.8rem; font-weight:700; }
+      .lc-opening-proof li::before { content:"✓"; margin-right:.3rem; color:#a9f4db; }
+      .lc-opening-tools { display:grid; gap:.55rem; align-content:center; }
+      .lc-opening-tools a { display:flex; align-items:center; justify-content:space-between; gap:.6rem; min-height:3rem; padding:.68rem .85rem; border:1px solid #ffffff45; border-radius:.75rem; background:#ffffff12; color:#fff; font-weight:700; text-decoration:none; }
+      .lc-opening-tools a:hover { background:#ffffff25; }
+      .lc-opening-tools a b { color:#ffc3d4; }
+      .lc-opening-guides { display:flex; flex-wrap:wrap; gap:.45rem 1.25rem; margin:1rem 0 0; padding:0 .2rem; font-size:.88rem; }
+      .lc-opening-guides a { display:inline-flex; align-items:center; min-height:2.75rem; color:#6b235a; font-weight:650; text-underline-offset:.2em; }
+      .lc-opening-tools a:focus-visible,.lc-opening-guides a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+      @media (min-width:760px) { .lc-opening-hero { grid-template-columns:minmax(0,1.65fr) minmax(13rem,1fr); gap:clamp(1.7rem,6vw,5rem); } }
+      @media (prefers-color-scheme:dark) { .lc-opening-guides a,.lc-opening noscript { color:#ffb9d6; } body:has(.lc-opening) { background:#121322; } }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-red-100 selection:text-red-900">
     <div id="root">
-      <main class="mx-auto max-w-3xl px-6 py-12">
-        <h1 class="text-3xl font-semibold">Convert and resize. Keep your images yours.</h1>
-        <p class="mt-3">LocalConvert is a free image converter and batch resizer. Convert HEIC, JPG, PNG, AVIF, WebP and more on your device. No uploads, account, or daily quota.</p>
-        <p class="mt-3">Convert animated GIF and WebP in both directions. JavaScript is required for local conversion.</p>
-        <nav aria-label="Conversion guides" class="mt-4 flex flex-wrap gap-3">
-          <a class="underline" href="./?tool=all">Browse All Tools</a>
-          <a class="underline" href="./?tool=ocr">Image to Text</a>
-          <a class="underline" href="./heic-to-jpg/">Convert HEIC to JPG</a>
-          <a class="underline" href="./jpg-to-heic/">Convert JPG to HEIC</a>
-          <a class="underline" href="./avif-to-png/">Convert AVIF to PNG</a>
-          <a class="underline" href="./animation-demo/">Watch GIF ↔ WebP conversion</a>
+      <main class="lc-opening">
+        <section class="lc-opening-hero" aria-labelledby="lc-opening-title">
+          <div>
+            <p class="lc-opening-brand"><span class="lc-opening-mark" aria-hidden="true">↗︎</span> LocalConvert Toolbox</p>
+            <h1 id="lc-opening-title" class="lc-opening-title">Convert and resize.<span>Keep your files yours.</span></h1>
+            <p class="lc-opening-lede">Convert images, extract text and work with PDFs right in your browser. From iPhone photos to animated GIF and WebP, your files stay on your device.</p>
+            <ul class="lc-opening-proof"><li>No uploads</li><li>No account</li><li>No daily quota</li></ul>
+          </div>
+          <nav class="lc-opening-tools" aria-label="Open a tool">
+            <a href="./heic-to-jpg/">HEIC to JPG <b aria-hidden="true">↗︎</b></a>
+            <a href="./?tool=ocr">Image to Text <b aria-hidden="true">↗︎</b></a>
+            <a href="./?tool=all">Browse All Tools <b aria-hidden="true">↗︎</b></a>
+          </nav>
+        </section>
+        <nav aria-label="Conversion guides" class="lc-opening-guides">
+          <a href="./jpg-to-heic/">JPG to HEIC</a>
+          <a href="./avif-to-png/">AVIF to PNG</a>
+          <a href="./animation-demo/">GIF ↔ WebP demo</a>
         </nav>
+        <noscript><p>Enable JavaScript to convert files on this device. You can still open the conversion guides above.</p></noscript>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

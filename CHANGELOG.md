@@ -1,6 +1,8 @@
 # Changelog
 
 ## Toolbox v1.0.0 Full
+
+- Give the initial HTML a lightweight gradient intro. Prepare English-to-Bangla translation in the background on OCR entry, with a skip control and data-saving safeguards.
 - Put the Bangla translation action, first-use download size, and progress beside the editable result. Refresh the README and keep the toolbox version labeled Full.
 
 

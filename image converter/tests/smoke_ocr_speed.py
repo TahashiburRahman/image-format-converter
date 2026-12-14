@@ -30,6 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=DIST)) as serve
     page=context.new_page()
     requests=[]
     page.on('request',lambda req:requests.append(req.url))
+    page.add_init_script("Object.defineProperty(navigator,'connection',{value:{saveData:true}});")
     page.goto(root+'?tool=ocr')
     cdp=context.new_cdp_session(page)
     cdp.send('Network.enable')

@@ -42,19 +42,21 @@ export function createBanglaModel(signal:AbortSignal,progress?:Progress) {
     };
     return worker;
   }
+  function request(text?: string) {
+    signal.throwIfAborted();
+    const item=++id;
+    const instance=getWorker();
+    return new Promise<string>((resolve,reject)=>{
+      pending.set(item,{resolve,reject});
+      try { instance.postMessage({id:item,base:new URL('./translation/',document.baseURI).href,text}); }
+      catch (error) { pending.delete(item); reject(error); }
+    });
+  }
   return {
+    async prepare() { await request(); },
     async translate(text:string) {
       const output:string[]=[];
-      for(const value of chunks(text)){
-        signal.throwIfAborted();
-        const item=++id;
-        const instance=getWorker();
-        output.push(await new Promise<string>((resolve,reject)=>{
-          pending.set(item,{resolve,reject});
-          try{instance.postMessage({id:item,base:new URL('./translation/',document.baseURI).href,text:value});}
-          catch(e){pending.delete(item);reject(e);}
-        }));
-      }
+      for(const value of chunks(text)) output.push(await request(value));
       return output.join(' ');
     },
     close,

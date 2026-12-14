@@ -47,7 +47,7 @@ for url in urls:
     assert read(meta["og:image"].removeprefix(BASE)).startswith(b"\xff\xd8"), meta["og:image"]
     if not path:
         assert b"LocalConvert Toolbox | Free Image, PDF &amp; OCR Tools" in raw
-        assert b"Convert and resize. Keep your images yours." in raw
+        assert b"Convert and resize." in raw and b"Keep your files yours." in raw
         links = {urljoin(BASE, a["href"]) for a in doc.tags["a"]}
         assert set(urls[1:]) <= links, "Guide links unavailable in the original HTML"
         assert {BASE + "?tool=all", BASE + "?tool=ocr"} <= links, "Toolbox links unavailable in the original HTML"

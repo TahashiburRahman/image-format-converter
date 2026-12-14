@@ -638,7 +638,7 @@ export default function App() {
 
         {ocrOpened && <div hidden={activeTab !== 'converter' || workspaceMode !== 'ocr'}>
           <Suspense fallback={<p role="status">Opening OCR workspace…</p>}>
-            <OcrView recognize={runOcr} translate={prepareLocalTranslation} languageChoices={
+            <OcrView visible={activeTab === 'converter' && workspaceMode === 'ocr'} recognize={runOcr} translate={prepareLocalTranslation} languageChoices={
               isOfflineFileProtocol ? ocrChoices.filter(choice => choice.languages.every(code => bundledOcr.includes(code))) : ocrChoices
             } />
           </Suspense>

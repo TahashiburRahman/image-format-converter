@@ -12,9 +12,17 @@ export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSign
 type OcrPage = { name: string; text: string; needsReview: boolean };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
 const maxOcrImages = 8;
+const autoBanglaKey = 'localconvert-auto-bangla-paused';
+type BrowserModels = { Translator?: { availability?: (options: {sourceLanguage: string; targetLanguage: string}) => Promise<string> } };
+function pauseBanglaByDefault() {
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (net?.saveData || ['slow-2g', '2g'].includes(net?.effectiveType ?? '') || !navigator.onLine) return true;
+  try { return localStorage.getItem(autoBanglaKey) === '1'; } catch { return false; }
+}
+
 type Choice = { label: string; languages: string[] };
 export type OcrTranslation = (sourceLanguage: string, hints: string[], signal: AbortSignal) => TranslationJob;
-type Props = { recognize: (file: File, options: OcrOptions) => Promise<OcrResult>; languageChoices?: Choice[]; translate?: OcrTranslation };
+type Props = { visible?: boolean; recognize: (file: File, options: OcrOptions) => Promise<OcrResult>; languageChoices?: Choice[]; translate?: OcrTranslation };
 
 const choices: Choice[] = [
   { label: 'English', languages: ['eng'] },
@@ -24,7 +32,7 @@ const choices: Choice[] = [
   { label: 'हिन्दी + English', languages: ['hin', 'eng'] },
 ];
 
-export function OcrView({ recognize, languageChoices = choices, translate }: Props) {
+export function OcrView({ recognize, languageChoices = choices, translate, visible = true }: Props) {
   const [source, setSource] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<File[]>([]);
   const [pages, setPages] = useState<OcrPage[]>([]);
@@ -38,6 +46,10 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const [translationSource, setTranslationSource] = useState('ocr');
   const [translating, setTranslating] = useState(false);
   const [downloadedBanglaEnabled,setDownloadedBanglaEnabled]=useState(false);
+  const [banglaSetup,setBanglaSetup]=useState<'scheduled'|'downloading'|'paused'|'ready'|'native'|'unavailable'>('scheduled');
+  const [banglaBytes,setBanglaBytes]=useState(0);
+  const banglaSetupAbort=useRef<AbortController|null>(null);
+  const fallbackAttempt=useRef(-1);
   const [bnGrammarTarget, setBnGrammarTarget] = useState<HTMLDivElement | null>(null);
   const [enGrammarTarget, setEnGrammarTarget] = useState<HTMLDivElement | null>(null);
   const activeTranslation = useRef<AbortController | null>(null);
@@ -89,6 +101,73 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [source]);
+
+  useEffect(() => {
+    if (!visible || location.protocol === 'file:' || downloadedBanglaEnabled) return;
+    if (pauseBanglaByDefault()) { setBanglaSetup('paused'); return; }
+    const run = new AbortController();
+    banglaSetupAbort.current = run;
+    setBanglaSetup('scheduled');
+    setBanglaBytes(0);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const start = setTimeout(async () => {
+      const native = (globalThis as BrowserModels).Translator;
+      if (native && !native.availability) { setBanglaSetup('native'); return; }
+      if (native?.availability) {
+        try {
+          const mode = await native.availability({sourceLanguage:'en',targetLanguage:'bn'});
+          if (run.signal.aborted) return;
+          if (['available','downloadable','downloading'].includes(mode)) {
+            setBanglaSetup('native');
+            return;
+          }
+        } catch { /* Try our bundled model instead. */ }
+      }
+      if (run.signal.aborted) return;
+      setBanglaSetup('downloading');
+      const model = createBanglaModel(run.signal, event => {
+        if (!run.signal.aborted && event.status === 'download') setBanglaBytes(event.bytes);
+      });
+      timeout = setTimeout(() => {
+        if (!run.signal.aborted) { run.abort(); setBanglaSetup('unavailable'); }
+      }, 420_000);
+      try {
+        await model.prepare();
+        if (!run.signal.aborted) { setDownloadedBanglaEnabled(true); setBanglaSetup('ready'); }
+      } catch {
+        if (!run.signal.aborted) setBanglaSetup('unavailable');
+      } finally {
+        clearTimeout(timeout);
+        model.close();
+      }
+    }, 900);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(timeout);
+      run.abort();
+      if (banglaSetupAbort.current === run) banglaSetupAbort.current = null;
+    };
+  }, [visible, downloadedBanglaEnabled]);
+
+  // If the first scan finishes before the model download, translate that same
+  // result once setup is ready, but never replace text the user has edited.
+  useEffect(() => {
+    if (!visible || !downloadedBanglaEnabled || loading || translating || activeTranslation.current ||
+        bangla || banglaOrigin === 'Edited' || !/[A-Za-z]/.test(output) ||
+        (result?.confidence != null && result.confidence < 45) ||
+        outputRevision.current !== autoRevision.current || fallbackAttempt.current === outputRevision.current) return;
+    const prepared = prepareTranslation(true);
+    if (prepared) {
+      fallbackAttempt.current = outputRevision.current;
+      void finishTranslation(output, prepared);
+    }
+  }, [visible, downloadedBanglaEnabled, loading, translating, output, bangla, banglaOrigin, result]);
+
+  function stopAutoBangla() {
+    banglaSetupAbort.current?.abort();
+    try { localStorage.setItem(autoBanglaKey,'1'); } catch { /* State still stops this download. */ }
+    setBanglaSetup('paused');
+  }
 
   function changeText(value: string) {
     outputRef.current = value;
@@ -227,7 +306,11 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
         changeText(reading.text);
         autoRevision.current = outputRevision.current;
         setStatus(skipped ? `Reading complete. ${skipped} image(s) need review and were skipped in the combined result.` : 'Reading complete. Review uncertain words against the image.');
-        if (prepared) { handedOff = true; void finishTranslation(reading.text, prepared); }
+        if (prepared) {
+          if (prepared.requestedLocal) fallbackAttempt.current = outputRevision.current;
+          handedOff = true;
+          void finishTranslation(reading.text, prepared);
+        }
       }
     } catch (failure) {
       if (active.current !== run) return;
@@ -300,6 +383,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
       if(activeTranslation.current!==run)return;
       if (report.status==='ready') {
         setDownloadedBanglaEnabled(true);
+        setBanglaSetup('ready');
         setTranslationStatus('Bangla model ready. Translating on this device…');
       } else setTranslationStatus(`Downloading the optional Bangla model… ${(report.bytes/1024/1024).toFixed(1)} MB received`);
     }):undefined;
@@ -367,6 +451,8 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   }
   function translateWithBanglaDownload() {
     if (!outputRef.current.trim()) return;
+    banglaSetupAbort.current?.abort();
+    setBanglaSetup('paused');
     const prepared = prepareTranslation(false, true);
     if (prepared) void finishTranslation(outputRef.current, prepared);
   }
@@ -399,6 +485,12 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
         <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700">LocalConvert / OCR</p>
         <h1 id="ocr-heading" className="text-3xl font-bold tracking-tight text-slate-950">Image to Text</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">Extract text from a photo or scan, edit it, then copy or download it. Choose an image to read the whole page automatically. The two language boxes fill when supported. Images stay on your device. First use may need a language download.</p>
+        {!downloadedBanglaEnabled && location.protocol !== 'file:' && (banglaSetup === 'scheduled' || banglaSetup === 'downloading') && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
+            <p role="status">Preparing offline English → Bangla (~51 MB on first use){banglaBytes ? ` · ${(banglaBytes / 1e6).toFixed(1)} MB received` : ''}. You can extract text now.</p>
+            <button type="button" className={button} onClick={stopAutoBangla}>Skip model download</button>
+          </div>
+        )}
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
