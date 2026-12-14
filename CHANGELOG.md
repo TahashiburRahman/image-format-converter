@@ -1,0 +1,9 @@
+# Changelog
+
+## 1.1.0
+
+- Add a browser-ready GitHub Pages build beside the offline HTML and source ZIPs.
+- Make image picking the first step and keep conversion controls usable at narrow widths.
+- Preserve all files in ZIP exports when filenames collide, reject unsupported encoders instead of silently writing PNG with the wrong extension, and flag outputs that miss the requested size.
+- Bound image and canvas sizes, remove unused server and Gemini dependencies, and test clean source builds and offline conversions.
+- Package an unsigned Windows x64 launcher and a signed Android 8+ preview. Static checks only for the native packages.
