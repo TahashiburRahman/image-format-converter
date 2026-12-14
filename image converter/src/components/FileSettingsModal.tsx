@@ -9,7 +9,8 @@ import type {
   ResizeMode,
   RotationAngle,
 } from '../types/image';
-import { FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
+import { TargetSizeControl } from './TargetSizeControl';
+import { supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
 
 interface FileSettingsModalProps {
   item: QueueItem | null;
@@ -139,7 +140,7 @@ export function FileSettingsModal({
               </select>
             </div>
 
-            {formatInfo.supportsQuality && (
+            {formatInfo.supportsQuality && draft.resizeMode !== 'target-size' && (
               <div>
                 <div className="flex justify-between mb-1.5">
                   <label className="text-xs font-medium text-slate-600">
@@ -288,25 +289,15 @@ export function FileSettingsModal({
           )}
 
           {draft.resizeMode === 'target-size' && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Target Max Size (KB)
-              </label>
-              <input
-                type="number"
-                min={5}
-                max={50000}
-                value={draft.targetKb}
-                onChange={(e) =>
-                  update(
-                    'targetKb',
-                    Math.max(5, Math.min(50000, Number(e.target.value) || 5))
-                  )
-                }
-                className="w-32 h-9 px-3 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg"
-              />
-            </div>
-          )}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            <TargetSizeControl id="file-target-kb-input" value={draft.targetKb} onChange={(kb) => update('targetKb', kb)} />
+            <p className="text-xs text-slate-600">
+              {supportsTargetSize(draft.format)
+                ? 'Sizes are per image. Dimensions or icon entries may decrease to fit.'
+                : 'Target KB supports JPG, PNG, ICO, WebP, AVIF, and HEIC stills.'}
+            </p>
+          </div>
+        )}
 
           {/* Transform row */}
           <div className="grid grid-cols-2 gap-4">

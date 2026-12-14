@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 Full
+
+- Add a 2 MB (2,000 KB) preset and enforce the selected decimal byte cap per image. Never produce an oversized download in Target KB mode.
+- Add size caps for PNG and ICO, alongside JPG, WebP, AVIF, and HEIC. Scale down when needed while preserving the requested format. Smaller ICOs may have fewer embedded icon sizes.
+- Refresh the hosted app and offline HTML ZIP. Windows and Android installers remain on the original 1.1.3 release.
+
 ## 1.1.3 Remastered
 
 - Play both animation files in the inspector, default to Side by Side, and add a replay control. Still exports continue to use the first frame.

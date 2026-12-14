@@ -264,7 +264,9 @@ export function QueueTable({
                   </div>
 
                   <div className="text-xs font-mono tabular-nums text-slate-600 min-w-[130px]">
-                    → {previewTargetW} × {previewTargetH} px
+                    → {item.status === 'done' && item.outputWidth && item.outputHeight
+                      ? `${item.outputWidth} × ${item.outputHeight} px`
+                      : effective.resizeMode === 'target-size' ? `≤ ${effective.targetKb} KB` : `${previewTargetW} × ${previewTargetH} px`}
                   </div>
 
                   {/* Status Column */}

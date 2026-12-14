@@ -15,11 +15,11 @@
 | Open an iPhone photo on another device | Converts HEIC/HEIF to JPG or PNG. You can also export to HEIC. |
 | Keep an animation moving | Converts GIF to animated WebP and back while preserving frame order, timing within format limits, and loops. |
 
-Add an image, choose **Save as**, then click **Convert**. You can also resize or set a target file size for supported still formats. Large images are limited by your device and browser.
+Add an image, choose **Save as**, then click **Convert**. You can also resize or use **Target KB** to cap each still image at up to **2 MB (2,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
 ## Animated GIF ↔ WebP
 
-**v1.1.3 Remastered:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
+**v1.1.3 Full:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
 
 ![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both the original and converted previews animate.](docs/images/animation-demo.gif)
 
@@ -35,6 +35,6 @@ Add an image, choose **Save as**, then click **Convert**. You can also resize or
 | --- | --- |
 | [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. Original v1.1.3. The unsigned EXE opens the bundled converter in your browser. |
 | [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Android-1.1.3.apk) | Original v1.1.3 signed preview for sideloading; not on Google Play. |
-| [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Remastered. Extract and open the HTML in a modern browser; no install. |
+| [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Full. Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Changelog](CHANGELOG.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

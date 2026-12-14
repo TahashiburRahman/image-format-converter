@@ -566,7 +566,7 @@ export default function App() {
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            LocalConvert · Client-side image conversion &amp; bulk resizing
+            LocalConvert v1.1.3 Full · Client-side image conversion &amp; bulk resizing
           </span>
           <div className="flex items-center gap-4">
             <button

@@ -1,4 +1,4 @@
-# LocalConvert 1.1.3 Remastered
+# LocalConvert 1.1.3 Full
 
 A static image converter and batch resizer. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
 
@@ -21,5 +21,5 @@ Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format of
 - Inputs over 64 MiB or dimensions over 8,192 px on a side or 40 megapixels are rejected. Each batch holds up to 20 images, and conversion runs one image at a time. Use smaller batches for very large files.
 - One animated GIF or WebP per queue. Animations are limited to 16 MiB input, 32 MiB output, 120 frames, 2.1 MP per frame, and 72 MP across all frames. Animated export requires browser ImageDecoder support and does not support Target KB.
 - The GIF format has a 256-color palette, binary transparency and 10 ms timing increments; sub-10 ms delays can play differently across browsers. Other outputs from GIF/WebP animations save their first frame. The converter does not preserve animation from other formats. SVG output embeds PNG pixels rather than reconstructing editable vectors.
-- Browser codec support varies. Target size adjusts encoding quality, not dimensions; an output above the target is labelled.
+- Target KB limits each JPG, PNG, ICO, WebP, AVIF or HEIC still to 5–2,000 KB (1 KB = 1,000 bytes). The converter may reduce dimensions, quality, or ICO entries to fit. Nothing over the cap is exported. Run `python tests/smoke_target_size.py /path/to/chromium` after building.
 - Use trusted inputs. Re-encoding does not preserve source EXIF, GPS, or color profiles; this is not a forensic metadata audit.

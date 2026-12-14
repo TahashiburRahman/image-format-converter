@@ -9,7 +9,7 @@ import {
   encodeSvgWrapper,
   encodeTiff,
 } from './encoders';
-import { buildOutputFilename, detectInputFormat, FORMAT_MAP } from './formatters';
+import { buildOutputFilename, detectInputFormat, FORMAT_MAP, normalizeTargetKb, supportsTargetSize } from './formatters';
 import { decodeHeifToCanvas } from './heifDecoder';
 import { encodeLocal } from './localExport';
 
@@ -342,38 +342,72 @@ async function encodeRaster(canvas: HTMLCanvasElement, mime: string, quality?: n
 }
 
 async function encodeWithTargetSize(
-  canvas: HTMLCanvasElement,
-  mime: string,
-  targetBytes: number
-): Promise<Blob> {
-  let low = 0.08;
-  let high = 0.98;
-  let bestBlob = await encodeRaster(canvas, mime, 0.85);
+  canvas: HTMLCanvasElement, mime: string, limit: number, lossy: boolean,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const scaled = document.createElement('canvas');
+  try {
+    for (let pass = 0; pass < 10; pass++) {
+      const current = pass === 0 ? canvas : scaled;
+      const high = .95;
+      const best = await encodeRaster(current, mime, lossy ? high : undefined);
+      if (best.size <= limit) return { blob: best, width: current.width, height: current.height };
+      const minQuality = .35;
+      const smallest = lossy ? await encodeRaster(current, mime, minQuality) : best;
+      if (smallest.size <= limit) {
+        let blob = smallest;
+        let lo = minQuality, hi = high;
+        for (let i = 0; i < 4; i++) {
+          const mid = (lo + hi) / 2;
+          const result = await encodeRaster(current, mime, mid);
+          if (result.size <= limit) { lo = mid; blob = result; }
+          else hi = mid;
+        }
+        return { blob, width: current.width, height: current.height };
+      }
 
-  if (bestBlob.size <= targetBytes) {
-    // Try pushing quality higher first
-    const maxBlob = await encodeRaster(canvas, mime, high);
-    if (maxBlob.size <= targetBytes) return maxBlob;
-  }
-
-  let fallbackBlob = await encodeRaster(canvas, mime, low);
-  if (fallbackBlob.size > targetBytes) {
-    return fallbackBlob;
-  }
-
-  bestBlob = fallbackBlob;
-  for (let i = 0; i < (mime === 'image/heic' || mime === 'image/avif' ? 4 : 8); i++) {
-    const mid = (low + high) / 2;
-    const candidate = await encodeRaster(canvas, mime, mid);
-    if (candidate.size <= targetBytes) {
-      bestBlob = candidate;
-      low = mid;
-    } else {
-      high = mid;
+      if (current.width === 1 && current.height === 1) break;
+      // Downsize from the original raster each time, not from a previous resize.
+      const factor = pass === 8 ? 0 : Math.max(.1, Math.min(.85, .94 * Math.sqrt(limit / smallest.size)));
+      const width = Math.max(1, Math.floor(current.width * factor));
+      const height = Math.max(1, Math.floor(current.height * factor));
+      scaled.width = width;
+      scaled.height = height;
+      const ctx = scaled.getContext('2d');
+      if (!ctx) throw new Error('Could not resize the image for the file-size limit.');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, width, height);
     }
+    throw new Error('Could not fit the image under the selected size. Try a larger limit.');
+  } finally {
+    scaled.width = 0;
+    scaled.height = 0;
   }
+}
 
-  return bestBlob;
+async function renderIcon(
+  source: HTMLCanvasElement, sizes: number[], smoothing: ConvertSettings['smoothing'],
+): Promise<Blob> {
+  const canvases: HTMLCanvasElement[] = [];
+  try {
+    for (const size of sizes) {
+      const canvas = document.createElement('canvas');
+      canvases.push(canvas);
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Could not draw the icon.');
+      ctx.imageSmoothingEnabled = smoothing === 'high';
+      ctx.imageSmoothingQuality = 'high';
+      const scale = Math.min(size / source.width, size / source.height);
+      const width = Math.max(1, Math.round(source.width * scale));
+      const height = Math.max(1, Math.round(source.height * scale));
+      ctx.drawImage(source, Math.floor((size - width) / 2), Math.floor((size - height) / 2), width, height);
+    }
+    return await encodeIco(canvases);
+  } finally {
+    canvases.forEach((canvas) => { canvas.width = 0; canvas.height = 0; });
+  }
 }
 
 export interface ProcessResult {
@@ -400,8 +434,9 @@ export async function processImageItem(
   const target = computeTargetDimensions(srcW, srcH, settings);
   validateImageDimensions(target.width, target.height, 'Output image');
   const formatInfo = FORMAT_MAP[settings.format];
-  if (settings.resizeMode === 'target-size' && !formatInfo.supportsQuality) {
-    throw new Error('Target size needs JPEG, WebP, AVIF, or HEIC. Change the format or resize by dimensions.');
+  const limit = settings.resizeMode === 'target-size' ? normalizeTargetKb(settings.targetKb) * 1000 : null;
+  if (limit !== null && !supportsTargetSize(settings.format)) {
+    throw new Error('Target KB supports JPG, PNG, ICO, WebP, AVIF, and HEIC stills.');
   }
 
   const needsOpaqueBackground =
@@ -451,45 +486,30 @@ export async function processImageItem(
     const dataUrl = outCanvas.toDataURL('image/png');
     blob = encodeSvgWrapper(dataUrl, finalW, finalH);
   } else if (settings.format === 'ico') {
-    const sizes =
-      settings.icoSize === 'multi'
-        ? [16, 32, 48, 64, 128, 256]
-        : [settings.icoSize];
-    const iconCanvases = sizes.map((sz) => {
-      const c = document.createElement('canvas');
-      c.width = sz;
-      c.height = sz;
-      const cCtx = c.getContext('2d');
-      if (cCtx) {
-        cCtx.imageSmoothingEnabled = settings.smoothing === 'high';
-        cCtx.imageSmoothingQuality = 'high';
-        // Fit proportionally into square icon frame
-        const scale = Math.min(sz / outCanvas.width, sz / outCanvas.height);
-        const dw = Math.max(1, Math.round(outCanvas.width * scale));
-        const dh = Math.max(1, Math.round(outCanvas.height * scale));
-        const dx = Math.round((sz - dw) / 2);
-        const dy = Math.round((sz - dh) / 2);
-        cCtx.drawImage(outCanvas, dx, dy, dw, dh);
+    const sizes = [16, 32, 48, 64, 128, 256];
+    const requested = settings.icoSize === 'multi' ? sizes : [settings.icoSize];
+    let included = requested;
+    blob = await renderIcon(outCanvas, included, settings.smoothing);
+    if (limit !== null && blob.size > limit) {
+      const smaller = sizes.filter(size => size < requested[requested.length - 1]).reverse();
+      for (const size of smaller) {
+        included = settings.icoSize === 'multi' ? sizes.filter(n => n <= size) : [size];
+        blob = await renderIcon(outCanvas, included, settings.smoothing);
+        if (blob.size <= limit) break;
       }
-      return c;
-    });
-    blob = await encodeIco(iconCanvases);
-    finalW = sizes[sizes.length - 1];
-    finalH = sizes[sizes.length - 1];
-  } else if (
-    settings.resizeMode === 'target-size' &&
-    formatInfo.supportsQuality
-  ) {
-    blob = await encodeWithTargetSize(
-      outCanvas,
-      formatInfo.mime,
-      Math.max(5, settings.targetKb) * 1024
-    );
+    }
+    finalW = finalH = included[included.length - 1];
+  } else if (limit !== null) {
+    ({ blob, width: finalW, height: finalH } = await encodeWithTargetSize(outCanvas, formatInfo.mime, limit, formatInfo.supportsQuality));
   } else {
     const qualityArg = formatInfo.supportsQuality
       ? Math.max(0.01, Math.min(1, settings.quality / 100))
       : undefined;
     blob = await encodeRaster(outCanvas, formatInfo.mime, qualityArg);
+  }
+
+  if (limit !== null && blob.size > limit) {
+    throw new Error('Could not fit the image under the selected size. Try a larger limit.');
   }
 
   const filename = buildOutputFilename(
@@ -502,9 +522,25 @@ export async function processImageItem(
 
   // Preview the rendered pixels even when the browser cannot display the output format.
   // Downloads still use the actual encoded blob.
-  const preview = ['heic', 'avif', 'tiff'].includes(settings.format)
-    ? await canvasToBlob(outCanvas, 'image/png')
-    : blob;
+  let preview = blob;
+  if (['heic', 'avif', 'tiff'].includes(settings.format)) {
+    if (finalW === outCanvas.width && finalH === outCanvas.height) {
+      preview = await canvasToBlob(outCanvas, 'image/png');
+    } else {
+      const scaled = document.createElement('canvas');
+      scaled.width = finalW;
+      scaled.height = finalH;
+      try {
+        const ctx = scaled.getContext('2d');
+        if (!ctx) throw new Error('Could not draw the resized preview.');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(outCanvas, 0, 0, finalW, finalH);
+        preview = await canvasToBlob(scaled, 'image/png');
+      } finally { scaled.width = 0; scaled.height = 0; }
+    }
+  }
+  outCanvas.width = 0;
+  outCanvas.height = 0;
   const url = URL.createObjectURL(preview);
   const processingMs = Math.max(1, Math.round(performance.now() - start));
 
@@ -517,8 +553,7 @@ export async function processImageItem(
     filename,
     processingMs,
     warning: [
-      settings.resizeMode === 'target-size' && blob.size > Math.max(5, settings.targetKb) * 1024
-        ? 'Above target size. Try smaller dimensions.' : '',
+      limit !== null ? `Fits the ${normalizeTargetKb(settings.targetKb)} KB per-image limit.` : '',
       item.animation ? 'Saved the first frame only. Choose GIF or WebP to keep the animation.' : '',
     ].filter(Boolean).join(' ') || undefined,
   };

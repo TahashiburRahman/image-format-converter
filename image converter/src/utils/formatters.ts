@@ -107,6 +107,17 @@ export const FORMAT_MAP: Record<OutputFormat, FormatInfo> = FORMAT_LIST.reduce(
   {} as Record<OutputFormat, FormatInfo>
 );
 
+export const MIN_TARGET_KB = 5;
+export const MAX_TARGET_KB = 2000;
+
+export function normalizeTargetKb(kb: number): number {
+  return Number.isFinite(kb) ? Math.max(MIN_TARGET_KB, Math.min(MAX_TARGET_KB, Math.trunc(kb))) : MIN_TARGET_KB;
+}
+
+export function supportsTargetSize(format: OutputFormat): boolean {
+  return FORMAT_MAP[format].supportsQuality || format === 'png' || format === 'ico';
+}
+
 export const RESIZE_PRESETS: ResizePreset[] = [
   {
     id: 'ig-square',
@@ -205,7 +216,7 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
 
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
-  const k = 1024;
+  const k = 1000;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
   const value = bytes / Math.pow(k, i);

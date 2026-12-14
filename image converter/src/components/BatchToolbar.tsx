@@ -22,7 +22,8 @@ import type {
   ResizeMode,
   RotationAngle,
 } from '../types/image';
-import { FORMAT_LIST, FORMAT_MAP, RESIZE_PRESETS } from '../utils/formatters';
+import { TargetSizeControl } from './TargetSizeControl';
+import { supportsTargetSize, FORMAT_LIST, FORMAT_MAP, RESIZE_PRESETS } from '../utils/formatters';
 
 interface BatchToolbarProps {
   settings: ConvertSettings;
@@ -505,50 +506,13 @@ export function BatchToolbar({
         )}
 
         {settings.resizeMode === 'target-size' && (
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="target-kb-input"
-                className="text-xs font-medium text-slate-600"
-              >
-                Target Max File Size (KB):
-              </label>
-              <input
-                id="target-kb-input"
-                type="number"
-                min={5}
-                max={50000}
-                value={settings.targetKb}
-                onChange={(e) =>
-                  update(
-                    'targetKb',
-                    Math.max(5, Math.min(50000, Number(e.target.value) || 5))
-                  )
-                }
-                className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[50, 100, 250, 500, 1024].map((kb) => (
-                <button
-                  key={kb}
-                  type="button"
-                  onClick={() => update('targetKb', kb)}
-                  className={`h-8 px-2.5 text-xs font-mono tabular-nums rounded-md border transition-colors cursor-pointer ${
-                    settings.targetKb === kb
-                      ? 'bg-slate-900 border-slate-900 text-white'
-                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {kb >= 1024 ? '1 MB' : `${kb} KB`}
-                </button>
-              ))}
-            </div>
-            {!activeFormat.supportsQuality && (
-              <p className="text-xs text-amber-700 font-medium">
-                Target size is best-effort for WebP, JPG, and AVIF. If quality alone cannot reach it, try smaller dimensions.
-              </p>
-            )}
+          <div className="flex flex-col gap-2 pt-1">
+            <TargetSizeControl id="target-kb-input" value={settings.targetKb} onChange={(kb) => update('targetKb', kb)} />
+            <p className="text-xs text-slate-600">
+              {supportsTargetSize(settings.format)
+                ? 'Sizes are per image. Dimensions or icon entries may decrease to fit.'
+                : 'Target KB supports JPG, PNG, ICO, WebP, AVIF, and HEIC stills.'}
+            </p>
           </div>
         )}
       </div>

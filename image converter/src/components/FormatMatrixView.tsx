@@ -57,7 +57,7 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-xs text-slate-700">
-                      {fmt.supportsQuality ? 'Lossy / Target KB' : fmt.id === 'gif' ? '256 colors' : 'Lossless / Container'}
+                      {fmt.supportsQuality ? 'Lossy / Target KB' : ['png', 'ico'].includes(fmt.id) ? 'Lossless / Target KB' : fmt.id === 'gif' ? '256 colors' : 'Lossless / Container'}
                     </td>
                     <td className="py-3.5 px-4">
                       {workerFormat ? (
