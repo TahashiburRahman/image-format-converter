@@ -26,9 +26,16 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     page.add_init_script("""
       window.__translatorCalls = [];
       window.__grammarInvalid = false;
+      window.__unchangedBangla = false;
       Object.defineProperty(window, 'Translator', { value: { create: async options => {
         window.__translatorCalls.push([options.sourceLanguage, options.targetLanguage]);
-        return { translate: async text => 'বাংলা ' + text, destroy() {} };
+        return { translate: async text => {
+          if (options.targetLanguage === 'bn' && window.__unchangedBangla) return text;
+          if (options.targetLanguage === 'bn' && text === 'Testing & QA') return 'পরীক্ষা ও মান যাচাই';
+          if (options.targetLanguage === 'bn' && text === 'Test this') return 'এটি পরীক্ষা করুন';
+          if (options.targetLanguage === 'en' && text === 'শুরু করুন') return 'Get started';
+          return options.targetLanguage === 'bn' ? 'বাংলা ' + text : 'English ' + text;
+        }, destroy() {} };
       } } });
       Object.defineProperty(window, 'LanguageModel', { value: { create: async options => ({
         prompt: async messages => {
@@ -89,6 +96,22 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     expect(page.get_by_role('button',name='Fix English grammar',exact=True)).to_be_visible()
     expect(page.get_by_role('button',name='Fix Bangla grammar via English',exact=True)).to_be_visible()
     expect(page.get_by_role('checkbox',name='One text line')).to_have_count(0)
+    # New user screenshot scenario: a mixed reading and a literal filename.
+    page.locator('section[aria-labelledby=ocr-heading] select').first.select_option(label='বাংলা + English')
+    mixed = '1. শুরু করুন\n2. Testing & QA\n3. API.md\nশুরু করুন Test this'
+    editor.fill(mixed)
+    page.get_by_role('button', name='Translate to Bangla & English', exact=True).click()
+    expect(page.locator('#ocr-bangla-text')).to_have_value('1. শুরু করুন\n2. পরীক্ষা ও মান যাচাই\n3. API.md\nশুরু করুন এটি পরীক্ষা করুন')
+    expect(page.locator('#ocr-english-text')).to_have_value('1. Get started\n2. Testing & QA\n3. API.md\nGet started Test this')
+    expect(editor).to_have_value(mixed)
+    page.evaluate('window.__unchangedBangla = true')
+    page.get_by_role('button', name='Translate to Bangla & English', exact=True).click()
+    expect(page.get_by_text('did not produce the requested language', exact=False)).to_be_visible()
+    expect(page.locator('#ocr-bangla-text')).to_have_value('')
+    expect(page.locator('#ocr-english-text')).to_have_value('1. Get started\n2. Testing & QA\n3. API.md\nGet started Test this')
+    link = page.get_by_role('link',name='Google Translate',exact=True)
+    assert link.get_attribute('href') == 'https://translate.google.com/?sl=auto&tl=bn&op=translate'
+    print('PASS mixed lines translate both ways; filenames and original preserved; unchanged English never shown as Bangla',flush=True)
     assert not unexpected, unexpected
     browser.close()
 print('PASS one-click OCR and both language boxes; OCR image fed into the optional on-device API, separately reviewable candidate, translation pair, no network (API stubs)')

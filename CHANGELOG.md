@@ -2,6 +2,8 @@
 
 ## 2.0.0
 
+- Remove the OCR focus and crop controls. Translate recognized Bangla and English segments separately and show a clear unavailable state when local translation does not work.
+
 - Add a local AI second pass for uncertain English text in numbered screenshots and a system-aware light/dark theme.
 
 - Start OCR and local translation when images are selected; read the whole image by default. Add ordered OCR batches, per-image editing, and a combine button.

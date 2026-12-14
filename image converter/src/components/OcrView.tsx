@@ -45,14 +45,11 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const banglaRevision = useRef(0);
   const englishRevision = useRef(0);
   const [assist, setAssist] = useState(false);
-  const [region, setRegion] = useState({ left: 0, top: 0, right: 100, bottom: 100 });
   const visionBox = useRef<HTMLTextAreaElement>(null);
   const [vision, setVision] = useState<string | null>(null);
   const visionAbort = useRef<AbortController | null>(null);
   const chosen = languageChoices[language] ?? languageChoices[0] ?? choices[0];
   const visionCode = chosen.languages.length === 1 ? chosen.languages[0] : '';
-  const crop: OcrCrop = { left: region.left / 100, top: region.top / 100, width: (region.right - region.left) / 100, height: (region.bottom - region.top) / 100 };
-  const goodCrop = crop.width >= .01 && crop.height >= .01;
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
@@ -144,14 +141,13 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     setResult(null);
     setVision(null);
     visionAbort.current?.abort();
-    setRegion({ left: 0, top: 0, right: 100, bottom: 100 });
     setSource(files[0]);
     setBatchFiles(files);
     setPages([]);
-    void start(files[0], wholeImage, files);
+    void start(files[0], files);
   }
-  async function start(file = source, area = crop, files = batchFiles) {
-    if (!file || active.current || area.width < .01 || area.height < .01) return;
+  async function start(file = source, files = batchFiles) {
+    if (!file || active.current) return;
     const selected = languageChoices[language] ?? languageChoices[0] ?? choices[0];
     const run = new AbortController();
     const outputBeforeRun = outputRef.current;
@@ -174,7 +170,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
         languages: selected.languages,
         mode: assist ? 'assist' : 'standard',
         signal: run.signal,
-        crop: count > 1 ? wholeImage : area,
+        crop: wholeImage,
         onProgress: (p, message) => {
           if (active.current !== run) return;
           setProgress((previous) => Math.max(previous, Number.isFinite(p) ? (index + Math.min(1, Math.max(0, p))) / count : 0));
@@ -211,7 +207,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
       if (active.current !== run) return;
       setResult(reading);
       if (!reading.text.trim()) {
-        setStatus('No readable text found. Try cropping closer, using better lighting, or turning on Reading Assist.');
+        setStatus('No readable text found. Try a sharper or better-lit image, or turn on Reading Assist.');
       } else if (reading.confidence !== null && reading.confidence < 45) {
         setStatus('Low-confidence reading. Check it against the image before using it.');
       } else if (!canReplace || revisionBeforeRun !== outputRevision.current) {
@@ -243,14 +239,14 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     }
   }
   async function visionPass() {
-    if (!source || visionAbort.current || !goodCrop) return;
+    if (!source || visionAbort.current) return;
     const run = new AbortController();
     visionAbort.current = run;
     setStatus('Preparing the browser’s optional on-device handwriting model…');
     setError('');
     setLoading(true);
     try {
-      const text = await readWithVision(source, visionCode, crop, run.signal);
+      const text = await readWithVision(source, visionCode, wholeImage, run.signal);
       if (!run.signal.aborted) {
         setVision(text);
         setStatus('AI candidate ready. Compare it with the image before copying.');
@@ -306,6 +302,8 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     }, 120_000);
     try {
       if (activeTranslation.current !== run) return;
+      if (banglaOrigin !== 'Edited' && banglaRevision.current === bnRevision) { setBangla(''); setBanglaOrigin(''); }
+      if (englishOrigin !== 'Edited' && englishRevision.current === enRevision) { setEnglish(''); setEnglishOrigin(''); }
       setTranslationStatus('Translating the current text…');
       const { limitation } = await job.translate(sourceText, (target, text, originalLanguage) => {
         if (activeTranslation.current !== run || sourceRevision !== outputRevision.current) return;
@@ -397,23 +395,9 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
             <input type="checkbox" checked={assist} disabled={loading} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
             <span><strong className="block text-slate-900">Reading Assist (experimental)</strong>Tries a second pass for small, faint or handwritten text. It can misread characters and cannot recover missing detail. Verify the result against your image.</span>
           </label>
-          {source && batchFiles.length <= 1 && <details className="rounded-lg border border-slate-200 p-3 text-sm">
-            <summary className="cursor-pointer font-semibold">Focus on a small area or line</summary>
-            <p className="my-2 text-xs text-slate-600">Enter the crop edges from 0–100% of the image. Normally the whole image is read. Crop only if you want to retry a particular area, then append the reading to keep the rest.</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(['left', 'top', 'right', 'bottom'] as const).map(edge => (
-                <label key={edge} className="capitalize">{edge} (%)
-                  <input type="number" min={0} max={100} step={1} value={region[edge]} disabled={loading}
-                    onChange={event => setRegion({ ...region, [edge]: Math.max(0, Math.min(100, Number(event.target.value))) })}
-                    className="block h-10 w-full rounded-md border border-slate-300 px-2" />
-                </label>
-              ))}
-            </div>
-            {!goodCrop && <p role="alert" className="mt-2 text-xs text-red-800">Right must be after Left, and Bottom after Top.</p>}
-          </details>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void start()} disabled={!source || loading || !goodCrop} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"><ScanText size={18} aria-hidden="true" />Extract Text</button>
-            {canUseVisionReading(visionCode) && <button type="button" disabled={!source || loading || !goodCrop || batchFiles.length > 1} onClick={visionPass} className={button}>AI handwriting pass</button>}
+            <button type="button" onClick={() => void start()} disabled={!source || loading} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"><ScanText size={18} aria-hidden="true" />Extract Text</button>
+            {canUseVisionReading(visionCode) && <button type="button" disabled={!source || loading || batchFiles.length > 1} onClick={visionPass} className={button}>AI handwriting pass</button>}
             {loading && <button type="button" onClick={cancel} className={button}><X size={16} aria-hidden="true" />Cancel</button>}
           </div>
           {!canUseVisionReading(visionCode) && <p className="text-xs text-slate-600">
@@ -434,7 +418,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
           <textarea id="ocr-editable-text" ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
           {result && (
             <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-              <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence describes text OCR found, not how much it found. Check small text and missing lines against the image. If needed, crop around the missing line and retry.</p>
+              <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence describes text OCR found, not how much it found. Check small text and missing lines against the image.</p>
               {!!result.aiReviewed?.length && <p>On-device AI refined numbered {result.aiReviewed.length === 1 ? 'entry' : 'entries'} {result.aiReviewed.join(', ')}. Verify against the image.</p>}
               {!!result.reviewRows?.length && <p>Check numbered {result.reviewRows.length === 1 ? 'entry' : 'entries'} {result.reviewRows.join(', ')} against the image.</p>}
               {result.text.trim() && result.text !== output &&
@@ -487,11 +471,11 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
               <select value={translationSource} disabled={loading || translating} onChange={event => setTranslationSource(event.currentTarget.value)}
                 className="min-h-11 rounded-lg border border-slate-300 bg-white px-3">
                 <option value="ocr">Use OCR language</option>
-                <option value="auto">Detect Bengali or Hindi script</option>
+                <option value="auto">Detect Bangla, Hindi and English text</option>
                 {ocrLanguages.map(([code, , label]) => <option key={code} value={code}>{label}</option>)}
               </select>
             </label>
-            <p className="text-xs leading-relaxed text-slate-600">Reading an image also translates it when the on-device model is supported. Use this button to retry or translate edits. First use may require a download. Language pairs vary. Your text is not uploaded.{!translate && ' Automatic translation is not available here.'}</p>
+            <p className="text-xs leading-relaxed text-slate-600">Reading an image also translates it when the on-device model is supported. Use this button to retry or translate edits. First use may require a download. Language pairs vary. Your text is not uploaded. Filenames like API.md are kept as written.{!translate && ' Automatic translation is not available here.'}</p>
             <div className="grid min-w-0 gap-3 xl:grid-cols-2">
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -513,6 +497,9 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
               </div>
             </div>
             <p role="status" className="min-h-5 text-sm text-slate-700">{translationStatus}</p>
+            {output.trim() && !bangla.trim() && translationStatus && !translating && (
+              <p className="text-xs text-slate-600">Need a cloud alternative? Copy the OCR text yourself, then paste it in <a className="underline" target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=auto&amp;tl=bn&amp;op=translate">Google Translate</a>. LocalConvert does not send your text there.</p>
+            )}
             <OcrGrammarReview bnAction={bangla ? bnGrammarTarget : null} enAction={english ? enGrammarTarget : null} english={english || (chosen.languages.length === 1 && chosen.languages[0] === 'eng' ? output : '')} field={field} button={button} />
           </section>
         </div>

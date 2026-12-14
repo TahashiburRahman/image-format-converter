@@ -100,17 +100,14 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
         (40,288,'Faint tiny gamma 6528',LATIN,13,'#b0b0b0'))
     preserved = run_ocr(online,'English',sizes,['READ MAIN TITLE','4027'])+'\nReviewed'
     online.locator('#ocr-editable-text').fill(preserved)
-    online.get_by_text('Focus on a small area or line',exact=True).click()
-    for edges, snippet in [((1,49,43,64),'Tiny label beta 9173'),((1,63,45,77),'Faint tiny gamma 6528')]:
-        for edge, value in zip(('Left','Top','Right','Bottom'),edges):
-            online.get_by_label(f'{edge} (%)',exact=False).fill(str(value))
-        online.get_by_role('button',name='Extract Text',exact=True).click()
-        online.get_by_role('button',name='Cancel',exact=True).wait_for(state='detached',timeout=60000)
-        online.get_by_text('View extracted reading',exact=True).click()
-        online.get_by_role('button',name='Append reading',exact=True).click()
-        preserved = preserved.rstrip()+'\n'+snippet
-        expect(online.locator('#ocr-editable-text')).to_have_value(preserved)
-    print('PASS cropped 12 px and faint 13 px lines appended without overwriting',flush=True)
+    expect(online.get_by_text('Focus on a small area or line',exact=True)).to_have_count(0)
+    expect(online.get_by_text('One text line',exact=True)).to_have_count(0)
+    online.get_by_role('button',name='Extract Text',exact=True).click()
+    online.get_by_role('button',name='Cancel',exact=True).wait_for(state='detached',timeout=60000)
+    expect(online.locator('#ocr-editable-text')).to_have_value(preserved)
+    online.get_by_text('View extracted reading',exact=True).click()
+    expect(online.get_by_text('READ MAIN TITLE',exact=False).last).to_be_visible()
+    print('PASS whole-image retry keeps edits and offers a separate reading',flush=True)
     online.locator('#ocr-editable-text').fill('')
     online.locator('input[type=file]').last.set_input_files({'name':'blank.png','mimeType':'image/png','buffer':page_fixture()})
     expect(online.get_by_text('No readable text found.',exact=False)).to_be_visible(timeout=60000)
