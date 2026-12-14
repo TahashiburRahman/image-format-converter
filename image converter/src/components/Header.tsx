@@ -1,7 +1,7 @@
 import { BookOpen, Download, Plus } from 'lucide-react';
 import { useTheme, type ThemePreference } from '../utils/theme';
 
-export type ActiveTab = 'converter' | 'guide' | 'formats' | 'offline';
+export type ActiveTab = 'converter' | 'guide' | 'formats' | 'offline' | 'tools';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -21,6 +21,7 @@ export function Header({
   const { theme, setTheme } = useTheme();
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'converter', label: 'Convert & Resize' },
+    { id: 'tools', label: 'All Tools' },
     { id: 'formats', label: 'Format Support' },
     { id: 'offline', label: 'Offline Guide' },
   ];
@@ -42,7 +43,7 @@ export function Header({
           onClick={() => onTabChange('converter')}
           className="inline-flex min-h-11 items-center text-lg sm:text-xl font-bold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded"
         >
-          LocalConvert
+          LocalConvert<span aria-hidden="true" className="ml-1 hidden 2xl:inline">Toolbox</span>
         </button>
         {guide('hidden lg:inline-flex')}
         </div>

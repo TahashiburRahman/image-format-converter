@@ -1,5 +1,14 @@
 const sections = [
   {
+    title: 'All Tools · নতুন টুল',
+    items: [
+      ['All Tools', 'উপরের All Tools থেকে PDF, Office, Excel, QR ও ছবির টুল খুঁজে নিন। Convert & Resize এবং Image to Text আগের জায়গাতেই আছে।'],
+      ['Run tool / Download', 'টুল বেছে local file বা text দিন। Run tool চাপলে আপনার ডিভাইসেই কাজ হবে। তারপর ফলাফল Download করুন।'],
+      ['PDF ও Office', 'স্ক্যান করা PDF থেকে টেক্সট তুলতে PDF to JPG, তারপর Image to Text ব্যবহার করুন। Office preview আসল layout হুবহু রাখে না। টেবিল ও হিসাবের অঙ্ক মিলিয়ে নিন।'],
+    ],
+  },
+
+  {
     title: '০ · Image to Text (OCR)',
     items: [
       ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ভাষা ঠিক করে ছবি নির্বাচন করুন। পুরো ছবির লেখা আপনা থেকেই পড়বে।'],

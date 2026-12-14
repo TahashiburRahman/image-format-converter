@@ -26,3 +26,7 @@ Tesseract.js 7.0.0, Tesseract.js Core 7.0.0, and the Tesseract language data are
 ### Optional second OCR model
 
 The hosted English screenshot rereader uses [PaddlePaddle en_PP-OCRv5_mobile_rec ONNX](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/tree/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b), Apache-2.0, with [ONNX Runtime Web 1.24.3](https://github.com/microsoft/onnxruntime/tree/v1.24.3), MIT. The public build includes the pinned licenses and runtime third-party notices under the OCR model assets. The app downloads those assets from its own site and runs inference locally with WebAssembly. It does not send images to the model publisher. The generated alphabet is from the pinned model's inference configuration. The standalone ZIP does not bundle this additional model.
+
+## Toolbox PDF and code libraries
+
+[PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) parses and renders PDFs. [pdf-lib](https://pdf-lib.js.org/) (MIT) creates and merges PDFs. [node-qrcode](https://github.com/soldair/node-qrcode) (MIT) encodes QR codes. [ZXing for JavaScript](https://github.com/zxing-js/library) is distributed with an Apache-2.0 license; it decodes codes from local image pixels without opening URL results. The exact versions are pinned in the lockfile and the license texts ship with the web and standalone builds.

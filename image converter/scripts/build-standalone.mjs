@@ -24,6 +24,12 @@ for (const [component, filename] of [['tesseract.js', 'LICENSE.md'], ['tesseract
   const fallback = path.join(rootDir, 'node_modules', component, 'LICENSE');
   fs.copyFileSync(fs.existsSync(license) ? license : fallback, path.join(noticesDir, component.toUpperCase() + '-LICENSE.txt'));
 }
+for (const [module, filename, notice] of [
+  ['pdfjs-dist','LICENSE','PDFJS'], ['pdf-lib','LICENSE.md','PDF-LIB'],
+  ['qrcode','license','QRCODE'], ['@zxing/library','LICENSE','ZXING'],
+]) {
+  fs.copyFileSync(path.join(rootDir,'node_modules',module,filename),path.join(noticesDir,notice+'-LICENSE.txt'));
+}
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
@@ -36,17 +42,17 @@ if (!fs.existsSync(builtHtmlPath)) {
 
 const htmlContent = fs.readFileSync(builtHtmlPath);
 
-const readmeContent = `LocalConvert — Offline Image Converter & Bulk Resizer
+const readmeContent = `LocalConvert Toolbox v1.0 — Offline tools
 ======================================================
 
-How to run 100% offline on your PC (No internet or AI Studio required):
+How to open the standalone toolbox:
 
 1. Extract this ZIP archive to any folder on your computer.
 2. Double-click "LocalConvert-Offline.html" to open it in a modern browser. Encoding support varies by browser.
 3. Drag and drop images or entire folders to convert formats and bulk resize locally.
 
 Notes:
-- All conversion, resizing, compression, and ZIP creation run strictly inside your browser.
+- Find PDF, Office, data, image and QR tools under All Tools. File processing stays in your browser. OCR translation still depends on browser/model availability.
 - Supported inputs: HEIC/HEIF still photos, PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
 - Supported outputs: WebP, PNG, JPG, AVIF, HEIC (HEIF container), GIF, ICO (single or multi-size), BMP, TIFF, SVG.
 - Animated GIF and WebP preserve animation when exported to either of those formats with ImageDecoder support; other outputs from these files save the first frame.

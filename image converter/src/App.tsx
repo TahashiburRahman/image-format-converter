@@ -1,3 +1,4 @@
+import { findTool } from './tools/catalog';
 import { prepareLocalTranslation } from './utils/localTranslation';
 import ocrLanguageList from '../ocr-languages.json';
 import type { OcrOptions } from './components/OcrView';
@@ -36,6 +37,7 @@ import {
   processImageItem,
 } from './utils/imageProcessor';
 
+const ToolboxView = lazy(() => import('./components/ToolboxView').then(module => ({ default: module.ToolboxView })));
 const OcrView = lazy(() => import('./components/OcrView').then(module => ({ default: module.OcrView })));
 const bundledOcr = ['eng', 'ben', 'hin'];
 const ocrChoices = [
@@ -68,7 +70,12 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => new URLSearchParams(window.location.search).get('guide') === 'bn' ? 'guide' : 'converter');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    const route = new URLSearchParams(window.location.search);
+    const tool = route.get('tool') ?? '';
+    return route.get('guide') === 'bn' ? 'guide' : tool === 'all' || findTool(tool) ? 'tools' : 'converter';
+  });
+  const [toolId, setToolId] = useState(() => new URLSearchParams(window.location.search).get('tool') ?? 'all');
   const [workspaceMode, setWorkspaceMode] = useState<'convert' | 'ocr'>(() => new URLSearchParams(window.location.search).get('tool') === 'ocr' ? 'ocr' : 'convert');
   const [ocrOpened, setOcrOpened] = useState(() => new URLSearchParams(window.location.search).get('tool') === 'ocr');
   const [globalSettings, setGlobalSettings] =
@@ -117,7 +124,8 @@ export default function App() {
   const handleTabChange = (tab: ActiveTab) => {
     if (queueLock.current) return;
     setActiveTab(tab);
-
+    if (tab === 'tools') setToolId('all');
+    window.scrollTo(0,0);
   };
 
   const handleFilesAdded = useCallback(
@@ -636,6 +644,11 @@ export default function App() {
           </Suspense>
         </div>}
 
+        {activeTab === 'tools' && <Suspense fallback={<p role="status">Opening tools…</p>}>
+          <ToolboxView selected={toolId} onSelect={setToolId}
+            openConverter={(jpeg) => { if (jpeg) setGlobalSettings(previous=>({...previous,format:'jpeg'})); setWorkspaceMode('convert'); handleTabChange('converter'); }}
+            openOcr={() => { setOcrOpened(true); setWorkspaceMode('ocr'); handleTabChange('converter'); }} />
+        </Suspense>}
         {activeTab === 'guide' && <BanglaGuide />}
         {activeTab === 'formats' && (
           <FormatMatrixView capabilities={capabilities} />

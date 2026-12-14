@@ -1,5 +1,11 @@
 # Changelog
 
+## Toolbox v1.0.0
+
+- Keep Convert & Resize and Image to Text up front and add a searchable All Tools directory.
+- Add browser-local PDF, Office, table, image and QR/barcode tools without a paid API, account or file upload.
+- Label basic Office reflows, inferred tables and supported bank-statement formats. Original LocalConvert releases remain available.
+
 ## 2.0.0
 
 - Remove the OCR focus and crop controls. Translate recognized Bangla and English segments separately and show a clear unavailable state when local translation does not work.
