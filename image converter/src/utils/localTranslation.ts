@@ -17,7 +17,7 @@ export function translationAvailable() {
 
 export async function translateLocally(
   text: string, options: { sourceLanguage: string; signal: AbortSignal },
-): Promise<{ bangla?: string; english?: string }> {
+): Promise<{ bangla?: string; english?: string; originalLanguage?: string }> {
   const browser = (globalThis as typeof globalThis & { Translator?: TranslatorAPI }).Translator;
   if (!browser) throw new Error('On-device translation is unavailable in this browser. Try a supported Chrome browser; you can still edit both boxes.');
   if (!text.trim() || text.length > 12000) throw new Error('Select or enter 1–12,000 characters to translate at a time.');
@@ -45,5 +45,5 @@ export async function translateLocally(
   if (bn.status === 'rejected' && en.status === 'rejected') {
     throw new Error('This browser could not load the selected translation models. Your text was not uploaded.');
   }
-  return { bangla: bn.status === 'fulfilled' ? bn.value : undefined, english: en.status === 'fulfilled' ? en.value : undefined };
+  return { originalLanguage: source, bangla: bn.status === 'fulfilled' ? bn.value : undefined, english: en.status === 'fulfilled' ? en.value : undefined };
 }

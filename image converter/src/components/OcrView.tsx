@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { OcrGrammarReview } from './OcrGrammarReview';
 import ocrLanguages from '../../ocr-languages.json';
 import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visionReading';
 import { Copy, Download, FileText, ImagePlus, ScanText, X } from 'lucide-react';
@@ -7,7 +8,7 @@ export type OcrMode = 'standard' | 'assist';
 export type OcrResult = { text: string; confidence: number | null; alternative?: string; passes: number };
 export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; crop?: OcrCrop; singleLine?: boolean };
 type Choice = { label: string; languages: string[] };
-export type OcrTranslation = (text: string, options: { sourceLanguage: string; signal: AbortSignal }) => Promise<{ bangla?: string; english?: string }>;
+export type OcrTranslation = (text: string, options: { sourceLanguage: string; signal: AbortSignal }) => Promise<{ bangla?: string; english?: string; originalLanguage?: string }>;
 type Props = { recognize: (file: File, options: OcrOptions) => Promise<OcrResult>; languageChoices?: Choice[]; translate?: OcrTranslation };
 
 const choices: Choice[] = [
@@ -24,6 +25,8 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const [language, setLanguage] = useState(0);
   const [bangla, setBangla] = useState('');
   const [english, setEnglish] = useState('');
+  const [banglaOrigin, setBanglaOrigin] = useState('');
+  const [englishOrigin, setEnglishOrigin] = useState('');
   const [translationStatus, setTranslationStatus] = useState('');
   const [translationSource, setTranslationSource] = useState('ocr');
   const [translating, setTranslating] = useState(false);
@@ -35,7 +38,8 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const [assist, setAssist] = useState(false);
   const [line, setLine] = useState(false);
   const [region, setRegion] = useState({ left: 0, top: 0, right: 100, bottom: 100 });
-  const [vision, setVision] = useState('');
+  const visionBox = useRef<HTMLTextAreaElement>(null);
+  const [vision, setVision] = useState<string | null>(null);
   const visionAbort = useRef<AbortController | null>(null);
   const chosen = languageChoices[language] ?? languageChoices[0] ?? choices[0];
   const visionCode = chosen.languages.length === 1 ? chosen.languages[0] : '';
@@ -99,7 +103,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     setProgress(0);
     setError('');
     setResult(null);
-    setVision('');
+    setVision(null);
     visionAbort.current?.abort();
     setRegion({ left: 0, top: 0, right: 100, bottom: 100 });
     setSource(file);
@@ -112,6 +116,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     const outputBeforeRun = outputRef.current;
     const revisionBeforeRun = outputRevision.current;
     active.current = run;
+    setResult(null);
     setError('');
     setLoading(true);
     setProgress(0);
@@ -203,14 +208,14 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     setTranslationStatus('Translating the current text…');
     try {
       const selected = languageChoices[language] ?? languageChoices[0] ?? choices[0];
-      const { bangla: translatedBn, english: translatedEn } = await translate(sourceText, { sourceLanguage: translationSource === 'ocr' ? (selected.languages.length === 1 ? selected.languages[0] : 'auto') : translationSource, signal: run.signal });
+      const { bangla: translatedBn, english: translatedEn, originalLanguage } = await translate(sourceText, { sourceLanguage: translationSource === 'ocr' ? (selected.languages.length === 1 ? selected.languages[0] : 'auto') : translationSource, signal: run.signal });
       if (activeTranslation.current !== run) return;
       if (sourceText !== outputRef.current) {
         setTranslationStatus('The source text changed. Translate again to use the latest edit.');
         return;
       }
-      if (translatedBn?.trim() && banglaRevision.current === bnRevision) setBangla(translatedBn);
-      if (translatedEn?.trim() && englishRevision.current === enRevision) setEnglish(translatedEn);
+      if (translatedBn?.trim() && banglaRevision.current === bnRevision) { setBangla(translatedBn); setBanglaOrigin(originalLanguage === 'bn' ? 'Original text' : 'AI translated'); }
+      if (translatedEn?.trim() && englishRevision.current === enRevision) { setEnglish(translatedEn); setEnglishOrigin(originalLanguage === 'en' ? 'Original text' : 'AI translated'); }
       const edited = banglaRevision.current !== bnRevision || englishRevision.current !== enRevision;
       setTranslationStatus(edited ? 'Your edits made during translation were kept.' : translatedBn?.trim() && translatedEn?.trim() ? 'Translations ready. Review names and unclear words.' : translatedBn?.trim() || translatedEn?.trim() ? 'Only one translation was available. Any existing text in the other box was kept.' : 'No translations were returned. Your text was kept.');
     } catch (failure) {
@@ -275,7 +280,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
           </label>
           {source && <details className="rounded-lg border border-slate-200 p-3 text-sm">
             <summary className="cursor-pointer font-semibold">Focus on a small area or line</summary>
-            <p className="my-2 text-xs text-slate-600">Enter the crop edges from 0–100% of the full image. Choose one line for small handwriting.</p>
+            <p className="my-2 text-xs text-slate-600">Enter the crop edges from 0–100% of the image. For small or faint text, crop around one line, select One text line, then append the reading to keep the rest.</p>
             <div className="grid grid-cols-2 gap-2">
               {(['left', 'top', 'right', 'bottom'] as const).map(edge => (
                 <label key={edge} className="capitalize">{edge} (%)
@@ -311,11 +316,14 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
           <textarea id="ocr-editable-text" ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
           {result && (
             <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-              <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence is not proof of accuracy. Check small text and handwriting against the original.</p>
+              <p>{typeof confidence === 'number' && Number.isFinite(confidence) ? 'OCR confidence: ' + Math.round(confidence) + '%. ' : ''}Confidence describes text OCR found, not how much it found. Check small text and missing lines against the image. If needed, crop around the missing line and retry.</p>
               {result.text.trim() && result.text !== output &&
                 <details><summary className="cursor-pointer font-semibold">View extracted reading</summary>
                   <pre dir="auto" className="my-2 max-h-44 overflow-auto whitespace-pre-wrap break-words font-sans">{result.text}</pre>
-                  <button type="button" onClick={() => changeText(result.text)} className={button}>{output.trim() ? 'Replace editor with this reading' : 'Use extracted reading'}</button>
+                  <div className="flex flex-wrap gap-2">
+                    {output.trim() && <button type="button" onClick={() => { changeText(outputRef.current.trimEnd() + '\n' + result.text); setResult({ ...result, text: '' }); }} className={button}>Append reading</button>}
+                    <button type="button" onClick={() => changeText(result.text)} className={button}>{output.trim() ? 'Replace editor with this reading' : 'Use extracted reading'}</button>
+                  </div>
                 </details>}
               {result.alternative?.trim() && result.alternative.trim() !== result.text.trim() &&
                 <details><summary className="cursor-pointer font-semibold">View alternate reading</summary>
@@ -323,10 +331,14 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
                 </details>}
             </div>
           )}
-          {vision && <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-            <h3 className="font-semibold">AI reading candidate · review before use</h3>
-            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-bangla" dir="auto">{vision}</pre>
-            <button type="button" onClick={() => { if (!output.trim()) changeText(vision); else void copy(vision); }} className={button}>{output.trim() ? 'Copy AI candidate' : 'Use candidate in editor'}</button>
+          {vision !== null && <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <label htmlFor="ocr-vision-text" className="font-semibold">AI reading candidate · review before use</label>
+            <textarea id="ocr-vision-text" ref={visionBox} value={vision} onChange={event => setVision(event.currentTarget.value)}
+              className={field + ' min-h-24 w-full resize-y py-2 font-bangla'} dir="auto" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void copy(vision ?? '', visionBox)} className={button}>Copy AI candidate</button>
+              {!output.trim() && <button type="button" onClick={() => changeText(vision ?? '')} className={button}>Use candidate in editor</button>}
+            </div>
           </section>}
           <section aria-labelledby="ocr-translate-heading" className="space-y-3 border-t border-slate-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -349,20 +361,23 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
             <div className="grid min-w-0 gap-3 xl:grid-cols-2">
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="ocr-bangla-text" className="font-semibold text-slate-900">বাংলা (Bangla)</label>
+                  <label htmlFor="ocr-bangla-text" className="font-semibold text-slate-900"><span>বাংলা (Bangla)</span></label>
+                  {bangla && banglaOrigin && <span className="text-xs text-slate-600">{banglaOrigin}</span>}
                   <button type="button" aria-label="Copy Bangla translation" disabled={!bangla} onClick={() => copy(bangla, banglaBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
                 </div>
-                <textarea id="ocr-bangla-text" lang="bn" dir="auto" ref={banglaBox} value={bangla} onChange={(event) => { banglaRevision.current += 1; setBangla(event.target.value); }} className={field + ' font-bangla min-h-32 w-full resize-y py-2'} />
+                <textarea id="ocr-bangla-text" lang="bn" dir="auto" ref={banglaBox} value={bangla} onChange={(event) => { banglaRevision.current += 1; setBangla(event.target.value); setBanglaOrigin('Edited'); }} className={field + ' font-bangla min-h-32 w-full resize-y py-2'} />
               </div>
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="ocr-english-text" className="font-semibold text-slate-900">English</label>
+                  {english && englishOrigin && <span className="text-xs text-slate-600">{englishOrigin}</span>}
                   <button type="button" aria-label="Copy English translation" disabled={!english} onClick={() => copy(english, englishBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
                 </div>
-                <textarea id="ocr-english-text" lang="en" dir="auto" ref={englishBox} value={english} onChange={(event) => { englishRevision.current += 1; setEnglish(event.target.value); }} className={field + ' min-h-32 w-full resize-y py-2'} />
+                <textarea id="ocr-english-text" lang="en" dir="auto" ref={englishBox} value={english} onChange={(event) => { englishRevision.current += 1; setEnglish(event.target.value); setEnglishOrigin('Edited'); }} className={field + ' min-h-32 w-full resize-y py-2'} />
               </div>
             </div>
             <p role="status" className="min-h-5 text-sm text-slate-700">{translationStatus}</p>
+            <OcrGrammarReview english={english || (chosen.languages.length === 1 && chosen.languages[0] === 'eng' ? output : '')} field={field} button={button} />
           </section>
         </div>
       </div>

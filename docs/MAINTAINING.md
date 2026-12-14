@@ -39,3 +39,7 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 
 - OCR loads only the selected language packs. Run the smoke_ocr.py test after building to verify sample recognition, offline packs, editable/copyable output, and that user files are not uploaded. OCR_LANG_CACHE points to an optional local folder of verified raw model files for offline builds.
 - Camera RAW input converts an embedded rendered JPEG preview, not sensor data. The worker enforces file limits and rejects containers with no readable preview.
+
+### OCR stress cases
+
+The Chromium smoke test covers Bangla–English and Hindi–English in one image, a blank image, and cropping two tiny lines from a multiscale page (12 px dark and 13 px faint). Whole-page OCR can omit tiny rows despite high reported confidence; cropped text can be appended without replacing the earlier reading. A separate real-handwritten MNIST digit sample was misread; erased and handwritten text are not reliably recoverable. AI grammar and translation adapters are checked with test doubles; no actual local model accuracy is asserted. The Bangla grammar draft is translated from the English suggestion, not a native Bangla proofread.

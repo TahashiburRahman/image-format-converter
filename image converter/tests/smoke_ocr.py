@@ -86,6 +86,49 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(('127.0.0.1',0), partial(
         recognized=run_ocr(online,label,paper(s,font,index),tokens)
         assert len([u for u in requests[count:] if '/ocr/languages/' in u])<=1
         print('PASS printed OCR:',label, repr(recognized),flush=True)
+    def page_fixture(*lines):
+        im = Image.new('RGB', (1150, 430), 'white')
+        draw = ImageDraw.Draw(im)
+        for x, y, value, font, size, ink in lines:
+            draw.text((x, y), value, font=ImageFont.truetype(str(font), size), fill=ink)
+        out = BytesIO()
+        im.save(out, 'PNG')
+        return out.getvalue()
+
+    for lang, first_line, local, font in [
+        ('বাংলা + English','বাংলা ভাষা','আমার সোনার বাংলা','NotoSansBengali-Regular.ttf'),
+        ('हिन्दी + English','यह हिंदी है','यह हिंदी भाषा है','NotoSansDevanagari-Regular.ttf'),
+    ]:
+        mixed = page_fixture((40,40,first_line,FONT/font,49,'#151515'),
+            (310,49,'English 2026',LATIN,42,'#151515'),
+            (40,160,local,FONT/font,49,'#151515'),
+            (40,250,'LocalConvert test',LATIN,38,'#151515'))
+        print('PASS mixed-script OCR:', lang, repr(run_ocr(online,lang,mixed,[local,'English 2026','LocalConvert test'])),flush=True)
+    sizes = page_fixture((40,30,'READ MAIN TITLE',LATIN,82,'#151515'),
+        (40,158,'Small caption alpha 4027',LATIN,23,'#151515'),
+        (40,227,'Tiny label beta 9173',LATIN,12,'#151515'),
+        (40,288,'Faint tiny gamma 6528',LATIN,13,'#b0b0b0'))
+    preserved = run_ocr(online,'English',sizes,['READ MAIN TITLE','4027'])
+    if not online.get_by_role('checkbox',name='One text line').is_visible():
+        online.get_by_text('Focus on a small area or line',exact=True).click()
+    online.get_by_role('checkbox',name='One text line').check()
+    for edges, snippet in [((1,49,43,64),'Tiny label beta 9173'),((1,63,45,77),'Faint tiny gamma 6528')]:
+        for edge, value in zip(('Left','Top','Right','Bottom'),edges):
+            online.get_by_label(f'{edge} (%)',exact=False).fill(str(value))
+        online.get_by_role('button',name='Extract Text',exact=True).click()
+        online.get_by_role('button',name='Cancel',exact=True).wait_for(state='detached',timeout=60000)
+        online.get_by_text('View extracted reading',exact=True).click()
+        online.get_by_role('button',name='Append reading',exact=True).click()
+        preserved = preserved.rstrip()+'\n'+snippet
+        expect(online.locator('#ocr-editable-text')).to_have_value(preserved)
+    print('PASS cropped 12 px and faint 13 px lines appended without overwriting',flush=True)
+    online.get_by_role('checkbox',name='One text line').uncheck()
+    online.locator('input[type=file]').last.set_input_files({'name':'blank.png','mimeType':'image/png','buffer':page_fixture()})
+    online.locator('#ocr-editable-text').fill('')
+    online.get_by_role('button',name='Extract Text',exact=True).click()
+    expect(online.get_by_text('No readable text found.',exact=False)).to_be_visible(timeout=60000)
+    expect(online.locator('#ocr-editable-text')).to_have_value('')
+    print('PASS blank image leaves OCR editor empty',flush=True)
     assert not errors and not csp,(errors,csp)
     assert all(u.startswith((root,'blob:','data:')) for u in requests),requests
 

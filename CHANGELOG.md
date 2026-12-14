@@ -2,6 +2,9 @@
 
 ## 2.0.0
 
+- Label AI-translated output and allow separate, copyable and editable English grammar suggestions and their Bangla translations on compatible browsers.
+- Explain that OCR confidence does not cover omitted lines. Crop and append a reading without losing text already in the editor.
+
 - Add Image to Text in the same Convert & Resize workspace, with 50 on-demand OCR languages and three bundled offline languages.
 - Add an editable OCR result, Copy Text and TXT download, crop controls, contrast-assisted retry, and an optional browser-local AI image reading candidate.
 - Add editable Bangla and English translation boxes with browser-local translation when available.

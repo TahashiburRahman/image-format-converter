@@ -4,8 +4,10 @@ const sections = [
     items: [
       ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ছবি নির্বাচন ও ভাষা ঠিক করে Extract Text চাপুন।'],
       ['Reading Assist / Focus on a small area', 'ছোট বা ফিকে লেখার অংশ বেছে নিয়ে Reading Assist দিয়ে আবার পড়তে দিন। হাতের লেখা বা ঝাপসা ছবির ফল আসল ছবির সঙ্গে মিলিয়ে দেখুন।'],
+      ['One text line / Append reading', 'ছোট কোনো লাইন বাদ পড়লে শুধু ওই অংশটি crop করে One text line চালু করুন। এরপর Append reading চাপলে আগের লেখা রেখে নতুন লাইন যোগ হবে।'],
       ['Copy Text / Download .txt', 'ফলাফলের লেখা বদলাতে পারেন। Copy Text দিয়ে কপি করুন, অথবা .txt হিসেবে নামান।'],
-      ['Translate to Bangla & English', 'সমর্থিত ব্রাউজারে অনুবাদ আপনার ডিভাইসেই হয়। দুটো অনুবাদের ঘরেই লেখা বদলানো ও Copy করা যায়।'],
+      ['Translate to Bangla & English', 'সমর্থিত ব্রাউজারে অনুবাদ আপনার ডিভাইসেই হয়। দুটো অনুবাদের ঘরেই লেখা বদলানো ও Copy করা যায়। মডেল অনুবাদ করলে AI translated লেখা থাকবে।'],
+      ['AI grammar suggestions', 'সমর্থিত ডেস্কটপ Chrome-এ ইংরেজি ব্যাকরণের প্রস্তাব আলাদা ঘরে আসে। চাইলে সেই প্রস্তাব বাংলায় অনুবাদ করুন। দুটোই Edit ও Copy করা যায়; আসল OCR লেখা বদলাবে না।'],
     ],
   },
   {

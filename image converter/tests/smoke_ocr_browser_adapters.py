@@ -24,12 +24,17 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     page.on('request', lambda r: unexpected.append(r.url) if r.url.startswith(('https:', 'http:')) else None)
     page.add_init_script("""
       window.__translatorCalls = [];
+      window.__grammarInvalid = false;
       Object.defineProperty(window, 'Translator', { value: { create: async options => {
         window.__translatorCalls.push([options.sourceLanguage, options.targetLanguage]);
         return { translate: async text => 'বাংলা ' + text, destroy() {} };
       } } });
       Object.defineProperty(window, 'LanguageModel', { value: { create: async options => ({
         prompt: async messages => {
+          if (typeof messages === 'string') {
+            if (!messages.includes('[unreadable]')) throw Error('Missing source marker in prompt');
+            return window.__grammarInvalid ? 'She goes to class at 2.' : 'She goes to [unreadable] at 3.';
+          }
           if (!options.expectedInputs.some(x=>x.type==='image') ||
               !messages[0].content.some(x=>x.type==='image' && x.value instanceof Blob)) throw Error('Missing image');
           return 'Candidate [unreadable]';
@@ -46,8 +51,31 @@ with TemporaryDirectory() as temp, sync_playwright() as run:
     assert page.evaluate('window.__translatorCalls') == [['en','bn']]
     page.locator('input[type=file]').last.set_input_files({'name':'line.png','mimeType':'image/png','buffer':buf.getvalue()})
     page.get_by_role('button',name='AI handwriting pass',exact=True).click()
-    expect(page.get_by_text('Candidate [unreadable]',exact=True)).to_be_visible()
+    expect(page.get_by_label('AI reading candidate · review before use')).to_have_value('Candidate [unreadable]')
     expect(editor).to_have_value('Keep this corrected text')
+    expect(page.get_by_text('AI translated', exact=True)).to_be_visible()
+    editor.fill('She go to [unreadable] at 3.')
+    page.get_by_role('button', name='Translate to Bangla & English', exact=True).click()
+    expect(page.locator('#ocr-english-text')).to_have_value('She go to [unreadable] at 3.')
+    page.get_by_role('button', name='Suggest English grammar', exact=True).click()
+    en_draft = page.locator('#ocr-grammar-en')
+    expect(en_draft).to_have_value('She goes to [unreadable] at 3.')
+    page.get_by_role('button', name='Translate suggestion to Bangla', exact=True).click()
+    bn_draft = page.locator('#ocr-grammar-bn')
+    expect(bn_draft).to_have_value('বাংলা She goes to [unreadable] বাংলা at 3.')
+    expect(page.get_by_text('Bangla suggestion · AI translated', exact=True)).to_be_visible()
+    en_draft.fill('')
+    expect(en_draft).to_be_visible()
+    en_draft.fill('Edited English')
+    bn_draft.fill('সম্পাদিত বাংলা')
+    page.get_by_role('button', name='Copy Bangla suggestion', exact=True).click()
+    page.evaluate('window.__grammarInvalid = true')
+    page.get_by_role('button', name='Suggest English grammar', exact=True).click()
+    expect(page.get_by_text('The AI changed a number or an unreadable marker', exact=False)).to_be_visible()
+    expect(en_draft).to_have_value('Edited English')
+    expect(bn_draft).to_have_value('সম্পাদিত বাংলা')
+    expect(editor).to_have_value('She go to [unreadable] at 3.')
+    expect(page.locator('#ocr-english-text')).to_have_value('She go to [unreadable] at 3.')
     assert not unexpected, unexpected
     browser.close()
 print('PASS OCR image fed into the optional on-device API, separately reviewable candidate, translation pair, no network (API stubs)')
