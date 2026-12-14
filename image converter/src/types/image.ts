@@ -62,6 +62,7 @@ export interface QueueItem {
   outputBlob?: Blob;
   outputUrl?: string;
   outputSize?: number;
+  outputWarning?: string;
   outputWidth?: number;
   outputHeight?: number;
   outputFormat?: OutputFormat;

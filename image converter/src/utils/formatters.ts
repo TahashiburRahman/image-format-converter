@@ -1,3 +1,4 @@
+import { safeFilename } from './outputNames.mjs';
 import type {
   ConvertSettings,
   FormatInfo,
@@ -234,7 +235,7 @@ export function buildOutputFilename(
     .replaceAll('{width}', String(width))
     .replaceAll('{height}', String(height))
     .replaceAll('{format}', ext);
-  return `${base}${resolvedSuffix}.${ext}`;
+  return `${safeFilename(base + resolvedSuffix)}.${ext}`;
 }
 
 export function detectInputFormat(file: File): string {

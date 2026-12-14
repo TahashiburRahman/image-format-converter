@@ -34,3 +34,27 @@
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
 }
+
+.workspace-intro {
+  border: 1px solid #e2e8f0;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 95% 0%, #fee2e2 0%, transparent 44%), #fff;
+  padding: clamp(1.1rem, 4vw, 2.75rem);
+}
+
+.workspace-kicker {
+  margin-bottom: .65rem;
+  color: #991b1b;
+  font: 600 .68rem/1.4 var(--font-mono);
+  letter-spacing: .09em;
+}
+
+fieldset:disabled button,
+fieldset:disabled input,
+fieldset:disabled select {
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

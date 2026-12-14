@@ -101,7 +101,7 @@ export function QueueTable({
       {/* Queue Filter & Summary Header */}
       <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
             {(
               [
                 { id: 'all', label: `All (${items.length})` },
@@ -131,11 +131,12 @@ export function QueueTable({
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
+              aria-label="Filter filenames"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter filenames..."
@@ -247,7 +248,7 @@ export function QueueTable({
                     >
                       {FORMAT_LIST.map((fmt) => {
                         const disabled =
-                          fmt.id === 'avif' && !capabilities.avif;
+                          (fmt.id === 'avif' && !capabilities.avif) || (fmt.id === 'webp' && !capabilities.webp);
                         return (
                           <option key={fmt.id} value={fmt.id} disabled={disabled}>
                             {fmt.label}
@@ -289,16 +290,19 @@ export function QueueTable({
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700"
                       >
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate max-w-[150px]">
+                        <span className="max-w-[15rem] break-words">
                           {item.errorMessage || 'Conversion failed'}
                         </span>
                       </span>
+                    )}
+                    {item.status === 'done' && item.outputWarning && (
+                      <p className="mt-1 text-xs text-amber-800">{item.outputWarning}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Right: Per-Row Action Controls */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => onOpenItemSettings(item)}

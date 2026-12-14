@@ -288,7 +288,7 @@ export function BatchToolbar({
               onChange={(e) => {
                 if (e.target.value) applyPreset(e.target.value);
               }}
-              className="h-9 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
+              className="min-w-0 w-full h-9 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
             >
               <option value="" disabled>
                 Choose social or device size...
@@ -401,7 +401,7 @@ export function BatchToolbar({
 
         {settings.resizeMode === 'percentage' && (
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[25, 50, 75, 150, 200].map((pct) => (
                 <button
                   key={pct}
@@ -467,7 +467,7 @@ export function BatchToolbar({
                 className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
               />
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[800, 1200, 1600, 2048, 3840].map((px) => (
                 <button
                   key={px}
@@ -519,7 +519,7 @@ export function BatchToolbar({
                 className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
               />
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[50, 100, 250, 500, 1024].map((kb) => (
                 <button
                   key={kb}
@@ -537,7 +537,7 @@ export function BatchToolbar({
             </div>
             {!activeFormat.supportsQuality && (
               <p className="text-xs text-amber-700 font-medium">
-                Target KB auto-compression applies to WebP, JPG, and AVIF outputs.
+                Target size is best-effort for WebP, JPG, and AVIF. If quality alone cannot reach it, try smaller dimensions.
               </p>
             )}
           </div>

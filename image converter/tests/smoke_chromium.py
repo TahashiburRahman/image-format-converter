@@ -1,0 +1,61 @@
+"""Run after npm run build: python tests/smoke_chromium.py [path-to-chromium]."""
+from io import BytesIO
+from pathlib import Path
+import random
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+app = Path(__file__).resolve().parents[1]
+chrome = sys.argv[1] if len(sys.argv) > 1 else None
+with TemporaryDirectory() as directory, sync_playwright() as browser_type:
+    tmp = Path(directory)
+    with ZipFile(app / "dist" / "LocalConvert-Offline-Standalone.zip") as bundle:
+        html = tmp / "LocalConvert-Offline.html"
+        html.write_bytes(bundle.read(html.name))
+    inputs = []
+    for index, name in enumerate(["photo.png", "photo (2).png", "photo.png"]):
+        path = tmp / str(index) / name
+        path.parent.mkdir()
+        Image.new("RGB", (48, 24), [(180, 40, 10), (22, 90, 150), (90, 180, 42)][index]).save(path)
+        inputs.append(path)
+    browser = browser_type.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+    context = browser.new_context(offline=True, viewport={"width": 320, "height": 800})
+    page = context.new_page()
+    page_errors, web_requests = [], []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    page.on("request", lambda request: web_requests.append(request.url) if request.url.startswith(("http:", "https:")) else None)
+    page.goto(html.as_uri())
+    page.get_by_role("heading", name="Convert images. Keep them yours.").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "empty view overflow"
+    page.locator('input[type="file"]').first.set_input_files(inputs)
+    page.get_by_role("button", name="Convert All (3)", exact=True).wait_for()
+    page.get_by_label("Output Format", exact=True).select_option("png")
+    page.get_by_role("button", name="Convert All (3)", exact=True).click()
+    with page.expect_download() as transfer:
+        page.get_by_role("button", name="Download ZIP (3)", exact=True).click()
+    with ZipFile(transfer.value.path()) as result:
+        assert result.namelist() == ["photo.png", "photo (2).png", "photo (3).png"], result.namelist()
+        for name, color in zip(result.namelist(), [(180, 40, 10), (22, 90, 150), (90, 180, 42)]):
+            im = Image.open(BytesIO(result.read(name)))
+            assert (im.size, im.getpixel((0, 0))) == ((48, 24), (*color, 255)) or (im.size, im.getpixel((0, 0))) == ((48, 24), color)
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "populated view overflow"
+    page.get_by_role("button", name="Clear All", exact=True).click()
+    path = tmp / "detail.png"
+    Image.frombytes("RGB", (900, 600), random.Random(7).randbytes(900*600*3)).save(path)
+    page.locator('input[type="file"]').first.set_input_files(path)
+    page.get_by_role("button", name="Convert All (1)", exact=True).wait_for()
+    page.get_by_role("button", name="Target KB", exact=True).click()
+    page.locator("#target-kb-input").fill("5")
+    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_text("Target size needs JPEG", exact=False).wait_for()
+    page.get_by_label("Output Format", exact=True).select_option("jpeg" if page.locator('#global-output-format option[value="jpeg"]').count() else "jpg")
+    page.get_by_role("button", name="Convert All (1)", exact=True).click()
+    page.get_by_text("Above target size. Try smaller dimensions.", exact=True).wait_for()
+    assert not web_requests, web_requests
+    assert not page_errors, page_errors
+    browser.close()
+print("PASS: offline file:// conversion, duplicate ZIP names and pixels, narrow layout, target rejection and warning, no network requests")

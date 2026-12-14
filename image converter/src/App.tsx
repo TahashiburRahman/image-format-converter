@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { uniqueArchiveName } from './utils/outputNames.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BatchToolbar } from './components/BatchToolbar';
 import { BeforeAfterModal } from './components/BeforeAfterModal';
@@ -55,6 +56,9 @@ export default function App() {
     avif: false,
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [progress, setProgress] = useState({ current: 0, total: 0 });
+  const queueLock = useRef(false);
   const [isZipping, setIsZipping] = useState(false);
   const [isLoadingSamples, setIsLoadingSamples] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -82,6 +86,7 @@ export default function App() {
   }, []);
 
   const handleTabChange = (tab: ActiveTab) => {
+    if (queueLock.current) return;
     setActiveTab(tab);
     if (tab === 'resizer' && globalSettings.resizeMode === 'none') {
       setGlobalSettings((prev) => ({
@@ -93,6 +98,7 @@ export default function App() {
 
   const handleFilesAdded = useCallback(
     async (rawFiles: File[]) => {
+      if (queueLock.current) return;
       setNotice(null);
       const valid = rawFiles.filter(isSupportedImageFile);
       const skipped = rawFiles.length - valid.length;
@@ -104,8 +110,10 @@ export default function App() {
         return;
       }
 
+      queueLock.current = true;
+      setIsImporting(true);
       const loaded: QueueItem[] = [];
-      let decodeErrors = 0;
+      const errors: string[] = [];
 
       for (const file of valid) {
         try {
@@ -123,8 +131,8 @@ export default function App() {
             useCustomSettings: false,
             customSettings: { ...globalSettings },
           });
-        } catch {
-          decodeErrors++;
+        } catch (error) {
+          errors.push(error instanceof Error ? error.message : 'Could not decode the image.');
         }
       }
 
@@ -132,13 +140,15 @@ export default function App() {
         setItems((prev) => [...prev, ...loaded]);
       }
 
-      if (skipped > 0 || decodeErrors > 0) {
+      if (skipped > 0 || errors.length > 0) {
         const parts: string[] = [];
         if (skipped > 0) parts.push(`${skipped} non-image file(s) skipped`);
-        if (decodeErrors > 0)
-          parts.push(`${decodeErrors} file(s) could not be decoded`);
+        if (errors.length > 0)
+          parts.push(`${errors.length} file(s) not added. ${errors[0]}`);
         setNotice(parts.join(' · '));
       }
+      queueLock.current = false;
+      setIsImporting(false);
     },
     [globalSettings]
   );
@@ -213,6 +223,7 @@ export default function App() {
                 outputBlob: result.blob,
                 outputUrl: result.url,
                 outputSize: result.size,
+                outputWarning: result.warning,
                 outputWidth: result.width,
                 outputHeight: result.height,
                 outputFormat: effective.format,
@@ -235,16 +246,19 @@ export default function App() {
     }
   };
 
-  const handleConvertAll = async () => {
-    if (items.length === 0 || isProcessing) return;
+  const runConversion = async (ids: string[]) => {
+    if (!ids.length || queueLock.current) return;
+    queueLock.current = true;
+    setProgress({ current: 0, total: ids.length });
     setIsProcessing(true);
     setNotice(null);
     try {
-      const ids = itemsRef.current.map((i) => i.id);
-      for (const id of ids) {
+      for (const [index, id] of ids.entries()) {
+        setProgress({ current: index + 1, total: ids.length });
         await convertItemById(id);
       }
     } finally {
+      queueLock.current = false;
       setIsProcessing(false);
     }
   };
@@ -343,24 +357,17 @@ export default function App() {
     setIsZipping(true);
     try {
       const zip = new JSZip();
-      const usedNames = new Map<string, number>();
+      const usedNames = new Set<string>();
 
       for (const item of completed) {
-        let filename = item.outputFilename!;
-        const count = usedNames.get(filename) ?? 0;
-        usedNames.set(filename, count + 1);
-        if (count > 0) {
-          const dotIdx = filename.lastIndexOf('.');
-          const base = dotIdx > 0 ? filename.slice(0, dotIdx) : filename;
-          const ext = dotIdx > 0 ? filename.slice(dotIdx) : '';
-          filename = `${base} (${count + 1})${ext}`;
-        }
-        zip.file(filename, item.outputBlob!);
+        zip.file(uniqueArchiveName(usedNames, item.outputFilename!), item.outputBlob!);
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       const dateStr = new Date().toISOString().slice(0, 10);
       triggerBrowserDownload(zipBlob, `localconvert-images-${dateStr}.zip`);
+    } catch {
+      setNotice('The ZIP could not be created. Try a smaller batch or download files individually.');
     } finally {
       setIsZipping(false);
     }
@@ -402,6 +409,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <a href="#workspace" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-white">Skip to workspace</a>
       <Header
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -409,16 +417,17 @@ export default function App() {
         onAddFilesClick={() => fileInputRef.current?.click()}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
         {isWorkspaceTab && (
           <>
             {/* Compact Hero Lead */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="workspace-intro flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
+                <p className="workspace-kicker">LOCALCONVERT / IMAGE WORKSPACE</p>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-display text-balance">
                   {activeTab === 'resizer'
-                    ? 'Bulk Image Resizer & Optimizer'
-                    : 'Offline Image Converter & Bulk Resizer'}
+                    ? 'Resize your images'
+                    : 'Convert images. Keep them yours.'}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
                   Convert formats, resize batches by pixels, percentage, or target KB, and export everything locally as a ZIP without uploading a single byte.
@@ -459,6 +468,19 @@ export default function App() {
               </div>
             )}
 
+            <div role="status" aria-live="polite" className={isImporting || isProcessing ? 'text-sm font-medium text-slate-700' : 'sr-only'}>
+              {isImporting ? 'Reading images…' : isProcessing ? `Converting image ${progress.current} of ${progress.total}` : ''}
+            </div>
+            <fieldset disabled={isProcessing || isImporting} className="min-w-0 space-y-6" aria-label="Image workspace">
+            {/* DropZone (Full when empty, compact bar when populated) */}
+            <DropZone
+              onFilesAdded={handleFilesAdded}
+              onLoadSamples={handleLoadSamples}
+              isLoadingSamples={isLoadingSamples}
+              compact={items.length > 0}
+              fileInputRef={fileInputRef}
+            />
+
             {/* Batch Settings & Controls */}
             <BatchToolbar
               settings={globalSettings}
@@ -467,20 +489,11 @@ export default function App() {
               totalCount={items.length}
               doneCount={doneItems.length}
               isProcessing={isProcessing}
-              onConvertAll={handleConvertAll}
+              onConvertAll={() => void runConversion(itemsRef.current.map((item) => item.id))}
               onDownloadZip={handleDownloadZip}
               isZipping={isZipping}
               defaultExpandedOptions={activeTab === 'resizer'}
               referenceAspect={referenceAspect}
-            />
-
-            {/* DropZone (Full when empty, compact bar when populated) */}
-            <DropZone
-              onFilesAdded={handleFilesAdded}
-              onLoadSamples={handleLoadSamples}
-              isLoadingSamples={isLoadingSamples}
-              compact={items.length > 0}
-              fileInputRef={fileInputRef}
             />
 
             {/* Conversion Queue */}
@@ -491,11 +504,12 @@ export default function App() {
               onUpdateItemFormat={handleUpdateItemFormat}
               onOpenItemSettings={(item) => setSettingsItemId(item.id)}
               onOpenInspector={(item) => setInspectorItemId(item.id)}
-              onConvertSingle={(id) => convertItemById(id)}
+              onConvertSingle={(id) => void runConversion([id])}
               onDownloadSingle={handleDownloadSingle}
               onRemoveItem={handleRemoveItem}
               onClearAll={handleClearAll}
             />
+            </fieldset>
           </>
         )}
 

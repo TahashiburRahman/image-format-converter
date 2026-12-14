@@ -24,7 +24,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-5">
         <button
           type="button"
           onClick={() => onTabChange('converter')}
@@ -35,7 +35,7 @@ export function Header({
 
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7"
+          className="hidden md:flex items-center gap-4 xl:gap-7"
         >
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
@@ -43,6 +43,7 @@ export function Header({
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => onTabChange(item.id)}
                 className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 rounded ${
                   isActive
@@ -79,21 +80,22 @@ export function Header({
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
             >
               <Download className="w-4 h-4 shrink-0" />
-              <span>Download Offline ZIP</span>
+              <span><span className="hidden sm:inline">Download </span>Offline ZIP</span>
             </a>
           )}
         </div>
       </div>
 
       {/* Mobile compact nav row */}
-      <div className="md:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto">
+      <div className="md:hidden border-t border-slate-100 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => onTabChange(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+                onClick={() => onTabChange(item.id)}
               className={`text-xs font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                 isActive
                   ? 'border-red-700 text-slate-900'

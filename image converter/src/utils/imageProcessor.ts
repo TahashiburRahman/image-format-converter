@@ -1,3 +1,4 @@
+import { MAX_FILE_BYTES, validateImageDimensions } from './imageLimits.mjs';
 import type { ConvertSettings, QueueItem } from '../types/image';
 import {
   canvasToBlob,
@@ -25,6 +26,7 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 }
 
 export async function loadImageFile(file: File): Promise<LoadedSource> {
+  if (file.size > MAX_FILE_BYTES) throw new Error('Files over 64 MiB are not supported.');
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (ext === 'tif' || ext === 'tiff' || file.type === 'image/tiff') {
     const buffer = await file.arrayBuffer();
@@ -41,8 +43,9 @@ export async function loadImageFile(file: File): Promise<LoadedSource> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await loadImageElement(objectUrl);
-    const width = img.naturalWidth || img.width || 800;
-    const height = img.naturalHeight || img.height || 600;
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    validateImageDimensions(width, height, 'Input image');
     return {
       width,
       height,
@@ -135,10 +138,10 @@ export function computeTargetDimensions(
       let cropY = 0;
 
       if (srcRatio > targetRatio) {
-        cropW = Math.round(orientedH * targetRatio);
+        cropW = Math.max(1, Math.round(orientedH * targetRatio));
         cropX = Math.round((orientedW - cropW) / 2);
       } else if (srcRatio < targetRatio) {
-        cropH = Math.round(orientedW / targetRatio);
+        cropH = Math.max(1, Math.round(orientedW / targetRatio));
         cropY = Math.round((orientedH - cropH) / 2);
       }
 
@@ -336,6 +339,7 @@ export interface ProcessResult {
   height: number;
   filename: string;
   processingMs: number;
+  warning?: string;
 }
 
 export async function processImageItem(
@@ -347,10 +351,14 @@ export async function processImageItem(
   const srcW = item.originalWidth || img.naturalWidth || 800;
   const srcH = item.originalHeight || img.naturalHeight || 600;
 
-  const oriented = createOrientedCanvas(img, srcW, srcH, settings);
+  validateImageDimensions(srcW, srcH, 'Input image');
   const target = computeTargetDimensions(srcW, srcH, settings);
-
+  validateImageDimensions(target.width, target.height, 'Output image');
   const formatInfo = FORMAT_MAP[settings.format];
+  if (settings.resizeMode === 'target-size' && !formatInfo.supportsQuality) {
+    throw new Error('Target size needs JPEG, WebP, or AVIF. Change the format or resize by dimensions.');
+  }
+  const oriented = createOrientedCanvas(img, srcW, srcH, settings);
   const needsOpaqueBackground =
     !formatInfo.supportsTransparency ||
     (settings.resizeMode === 'dimensions' &&
@@ -446,6 +454,8 @@ export async function processImageItem(
     height: finalH,
     filename,
     processingMs,
+    warning: settings.resizeMode === 'target-size' && blob.size > Math.max(5, settings.targetKb) * 1024
+      ? 'Above target size. Try smaller dimensions.' : undefined,
   };
 }
 

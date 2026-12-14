@@ -1,3 +1,4 @@
+import { validateImageDimensions } from './imageLimits.mjs';
 import UTIF from 'utif2';
 import type { BrowserCapabilities } from '../types/image';
 
@@ -11,6 +12,10 @@ export function canvasToBlob(
       (blob) => {
         if (!blob) {
           reject(new Error(`Browser could not encode ${mimeType}`));
+          return;
+        }
+        if (blob.type !== mimeType) {
+          reject(new Error(`This browser cannot export ${mimeType}. Pick another output format.`));
           return;
         }
         resolve(blob);
@@ -187,6 +192,7 @@ export function decodeTiffToCanvas(arrayBuffer: ArrayBuffer): HTMLCanvasElement 
     }
   }
 
+  validateImageDimensions(target.t256?.[0], target.t257?.[0], 'TIFF image');
   UTIF.decodeImage(arrayBuffer, target, ifds);
   const rgba = UTIF.toRGBA8(target);
   const w = target.width;

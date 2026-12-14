@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { build } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import JSZip from 'jszip';
@@ -9,10 +9,7 @@ const publicDir = path.join(rootDir, 'public');
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
-execSync('npx vite build --config vite.config.standalone.ts', {
-  stdio: 'inherit',
-  cwd: rootDir,
-});
+await build({ configFile: path.join(rootDir, 'vite.config.standalone.ts') });
 
 const builtHtmlPath = path.join(standaloneOutDir, 'index.html');
 if (!fs.existsSync(builtHtmlPath)) {
@@ -27,21 +24,24 @@ const readmeContent = `LocalConvert — Offline Image Converter & Bulk Resizer
 How to run 100% offline on your PC (No internet or AI Studio required):
 
 1. Extract this ZIP archive to any folder on your computer.
-2. Double-click "LocalConvert-Offline.html" to open it in Chrome, Edge, Firefox, or Safari.
+2. Double-click "LocalConvert-Offline.html" to open it in a modern browser. Encoding support varies by browser.
 3. Drag and drop images or entire folders to convert formats and bulk resize locally.
 
 Notes:
 - All conversion, resizing, compression, and ZIP creation run strictly inside your browser.
 - Supported inputs: PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
 - Supported outputs: WebP, PNG, JPG, AVIF (on supported browsers), ICO (single or multi-size), BMP, TIFF, SVG.
-- EXIF and GPS metadata are automatically stripped during local re-encoding.
+- Exports are re-encoded from pixels; source metadata and animation are not preserved.
+- SVG export wraps PNG pixels; it does not create editable vectors.
+- Use trusted input files. Inputs are limited to 64 MiB, and images to 40 MP and 8,192 px per side.
 `;
 
 fs.mkdirSync(publicDir, { recursive: true });
 
 const zip = new JSZip();
-zip.file('LocalConvert-Offline.html', htmlContent);
-zip.file('README.txt', readmeContent);
+const date = new Date('2000-01-01T00:00:00Z');
+zip.file('LocalConvert-Offline.html', htmlContent, { date });
+zip.file('README.txt', readmeContent, { date });
 
 const zipBuffer = await zip.generateAsync({
   type: 'nodebuffer',
