@@ -18,7 +18,7 @@ Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format of
 
 ## Limits
 
-- Inputs over 64 MiB or dimensions over 8,192 px on a side or 40 megapixels are rejected. Very large batches can still exceed browser memory; use smaller batches.
+- Inputs over 64 MiB or dimensions over 8,192 px on a side or 40 megapixels are rejected. Each batch holds up to 20 images, and conversion runs one image at a time. Use smaller batches for very large files.
 - Animation and multi-page inputs produce a single raster image. SVG output embeds PNG pixels rather than reconstructing editable vectors.
 - Browser codec support varies. Target size adjusts encoding quality, not dimensions; an output above the target is labelled.
 - Use trusted inputs. Re-encoding does not preserve source EXIF, GPS, or color profiles; this is not a forensic metadata audit.

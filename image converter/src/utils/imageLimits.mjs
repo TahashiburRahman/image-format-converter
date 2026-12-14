@@ -1,3 +1,4 @@
+export const MAX_BATCH_FILES = 20;
 export const MAX_FILE_BYTES = 64 * 1024 * 1024;
 
 export function validateImageDimensions(width, height, label) {

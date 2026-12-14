@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { uniqueArchiveName } from './utils/outputNames.mjs';
+import { MAX_BATCH_FILES } from './utils/imageLimits.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BatchToolbar } from './components/BatchToolbar';
 import { BeforeAfterModal } from './components/BeforeAfterModal';
@@ -116,12 +117,23 @@ export default function App() {
         return;
       }
 
+      const remaining = MAX_BATCH_FILES - itemsRef.current.length;
+      if (remaining <= 0) {
+        setNotice(`This batch is full (${MAX_BATCH_FILES} images). Download and clear it, or remove an image before adding more.`);
+        return;
+      }
+
       queueLock.current = true;
       setIsImporting(true);
       const loaded: QueueItem[] = [];
       const errors: string[] = [];
+      let skippedAtLimit = 0;
 
-      for (const file of valid) {
+      for (const [index, file] of valid.entries()) {
+        if (loaded.length >= remaining) {
+          skippedAtLimit = valid.length - index;
+          break;
+        }
         try {
           const info = await loadImageFile(file);
           loaded.push({
@@ -146,8 +158,9 @@ export default function App() {
         setItems((prev) => [...prev, ...loaded]);
       }
 
-      if (skipped > 0 || errors.length > 0) {
+      if (skipped > 0 || errors.length > 0 || skippedAtLimit > 0) {
         const parts: string[] = [];
+        if (skippedAtLimit) parts.push(`Batch limit: ${MAX_BATCH_FILES} images. ${skippedAtLimit} not added. Download and clear this batch before adding more.`);
         if (skipped > 0) parts.push(`${skipped} non-image file(s) skipped`);
         if (errors.length > 0)
           parts.push(`${errors.length} file(s) not added. ${errors[0]}`);

@@ -4,7 +4,7 @@
 
 [**Open Converter**](https://tahashiburrahman.github.io/image-format-converter/) · [Downloads](#downloads)
 
-Convert iPhone HEIC photos to JPG, save a web image as AVIF, or resize and download a whole batch. Choose a file, pick an output format, and click **Convert**. **No uploads, no account, no daily conversion quota.** File-size and device-memory limits still apply.
+Convert iPhone HEIC photos to JPG, save a web image as AVIF, or resize and download a whole batch. Choose a file, pick an output format, and click **Convert**. **No uploads, no account, no daily conversion quota.** Convert up to 20 images per batch, one at a time. File-size and device-memory limits still apply.
 
 ![LocalConvert’s workspace showing the detected input and the selected output format](docs/images/converter.jpg)
 

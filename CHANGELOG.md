@@ -6,6 +6,7 @@
 - Add single-frame GIF export. All ten listed formats now accept input and produce output.
 - Put detected input beside the output picker without adding a tab. Test both directions from the offline UI.
 
+- Cap each batch at 20 images to reduce device load. There is no daily quota.
 - Add three static conversion guides, a sitemap, and direct links with the output preselected.
 
 ## 1.1.1

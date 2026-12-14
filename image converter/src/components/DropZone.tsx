@@ -1,5 +1,6 @@
 import { FolderOpen, ImagePlus, Sparkles, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { MAX_BATCH_FILES } from '../utils/imageLimits.mjs';
 
 interface DropZoneProps {
   onFilesAdded: (files: File[]) => void;
@@ -211,7 +212,7 @@ export function DropZone({
           </div>
 
           <p className="mt-5 text-xs text-slate-500">
-            Convert between PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, and SVG (still images)
+            Up to {MAX_BATCH_FILES} still images per batch · JPG, PNG, HEIC/HEIF, AVIF, and more
           </p>
         </div>
       )}

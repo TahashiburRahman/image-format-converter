@@ -72,6 +72,20 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
         page.get_by_role("button", name="Download", exact=True).click()
     recovered = Image.open(avif_result.value.path())
     assert recovered.format == "PNG" and recovered.size == (4, 4)
+    page.get_by_role("button", name="Clear All", exact=True).click()
+    b = BytesIO()
+    Image.new("RGB", (32,32), "white").save(b, format="PNG")
+    page.locator('input[type="file"]').first.set_input_files([
+        {"name": f"image-{i:02}.png", "mimeType": "image/png", "buffer": b.getvalue()}
+        for i in range(21)
+    ])
+    page.get_by_role("button", name="Convert All (20)", exact=True).wait_for()
+    page.get_by_text("Batch limit: 20 images. 1 not added.", exact=False).wait_for()
+    page.locator('input[type="file"]').first.set_input_files(inputs[0])
+    page.get_by_text("This batch is full (20 images).", exact=False).wait_for()
+    page.get_by_role("button", name="Clear All", exact=True).click()
+    page.locator('input[type="file"]').first.set_input_files(inputs[0])
+    page.get_by_role("button", name="Convert All (1)", exact=True).wait_for()
     assert not web_requests, web_requests
     assert not page_errors, page_errors
     browser.close()

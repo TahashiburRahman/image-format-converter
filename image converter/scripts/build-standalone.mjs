@@ -46,6 +46,7 @@ Notes:
 - Exports are re-encoded from pixels; source metadata and animation are not preserved.
 - SVG export wraps PNG pixels; it does not create editable vectors.
 - See third-party/ for codec notices, source, and relinking instructions.
+- Up to 20 images per batch, processed one at a time. No daily quota.
 - Use trusted input files. Inputs are limited to 64 MiB, and images to 40 MP and 8,192 px per side.
 `;
 
