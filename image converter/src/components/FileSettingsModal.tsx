@@ -10,8 +10,8 @@ import type {
   ResizeMode,
   RotationAngle,
 } from '../types/image';
-import { TargetSizeControl } from './TargetSizeControl';
-import { supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
+import { DimensionsSizeLimit, TargetSizeControl } from './TargetSizeControl';
+import { supportsDimensionsLimit, supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
 
 interface FileSettingsModalProps {
   item: QueueItem;
@@ -148,7 +148,7 @@ export function FileSettingsModal({
               </select>
             </div>
 
-            {formatInfo.supportsQuality && draft.resizeMode !== 'target-size' && (
+            {formatInfo.supportsQuality && draft.resizeMode !== 'target-size' && !(draft.resizeMode === 'dimensions' && draft.limitDimensionsOutput) && (
               <div>
                 <div className="flex justify-between mb-1.5">
                   <label className="text-xs font-medium text-slate-600">
@@ -253,6 +253,17 @@ export function FileSettingsModal({
                 </select>
               </div>
             </div>
+          )}
+
+          {draft.resizeMode === 'dimensions' && (
+            <DimensionsSizeLimit id="file-dimensions-target-kb-input" enabled={draft.limitDimensionsOutput}
+              value={draft.targetKb} supported={supportsDimensionsLimit(draft.format)}
+              onToggle={(enabled) => setDraft((prev) => ({
+                ...prev,
+                limitDimensionsOutput: enabled,
+                fitMode: enabled && prev.fitMode === 'contain' ? 'pad' : prev.fitMode,
+              }))}
+              onChange={(kb) => update('targetKb', kb)} />
           )}
 
           {draft.resizeMode === 'percentage' && (

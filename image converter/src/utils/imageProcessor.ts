@@ -9,7 +9,7 @@ import {
   encodeSvgWrapper,
   encodeTiff,
 } from './encoders';
-import { buildOutputFilename, detectInputFormat, FORMAT_MAP, normalizeTargetKb, supportsTargetSize } from './formatters';
+import { buildOutputFilename, detectInputFormat, FORMAT_MAP, normalizeTargetKb, supportsDimensionsLimit, supportsTargetSize } from './formatters';
 import { decodeHeifToCanvas } from './heifDecoder';
 import { encodeLocal } from './localExport';
 
@@ -342,7 +342,7 @@ async function encodeRaster(canvas: HTMLCanvasElement, mime: string, quality?: n
 }
 
 async function encodeWithTargetSize(
-  canvas: HTMLCanvasElement, mime: string, limit: number, lossy: boolean, smoothing: ConvertSettings['smoothing'],
+  canvas: HTMLCanvasElement, mime: string, limit: number, lossy: boolean, smoothing: ConvertSettings['smoothing'], keepDimensions: boolean,
 ): Promise<{ blob: Blob; width: number; height: number }> {
   const scaled = document.createElement('canvas');
   try {
@@ -351,7 +351,7 @@ async function encodeWithTargetSize(
       const high = .95;
       const best = await encodeRaster(current, mime, lossy ? high : undefined);
       if (best.size <= limit) return { blob: best, width: current.width, height: current.height };
-      const minQuality = .35;
+      const minQuality = keepDimensions ? .03 : .35;
       const smallest = lossy ? await encodeRaster(current, mime, minQuality) : best;
       if (smallest.size <= limit) {
         let blob = smallest;
@@ -365,7 +365,7 @@ async function encodeWithTargetSize(
         return { blob, width: current.width, height: current.height };
       }
 
-      if (current.width === 1 && current.height === 1) break;
+      if (keepDimensions || (current.width === 1 && current.height === 1)) break;
       // Downsize from the original raster each time, not from a previous resize.
       const factor = pass === 8 ? 0 : Math.max(.1, Math.min(.85, .94 * Math.sqrt(limit / smallest.size)));
       const width = Math.max(1, Math.floor(current.width * factor));
@@ -377,6 +377,9 @@ async function encodeWithTargetSize(
       ctx.imageSmoothingEnabled = smoothing === 'high';
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(canvas, 0, 0, width, height);
+    }
+    if (keepDimensions) {
+      throw new Error(`Could not fit ${canvas.width} × ${canvas.height} px within the selected file-size limit. Try a larger limit or another format.`);
     }
     throw new Error('Could not fit the image under the selected size. Try a larger limit.');
   } finally {
@@ -434,7 +437,11 @@ export async function processImageItem(
   const target = computeTargetDimensions(srcW, srcH, settings);
   validateImageDimensions(target.width, target.height, 'Output image');
   const formatInfo = FORMAT_MAP[settings.format];
-  const limit = settings.resizeMode === 'target-size' ? normalizeTargetKb(settings.targetKb) * 1000 : null;
+  const keepDimensions = settings.resizeMode === 'dimensions' && settings.limitDimensionsOutput;
+  const limit = settings.resizeMode === 'target-size' || keepDimensions ? normalizeTargetKb(settings.targetKb) * 1000 : null;
+  if (keepDimensions && !supportsDimensionsLimit(settings.format)) {
+    throw new Error('Dimensions with a file-size limit supports JPG, PNG, WebP, AVIF, and HEIC stills.');
+  }
   if (limit !== null && !supportsTargetSize(settings.format)) {
     throw new Error('Target KB supports JPG, PNG, ICO, WebP, AVIF, and HEIC stills.');
   }
@@ -458,8 +465,8 @@ export async function processImageItem(
     } finally { oriented.width=0; oriented.height=0; }
   };
   if (item.animation && (settings.format==='gif' || settings.format==='webp')) {
-    if (settings.resizeMode==='target-size') {
-      throw new Error('Target KB is not available for animations. Use Dimensions or Original Size to keep all frames.');
+    if (limit !== null) {
+      throw new Error('File-size limits are not available for animations. Turn off the limit to keep all frames.');
     }
     const {convertAnimation} = await import('./animationConverter');
     const blob=await convertAnimation(item.file,item.animation,settings.format,target.width,target.height,
@@ -500,7 +507,13 @@ export async function processImageItem(
     }
     finalW = finalH = included[included.length - 1];
   } else if (limit !== null) {
-    ({ blob, width: finalW, height: finalH } = await encodeWithTargetSize(outCanvas, formatInfo.mime, limit, formatInfo.supportsQuality, settings.smoothing));
+    try {
+      ({ blob, width: finalW, height: finalH } = await encodeWithTargetSize(outCanvas, formatInfo.mime, limit, formatInfo.supportsQuality, settings.smoothing, keepDimensions));
+    } catch (error) {
+      outCanvas.width = 0;
+      outCanvas.height = 0;
+      throw error;
+    }
   } else {
     const qualityArg = formatInfo.supportsQuality
       ? Math.max(0.01, Math.min(1, settings.quality / 100))

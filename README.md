@@ -19,6 +19,8 @@ Free image converter and resizer. No uploads, no account, no daily quota.
 
 Drop one image or a batch into **Convert & Resize**. Choose **Save as** and resize or convert in the same workspace. **Target KB** caps each still image at up to **4 MB (4,000 KB)**. Works with JPG, PNG, ICO, WebP, AVIF, and HEIC. The converter may reduce dimensions to fit. Large images are limited by your device and browser.
 
+Need a specific width and height **and** a maximum file size? Use **Dimensions → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
+
 ## Animated GIF ↔ WebP
 
 **v1.1.3 Full:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.

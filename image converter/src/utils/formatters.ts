@@ -118,6 +118,10 @@ export function supportsTargetSize(format: OutputFormat): boolean {
   return FORMAT_MAP[format].supportsQuality || format === 'png' || format === 'ico';
 }
 
+export function supportsDimensionsLimit(format: OutputFormat): boolean {
+  return supportsTargetSize(format) && format !== 'ico';
+}
+
 export const RESIZE_PRESETS: ResizePreset[] = [
   {
     id: 'ig-square',
@@ -205,6 +209,7 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
   maxEdge: 1600,
   noUpscale: true,
   targetKb: 250,
+  limitDimensionsOutput: false,
   rotate: 0,
   flipH: false,
   flipV: false,

@@ -27,3 +27,5 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - When changing Target KB, run `python tests/smoke_target_size.py /path/to/chromium` after building. Check actual per-file bytes in a ZIP, not file-size labels. Test the one-file action and the ZIP action in the same Convert & Resize workspace.
 
 - Keep the top-left বাংলা গাইড in sync with the available controls. Run `python tests/smoke_workspace_options.py /path/to/chromium` for guide navigation, input and drop handling, fit behavior, transparent padding, transforms, and per-file overrides.
+
+- When Dimensions and a size limit are combined, run `python tests/smoke_dimensions_limit.py /path/to/chromium`. Check the downloaded raster dimensions and byte count together; impossible limits must not create smaller or oversized files.

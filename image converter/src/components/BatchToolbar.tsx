@@ -23,8 +23,8 @@ import type {
   ResizeMode,
   RotationAngle,
 } from '../types/image';
-import { TargetSizeControl } from './TargetSizeControl';
-import { supportsTargetSize, FORMAT_LIST, FORMAT_MAP, RESIZE_PRESETS } from '../utils/formatters';
+import { DimensionsSizeLimit, TargetSizeControl } from './TargetSizeControl';
+import { supportsDimensionsLimit, supportsTargetSize, FORMAT_LIST, FORMAT_MAP, RESIZE_PRESETS } from '../utils/formatters';
 
 interface BatchToolbarProps {
   settings: ConvertSettings;
@@ -155,7 +155,7 @@ export function BatchToolbar({
           </div>
 
           {activeFormat.supportsQuality &&
-            settings.resizeMode !== 'target-size' && (
+            settings.resizeMode !== 'target-size' && !(settings.resizeMode === 'dimensions' && settings.limitDimensionsOutput) && (
               <div className="min-w-[200px]">
                 <div className="flex items-center justify-between mb-1.5">
                   <label
@@ -409,6 +409,17 @@ export function BatchToolbar({
               <span>Do not enlarge smaller images</span>
             </label>
           </div>
+        )}
+
+        {settings.resizeMode === 'dimensions' && (
+          <DimensionsSizeLimit id="dimensions-target-kb-input" enabled={settings.limitDimensionsOutput}
+            value={settings.targetKb} supported={supportsDimensionsLimit(settings.format)}
+            onToggle={(enabled) => onChange({
+              ...settings,
+              limitDimensionsOutput: enabled,
+              fitMode: enabled && settings.fitMode === 'contain' ? 'pad' : settings.fitMode,
+            })}
+            onChange={(kb) => update('targetKb', kb)} />
         )}
 
         {settings.resizeMode === 'percentage' && (

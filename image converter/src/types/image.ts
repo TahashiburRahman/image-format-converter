@@ -36,7 +36,8 @@ export interface ConvertSettings {
   percentage: number; // 1 - 400
   maxEdge: number; // px
   noUpscale: boolean;
-  targetKb: number; // target file size in KB for lossy formats
+  targetKb: number; // maximum file size in decimal KB
+  limitDimensionsOutput: boolean;
   rotate: RotationAngle;
   flipH: boolean;
   flipV: boolean;

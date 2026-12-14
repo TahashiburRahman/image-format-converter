@@ -34,3 +34,27 @@ export function TargetSizeControl({ id, value, onChange }: {
     </div>
   );
 }
+
+export function DimensionsSizeLimit({ id, enabled, value, supported, onToggle, onChange }: {
+  id: string;
+  enabled: boolean;
+  value: number;
+  supported: boolean;
+  onToggle: (enabled: boolean) => void;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+      <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+        <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)}
+          className="h-4 w-4 accent-red-700" />
+        Limit file size too
+      </label>
+      {enabled && <>
+        {supported ? <TargetSizeControl id={id} value={value} onChange={onChange} /> :
+          <p role="status" className="text-xs text-amber-800">Choose JPG, PNG, WebP, AVIF, or HEIC to combine Dimensions with a size limit.</p>}
+        <p className="text-xs text-slate-600">Use Pad for exact dimensions without cropping. If the file cannot fit, it won’t be saved at a smaller size.</p>
+      </>}
+    </div>
+  );
+}

@@ -25,3 +25,5 @@ Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format of
 - Use trusted inputs. Re-encoding does not preserve source EXIF, GPS, or color profiles; this is not a forensic metadata audit.
 
 The top-left বাংলা গাইড explains each control in Bengali script and keeps button names in English. It is bundled in the offline HTML. After changes to available controls, run `python tests/smoke_workspace_options.py /path/to/chromium`.
+
+**Dimensions → Limit file size too** keeps the chosen fitted dimensions under a user-entered size limit or reports an error. Use Pad for exact dimensions without cropping. This combination is available for JPG, PNG, WebP, AVIF, and HEIC stills. Run `python tests/smoke_dimensions_limit.py /path/to/chromium` after building.
