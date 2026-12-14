@@ -13,3 +13,5 @@ description: Use when changing or checking LocalConvert formats, comparison prev
 For file-size caps, run `python tests/smoke_target_size.py /path/to/chromium` after building and verify every file in the batch independently.
 
 When changing user-facing text, keep the Convert & Resize workspace label, README screenshots, and website share metadata in sync.
+
+Update the in-app Banglish guide when adding, renaming, or changing converter controls.

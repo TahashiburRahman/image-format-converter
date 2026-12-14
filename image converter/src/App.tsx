@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom';
+import { BanglishGuide } from './components/BanglishGuide';
 import JSZip from 'jszip';
 import { uniqueArchiveName } from './utils/outputNames.mjs';
 import { MAX_BATCH_FILES } from './utils/imageLimits.mjs';
@@ -49,6 +51,7 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('converter');
+  const [guideOpen, setGuideOpen] = useState(() => new URLSearchParams(window.location.search).get('guide') === 'bn');
   const [globalSettings, setGlobalSettings] =
     useState<ConvertSettings>(() => {
       const to = new URLSearchParams(window.location.search).get('to');
@@ -433,7 +436,12 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         isOfflineFileProtocol={isOfflineFileProtocol}
-        onAddFilesClick={() => fileInputRef.current?.click()}
+        onOpenGuide={() => setGuideOpen(true)}
+        onAddFilesClick={() => {
+          if (queueLock.current) return;
+          if (activeTab !== 'converter') flushSync(() => setActiveTab('converter'));
+          fileInputRef.current?.click();
+        }}
       />
 
       <main id="workspace" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -578,6 +586,7 @@ export default function App() {
       </footer>
 
       {/* Modals */}
+      {guideOpen && <BanglishGuide onClose={() => setGuideOpen(false)} />}
       {inspectorItem && <BeforeAfterModal
         key={inspectorItem.id}
         item={inspectorItem}
@@ -585,14 +594,15 @@ export default function App() {
         onDownload={handleDownloadSingle}
       />}
 
-      <FileSettingsModal
+      {settingsItem && <FileSettingsModal
+        key={settingsItem.id}
         item={settingsItem}
         globalSettings={globalSettings}
         capabilities={capabilities}
         onClose={() => setSettingsItemId(null)}
         onSaveCustom={handleSaveCustomItemSettings}
         onResetToGlobal={handleResetItemToGlobal}
-      />
+      />}
     </div>
   );
 }

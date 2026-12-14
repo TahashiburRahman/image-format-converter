@@ -342,7 +342,7 @@ async function encodeRaster(canvas: HTMLCanvasElement, mime: string, quality?: n
 }
 
 async function encodeWithTargetSize(
-  canvas: HTMLCanvasElement, mime: string, limit: number, lossy: boolean,
+  canvas: HTMLCanvasElement, mime: string, limit: number, lossy: boolean, smoothing: ConvertSettings['smoothing'],
 ): Promise<{ blob: Blob; width: number; height: number }> {
   const scaled = document.createElement('canvas');
   try {
@@ -374,7 +374,7 @@ async function encodeWithTargetSize(
       scaled.height = height;
       const ctx = scaled.getContext('2d');
       if (!ctx) throw new Error('Could not resize the image for the file-size limit.');
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = smoothing === 'high';
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(canvas, 0, 0, width, height);
     }
@@ -500,7 +500,7 @@ export async function processImageItem(
     }
     finalW = finalH = included[included.length - 1];
   } else if (limit !== null) {
-    ({ blob, width: finalW, height: finalH } = await encodeWithTargetSize(outCanvas, formatInfo.mime, limit, formatInfo.supportsQuality));
+    ({ blob, width: finalW, height: finalH } = await encodeWithTargetSize(outCanvas, formatInfo.mime, limit, formatInfo.supportsQuality, settings.smoothing));
   } else {
     const qualityArg = formatInfo.supportsQuality
       ? Math.max(0.01, Math.min(1, settings.quality / 100))
@@ -533,6 +533,7 @@ export async function processImageItem(
       try {
         const ctx = scaled.getContext('2d');
         if (!ctx) throw new Error('Could not draw the resized preview.');
+        ctx.imageSmoothingEnabled = settings.smoothing === 'high';
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(outCanvas, 0, 0, finalW, finalH);
         preview = await canvasToBlob(scaled, 'image/png');

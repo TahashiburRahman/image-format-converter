@@ -10,3 +10,5 @@ For repeatable preview, packaging, and GitHub Pages checks, use the [LocalConver
 Target KB is a hard per-image cap in decimal bytes. Never export an oversized file as a successful capped conversion.
 
 Keep LocalConvert as the product name and Convert & Resize as the unified workspace label. Keep public titles and share cards consistent with the site.
+
+Update the in-app Banglish guide when adding, renaming, or changing converter controls.

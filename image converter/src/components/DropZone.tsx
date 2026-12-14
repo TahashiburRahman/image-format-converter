@@ -13,7 +13,12 @@ interface DropZoneProps {
 async function collectFilesFromDataTransfer(
   dataTransfer: DataTransfer
 ): Promise<File[]> {
-  const items = Array.from(dataTransfer.items || []);
+  // A real drop's data store becomes protected after the first await.
+  const items = Array.from(dataTransfer.items || [], (item) => ({
+    entry: item.webkitGetAsEntry?.() ?? null,
+    file: item.getAsFile(),
+  }));
+  const fallback = Array.from(dataTransfer.files || []);
   const collected: File[] = [];
 
   const traverseEntry = async (entry: FileSystemEntry): Promise<void> => {
@@ -52,20 +57,11 @@ async function collectFilesFromDataTransfer(
     }
   };
 
-  if (items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
-    for (const item of items) {
-      const entry = item.webkitGetAsEntry();
-      if (entry) {
-        await traverseEntry(entry);
-      } else {
-        const f = item.getAsFile();
-        if (f) collected.push(f);
-      }
-    }
-    return collected;
+  for (const { entry, file } of items) {
+    if (entry) await traverseEntry(entry);
+    else if (file) collected.push(file);
   }
-
-  return Array.from(dataTransfer.files || []);
+  return collected.length ? collected : fallback;
 }
 
 export function DropZone({

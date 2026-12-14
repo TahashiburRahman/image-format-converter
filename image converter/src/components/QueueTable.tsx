@@ -145,7 +145,7 @@ export function QueueTable({
           </div>
           <button
             type="button"
-            onClick={onClearAll}
+            onClick={() => { setSearch(''); setStatusFilter('all'); onClearAll(); }}
             className="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-slate-600 hover:text-red-700 bg-white border border-slate-200 hover:border-red-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />

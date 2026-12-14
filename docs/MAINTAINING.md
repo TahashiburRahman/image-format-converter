@@ -25,3 +25,5 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - Check the home page with JavaScript disabled as well as enabled. The static summary and guide links should remain available without JavaScript; conversion itself needs it. Search indexing and ranking are not guaranteed by a successful deployment.
 
 - When changing Target KB, run `python tests/smoke_target_size.py /path/to/chromium` after building. Check actual per-file bytes in a ZIP, not file-size labels. Test the one-file action and the ZIP action in the same Convert & Resize workspace.
+
+- Keep the top-left Bangla Guide in sync with the available controls. Run `python tests/smoke_workspace_options.py /path/to/chromium` for guide navigation, input and drop handling, fit behavior, transparent padding, transforms, and per-file overrides.

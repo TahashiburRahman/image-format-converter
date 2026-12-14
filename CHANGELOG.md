@@ -2,6 +2,10 @@
 
 ## 1.1.3 Full
 
+- Add a top-left Bangla Guide with Banglish explanations of the controls, available offline too.
+- Expose transparent padding for compatible outputs. Fix multi-file drops and the offline file picker from other tabs, align dimension limits with the processing limits, and preserve the chosen resampling filter in Target KB mode.
+- Improve per-file resize controls and reset queue filters when clearing a batch.
+
 - Use “Convert and resize. Keep your images yours.” on the site, README banner, and share card.
 - Merge Bulk Resizer and Converter into **Convert & Resize**. Resize and convert in one workspace, with ZIP export for batches.
 - Add 2 MB (2,000 KB) and 4 MB (4,000 KB) presets and enforce the selected decimal byte cap per image. Never produce an oversized download in Target KB mode.

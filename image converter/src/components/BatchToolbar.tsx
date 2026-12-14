@@ -1,3 +1,4 @@
+import { MAX_IMAGE_SIDE } from '../utils/imageLimits.mjs';
 import {
   Archive,
   ArrowRight,
@@ -54,6 +55,7 @@ export function BatchToolbar({
 }: BatchToolbarProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const orientedAspect = settings.rotate === 90 || settings.rotate === 270 ? 1 / referenceAspect : referenceAspect;
   const activeFormat = FORMAT_MAP[settings.format];
   const sourceLabel = inputFormats.length === 0 ? 'Add images' : inputFormats.length > 2
     ? 'Mixed formats' : inputFormats.join(' + ');
@@ -66,9 +68,9 @@ export function BatchToolbar({
   };
 
   const handleWidthChange = (raw: string) => {
-    const w = Math.max(1, Math.min(16384, Number(raw) || 1));
+    const w = Math.max(1, Math.min(MAX_IMAGE_SIDE, Number(raw) || 1));
     if (settings.lockAspect && referenceAspect > 0) {
-      const h = Math.max(1, Math.round(w / referenceAspect));
+      const h = Math.max(1, Math.min(MAX_IMAGE_SIDE, Math.round(w / orientedAspect)));
       onChange({ ...settings, width: w, height: h });
     } else {
       update('width', w);
@@ -76,9 +78,9 @@ export function BatchToolbar({
   };
 
   const handleHeightChange = (raw: string) => {
-    const h = Math.max(1, Math.min(16384, Number(raw) || 1));
+    const h = Math.max(1, Math.min(MAX_IMAGE_SIDE, Number(raw) || 1));
     if (settings.lockAspect && referenceAspect > 0) {
-      const w = Math.max(1, Math.round(h * referenceAspect));
+      const w = Math.max(1, Math.min(MAX_IMAGE_SIDE, Math.round(h * orientedAspect)));
       onChange({ ...settings, width: w, height: h });
     } else {
       update('height', h);
@@ -213,6 +215,7 @@ export function BatchToolbar({
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
+            aria-expanded={showAdvanced}
             className="h-10 inline-flex items-center justify-center gap-2 px-3.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
@@ -271,6 +274,7 @@ export function BatchToolbar({
                   key={mode.id}
                   type="button"
                   onClick={() => update('resizeMode', mode.id)}
+                  aria-pressed={active}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -324,7 +328,7 @@ export function BatchToolbar({
                 id="resize-width"
                 type="number"
                 min={1}
-                max={16384}
+                max={MAX_IMAGE_SIDE}
                 value={settings.width}
                 onChange={(e) => handleWidthChange(e.target.value)}
                 className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
@@ -368,7 +372,7 @@ export function BatchToolbar({
                 id="resize-height"
                 type="number"
                 min={1}
-                max={16384}
+                max={MAX_IMAGE_SIDE}
                 value={settings.height}
                 onChange={(e) => handleHeightChange(e.target.value)}
                 className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
@@ -389,9 +393,9 @@ export function BatchToolbar({
                 className="w-full h-9 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
               >
                 <option value="contain">Contain (Keep Ratio, Fit Inside)</option>
-                <option value="cover">Cover (Exact Size, Center Crop)</option>
+                <option value="cover">Cover (Fill, Center Crop)</option>
                 <option value="pad">Pad (Exact Size, Add Margin)</option>
-                <option value="stretch">Stretch (Exact W × H)</option>
+                <option value="stretch">Stretch (Change Ratio)</option>
               </select>
             </div>
 
@@ -464,12 +468,12 @@ export function BatchToolbar({
                 id="resize-max-edge"
                 type="number"
                 min={16}
-                max={16384}
+                max={MAX_IMAGE_SIDE}
                 value={settings.maxEdge}
                 onChange={(e) =>
                   update(
                     'maxEdge',
-                    Math.max(16, Math.min(16384, Number(e.target.value) || 16))
+                    Math.max(16, Math.min(MAX_IMAGE_SIDE, Number(e.target.value) || 16))
                   )
                 }
                 className="w-28 h-9 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
@@ -527,6 +531,7 @@ export function BatchToolbar({
               <button
                 type="button"
                 onClick={cycleRotate}
+                aria-label={`Rotate image; current angle ${settings.rotate} degrees`}
                 className="h-9 inline-flex items-center gap-1.5 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
@@ -536,6 +541,7 @@ export function BatchToolbar({
                 type="button"
                 onClick={() => update('flipH', !settings.flipH)}
                 title="Flip horizontally"
+                aria-label="Flip horizontally" aria-pressed={settings.flipH}
                 className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
                   settings.flipH
                     ? 'bg-slate-900 border-slate-900 text-white'
@@ -548,6 +554,7 @@ export function BatchToolbar({
                 type="button"
                 onClick={() => update('flipV', !settings.flipV)}
                 title="Flip vertically"
+                aria-label="Flip vertically" aria-pressed={settings.flipV}
                 className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
                   settings.flipV
                     ? 'bg-slate-900 border-slate-900 text-white'
@@ -564,7 +571,7 @@ export function BatchToolbar({
             <span className="block text-xs font-medium text-slate-600 mb-1.5">
               Matte / Padding Fill
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="color"
                 aria-label="Matte background color"
@@ -579,17 +586,26 @@ export function BatchToolbar({
               <button
                 type="button"
                 onClick={() => update('backgroundColor', '#ffffff')}
-                className="h-9 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                aria-pressed={settings.backgroundColor === '#ffffff'}
+                className="h-9 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer aria-pressed:bg-slate-900 aria-pressed:text-white"
               >
                 White
               </button>
               <button
                 type="button"
                 onClick={() => update('backgroundColor', '#000000')}
-                className="h-9 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                aria-pressed={settings.backgroundColor === '#000000'}
+                className="h-9 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer aria-pressed:bg-slate-900 aria-pressed:text-white"
               >
                 Black
               </button>
+              {activeFormat.supportsTransparency && (
+                <button type="button" aria-pressed={settings.backgroundColor === 'transparent'}
+                  onClick={() => update('backgroundColor', 'transparent')}
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 aria-pressed:bg-slate-900 aria-pressed:text-white">
+                  Transparent
+                </button>
+              )}
             </div>
           </div>
 
@@ -609,7 +625,7 @@ export function BatchToolbar({
               }
               className="w-full h-9 px-3 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
             >
-              <option value="high">High Quality (Multi-step Smooth)</option>
+              <option value="high">Smooth (Photos)</option>
               <option value="pixelated">Nearest Neighbor (Pixel Art)</option>
             </select>
           </div>

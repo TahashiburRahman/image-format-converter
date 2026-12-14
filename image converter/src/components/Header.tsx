@@ -1,4 +1,4 @@
-import { Download, Plus } from 'lucide-react';
+import { BookOpen, Download, Plus } from 'lucide-react';
 
 export type ActiveTab = 'converter' | 'formats' | 'offline';
 
@@ -7,6 +7,7 @@ interface HeaderProps {
   onTabChange: (tab: ActiveTab) => void;
   isOfflineFileProtocol: boolean;
   onAddFilesClick: () => void;
+  onOpenGuide: () => void;
 }
 
 export function Header({
@@ -14,6 +15,7 @@ export function Header({
   onTabChange,
   isOfflineFileProtocol,
   onAddFilesClick,
+  onOpenGuide,
 }: HeaderProps) {
   const navItems: { id: ActiveTab; label: string }[] = [
     { id: 'converter', label: 'Convert & Resize' },
@@ -21,9 +23,18 @@ export function Header({
     { id: 'offline', label: 'Offline Guide' },
   ];
 
+  const guide = (placement: string) => (
+    <button type="button" onClick={onOpenGuide}
+      className={`${placement} items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50 focus-visible:outline-red-700`}>
+      <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+      Bangla Guide
+    </button>
+  );
+
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-5">
+        <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => onTabChange('converter')}
@@ -31,6 +42,8 @@ export function Header({
         >
           LocalConvert
         </button>
+        {guide('hidden md:inline-flex')}
+        </div>
 
         <nav
           aria-label="Primary navigation"
@@ -86,7 +99,8 @@ export function Header({
       </div>
 
       {/* Mobile compact nav row */}
-      <div className="md:hidden border-t border-slate-100 px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="md:hidden border-t border-slate-100 px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {guide('inline-flex')}
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (

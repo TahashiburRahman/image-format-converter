@@ -1,5 +1,6 @@
+import { MAX_IMAGE_SIDE } from '../utils/imageLimits.mjs';
 import { Lock, RotateCcw, Unlock, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   BrowserCapabilities,
   ConvertSettings,
@@ -13,7 +14,7 @@ import { TargetSizeControl } from './TargetSizeControl';
 import { supportsTargetSize, FORMAT_LIST, FORMAT_MAP } from '../utils/formatters';
 
 interface FileSettingsModalProps {
-  item: QueueItem | null;
+  item: QueueItem;
   globalSettings: ConvertSettings;
   capabilities: BrowserCapabilities;
   onClose: () => void;
@@ -29,6 +30,7 @@ export function FileSettingsModal({
   onSaveCustom,
   onResetToGlobal,
 }: FileSettingsModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<ConvertSettings>(globalSettings);
 
   useEffect(() => {
@@ -44,10 +46,19 @@ export function FileSettingsModal({
     }
   }, [item, globalSettings]);
 
-  if (!item) return null;
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
 
-  const aspect =
-    item.originalHeight > 0 ? item.originalWidth / item.originalHeight : 1;
+  const sourceAspect = item.originalHeight > 0 ? item.originalWidth / item.originalHeight : 1;
+  const aspect = draft.rotate === 90 || draft.rotate === 270 ? 1 / sourceAspect : sourceAspect;
 
   const update = <K extends keyof ConvertSettings>(
     key: K,
@@ -57,12 +68,12 @@ export function FileSettingsModal({
   };
 
   const handleWidth = (val: string) => {
-    const w = Math.max(1, Math.min(16384, Number(val) || 1));
+    const w = Math.max(1, Math.min(MAX_IMAGE_SIDE, Number(val) || 1));
     if (draft.lockAspect) {
       setDraft((prev) => ({
         ...prev,
         width: w,
-        height: Math.max(1, Math.round(w / aspect)),
+        height: Math.max(1, Math.min(MAX_IMAGE_SIDE, Math.round(w / aspect))),
       }));
     } else {
       update('width', w);
@@ -70,11 +81,11 @@ export function FileSettingsModal({
   };
 
   const handleHeight = (val: string) => {
-    const h = Math.max(1, Math.min(16384, Number(val) || 1));
+    const h = Math.max(1, Math.min(MAX_IMAGE_SIDE, Number(val) || 1));
     if (draft.lockAspect) {
       setDraft((prev) => ({
         ...prev,
-        width: Math.max(1, Math.round(h * aspect)),
+        width: Math.max(1, Math.min(MAX_IMAGE_SIDE, Math.round(h * aspect))),
         height: h,
       }));
     } else {
@@ -85,17 +96,13 @@ export function FileSettingsModal({
   const formatInfo = FORMAT_MAP[draft.format];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog ref={dialogRef}
       aria-label={`Custom settings for ${item.name}`}
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+      className="fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-xl max-h-[88vh] overflow-auto rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/60"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div
-        className="bg-white border border-slate-200 rounded-xl w-full max-w-xl overflow-hidden shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div>
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-slate-900 truncate font-display">
@@ -110,6 +117,7 @@ export function FileSettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
+            autoFocus
             className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -120,10 +128,10 @@ export function FileSettingsModal({
           {/* Format + Quality */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+              <label htmlFor="file-output-format" className="block text-xs font-medium text-slate-600 mb-1.5">
                 Output Format
               </label>
-              <select
+              <select id="file-output-format"
                 value={draft.format}
                 onChange={(e) => update('format', e.target.value as OutputFormat)}
                 className="w-full h-9 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
@@ -132,7 +140,7 @@ export function FileSettingsModal({
                   <option
                     key={fmt.id}
                     value={fmt.id}
-                    disabled={((fmt.id === 'avif' && !capabilities.avif) || fmt.id === 'heic' || fmt.id === 'gif') && !capabilities.localExport}
+                    disabled={(fmt.id === 'webp' && !capabilities.webp) || (((fmt.id === 'avif' && !capabilities.avif) || fmt.id === 'heic' || fmt.id === 'gif') && !capabilities.localExport)}
                   >
                     {fmt.label} (.{fmt.ext})
                   </option>
@@ -164,10 +172,10 @@ export function FileSettingsModal({
 
           {/* Resize Mode */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">
+            <label htmlFor="file-resize-mode" className="block text-xs font-medium text-slate-600 mb-1.5">
               Resize Mode
             </label>
-            <select
+            <select id="file-resize-mode"
               value={draft.resizeMode}
               onChange={(e) =>
                 update('resizeMode', e.target.value as ResizeMode)
@@ -186,13 +194,13 @@ export function FileSettingsModal({
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
               <div className="flex items-end gap-2.5">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <label htmlFor="file-resize-width" className="block text-xs font-medium text-slate-600 mb-1">
                     Width (px)
                   </label>
-                  <input
+                  <input id="file-resize-width"
                     type="number"
                     min={1}
-                    max={16384}
+                    max={MAX_IMAGE_SIDE}
                     value={draft.width}
                     onChange={(e) => handleWidth(e.target.value)}
                     className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg"
@@ -201,6 +209,7 @@ export function FileSettingsModal({
                 <button
                   type="button"
                   onClick={() => update('lockAspect', !draft.lockAspect)}
+                  aria-label={draft.lockAspect ? 'Unlock file aspect ratio' : 'Lock file aspect ratio'}
                   className={`h-9 w-9 inline-flex items-center justify-center rounded-lg border cursor-pointer ${
                     draft.lockAspect
                       ? 'bg-slate-900 border-slate-900 text-white'
@@ -214,13 +223,13 @@ export function FileSettingsModal({
                   )}
                 </button>
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <label htmlFor="file-resize-height" className="block text-xs font-medium text-slate-600 mb-1">
                     Height (px)
                   </label>
-                  <input
+                  <input id="file-resize-height"
                     type="number"
                     min={1}
-                    max={16384}
+                    max={MAX_IMAGE_SIDE}
                     value={draft.height}
                     onChange={(e) => handleHeight(e.target.value)}
                     className="w-full h-9 px-3 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg"
@@ -229,10 +238,10 @@ export function FileSettingsModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
+                <label htmlFor="file-fit-mode" className="block text-xs font-medium text-slate-600 mb-1">
                   Fit Mode
                 </label>
-                <select
+                <select id="file-fit-mode"
                   value={draft.fitMode}
                   onChange={(e) => update('fitMode', e.target.value as FitMode)}
                   className="w-full h-9 px-3 text-sm bg-white border border-slate-300 rounded-lg"
@@ -240,7 +249,7 @@ export function FileSettingsModal({
                   <option value="contain">Contain (Fit Within Box)</option>
                   <option value="cover">Cover (Fill &amp; Center Crop)</option>
                   <option value="pad">Pad (Letterbox Margin)</option>
-                  <option value="stretch">Stretch (Exact W × H)</option>
+                  <option value="stretch">Stretch (Change Ratio)</option>
                 </select>
               </div>
             </div>
@@ -248,10 +257,10 @@ export function FileSettingsModal({
 
           {draft.resizeMode === 'percentage' && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label htmlFor="file-scale-percentage" className="block text-xs font-medium text-slate-600 mb-1">
                 Scale Percentage (%)
               </label>
-              <input
+              <input id="file-scale-percentage"
                 type="number"
                 min={1}
                 max={400}
@@ -269,18 +278,18 @@ export function FileSettingsModal({
 
           {draft.resizeMode === 'max-edge' && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label htmlFor="file-max-edge" className="block text-xs font-medium text-slate-600 mb-1">
                 Max Longest Side (px)
               </label>
-              <input
+              <input id="file-max-edge"
                 type="number"
                 min={16}
-                max={16384}
+                max={MAX_IMAGE_SIDE}
                 value={draft.maxEdge}
                 onChange={(e) =>
                   update(
                     'maxEdge',
-                    Math.max(16, Math.min(16384, Number(e.target.value) || 16))
+                    Math.max(16, Math.min(MAX_IMAGE_SIDE, Number(e.target.value) || 16))
                   )
                 }
                 className="w-32 h-9 px-3 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-lg"
@@ -299,13 +308,21 @@ export function FileSettingsModal({
           </div>
         )}
 
+          {(draft.resizeMode === 'dimensions' || draft.resizeMode === 'max-edge') && (
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+              <input type="checkbox" checked={draft.noUpscale} onChange={(e) => update('noUpscale', e.target.checked)}
+                className="h-4 w-4 accent-red-700" />
+              Do not enlarge smaller images
+            </label>
+          )}
+
           {/* Transform row */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+              <label htmlFor="file-rotation" className="block text-xs font-medium text-slate-600 mb-1.5">
                 Rotation
               </label>
-              <select
+              <select id="file-rotation"
                 value={draft.rotate}
                 onChange={(e) =>
                   update('rotate', Number(e.target.value) as RotationAngle)
@@ -322,9 +339,10 @@ export function FileSettingsModal({
               <label className="block text-xs font-medium text-slate-600 mb-1.5">
                 Matte Background
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="color"
+                  aria-label="File matte background color"
                   value={
                     draft.backgroundColor === 'transparent'
                       ? '#ffffff'
@@ -336,12 +354,19 @@ export function FileSettingsModal({
                 <span className="text-xs font-mono text-slate-600">
                   {draft.backgroundColor}
                 </span>
+                {formatInfo.supportsTransparency && (
+                  <button type="button" aria-pressed={draft.backgroundColor === 'transparent'}
+                    onClick={() => update('backgroundColor', 'transparent')}
+                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs aria-pressed:bg-slate-900 aria-pressed:text-white">
+                    Transparent
+                  </button>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
           {item.useCustomSettings ? (
             <button
               type="button"
@@ -379,6 +404,6 @@ export function FileSettingsModal({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
