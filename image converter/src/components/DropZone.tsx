@@ -212,7 +212,7 @@ export function DropZone({
           </div>
 
           <p className="mt-5 text-xs text-slate-500">
-            Up to {MAX_BATCH_FILES} still images per batch · JPG, PNG, HEIC/HEIF, AVIF, and more
+            Up to {MAX_BATCH_FILES} images per batch, including one animated GIF or WebP
           </p>
         </div>
       )}

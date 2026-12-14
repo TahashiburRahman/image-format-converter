@@ -221,6 +221,11 @@ export function QueueTable({
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 font-mono tabular-nums">
                       <span>{item.originalFormat}</span>
+                      {item.animation && (
+                        <span className="rounded bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-900">
+                          Animated · {item.animation.durations.length} frames
+                        </span>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span>
                         {item.originalWidth} × {item.originalHeight} px
@@ -266,7 +271,9 @@ export function QueueTable({
                   <div className="min-w-[175px]">
                     {item.status === 'pending' && (
                       <span className="text-xs font-medium text-slate-500">
-                        Ready to convert
+                        {item.animation && effective.format !== 'gif' && effective.format !== 'webp'
+                          ? 'First frame only'
+                          : item.animation ? 'Keeps animation' : 'Ready to convert'}
                       </span>
                     )}
                     {item.status === 'processing' && (

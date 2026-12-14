@@ -48,6 +48,15 @@ export interface ConvertSettings {
 
 export type ItemStatus = 'pending' | 'processing' | 'done' | 'error';
 
+export interface ImageAnimation {
+  mime: string;
+  width: number;
+  height: number;
+  durations: number[];
+  // Total plays, or zero for infinite.
+  plays: number;
+}
+
 export interface QueueItem {
   id: string;
   file: File;
@@ -55,6 +64,7 @@ export interface QueueItem {
   originalFormat: string;
   originalSize: number;
   originalWidth: number;
+  animation?: ImageAnimation;
   originalHeight: number;
   previewUrl: string;
   status: ItemStatus;

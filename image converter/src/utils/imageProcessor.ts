@@ -1,5 +1,6 @@
 import { MAX_FILE_BYTES, validateImageDimensions } from './imageLimits.mjs';
-import type { ConvertSettings, QueueItem } from '../types/image';
+import type { ConvertSettings, ImageAnimation, QueueItem } from '../types/image';
+import { inspectAnimation } from './animationFormat.mjs';
 import {
   canvasToBlob,
   decodeTiffToCanvas,
@@ -16,6 +17,7 @@ interface LoadedSource {
   width: number;
   height: number;
   previewUrl: string;
+  animation?: ImageAnimation;
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
@@ -47,7 +49,26 @@ export async function loadImageFile(file: File): Promise<LoadedSource> {
       throw new Error('HEIC/HEIF file could not be decoded. Try a still iPhone photo or export it as JPEG on the device.');
     }
   }
-  if (ext === 'tif' || ext === 'tiff' || file.type === 'image/tiff') {
+  if (ext === 'gif' || ext === 'webp' || ['image/gif','image/webp'].includes(file.type)) {
+    const info = inspectAnimation(await file.arrayBuffer());
+    if (info) {
+      const { firstAnimationFrame, supportsAnimation } = await import('./animationConverter');
+      if (await supportsAnimation(info.mime)) {
+        return {...await canvasPreview(await firstAnimationFrame(file,info.mime)),animation:info};
+      }
+      // createImageBitmap picks the first frame for an animated image.
+      const bitmap = await createImageBitmap(file);
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width=info.width; canvas.height=info.height;
+        const ctx=canvas.getContext('2d');
+        if (!ctx) throw new Error('Could not create an animation preview.');
+        ctx.drawImage(bitmap,0,0);
+        return {...await canvasPreview(canvas),animation:info};
+      } finally { bitmap.close(); }
+    }
+  }
+  if (ext === 'tif' || ext === 'tiff'  || file.type === 'image/tiff') {
     return canvasPreview(decodeTiffToCanvas(await file.arrayBuffer()));
   }
 
@@ -382,7 +403,7 @@ export async function processImageItem(
   if (settings.resizeMode === 'target-size' && !formatInfo.supportsQuality) {
     throw new Error('Target size needs JPEG, WebP, AVIF, or HEIC. Change the format or resize by dimensions.');
   }
-  const oriented = createOrientedCanvas(img, srcW, srcH, settings);
+
   const needsOpaqueBackground =
     !formatInfo.supportsTransparency ||
     (settings.resizeMode === 'dimensions' &&
@@ -395,12 +416,24 @@ export async function processImageItem(
       : settings.backgroundColor
     : null;
 
-  const outCanvas = drawResizedRegion(
-    oriented,
-    target,
-    settings.smoothing,
-    fillColor
-  );
+  const render = (source: CanvasImageSource) => {
+    const oriented = createOrientedCanvas(source,srcW,srcH,settings);
+    try {
+      return drawResizedRegion(oriented,target,settings.smoothing,fillColor);
+    } finally { oriented.width=0; oriented.height=0; }
+  };
+  if (item.animation && (settings.format==='gif' || settings.format==='webp')) {
+    if (settings.resizeMode==='target-size') {
+      throw new Error('Target KB is not available for animations. Use Dimensions or Original Size to keep all frames.');
+    }
+    const {convertAnimation} = await import('./animationConverter');
+    const blob=await convertAnimation(item.file,item.animation,settings.format,target.width,target.height,
+      Math.max(0.01,Math.min(1,settings.quality/100)),render);
+    return {blob,url:URL.createObjectURL(blob),size:blob.size,width:target.width,height:target.height,
+      filename:buildOutputFilename(item.name,settings.format,target.width,target.height,settings.filenameSuffix),
+      processingMs:Math.max(1,Math.round(performance.now()-start))};
+  }
+  const outCanvas = render(img);
 
   let blob: Blob;
   let finalW = outCanvas.width;
@@ -484,7 +517,8 @@ export async function processImageItem(
     filename,
     processingMs,
     warning: settings.resizeMode === 'target-size' && blob.size > Math.max(5, settings.targetKb) * 1024
-      ? 'Above target size. Try smaller dimensions.' : undefined,
+      ? 'Above target size. Try smaller dimensions.'
+      : item.animation ? 'Saved the first frame only. Choose GIF or WebP to keep the animation.' : undefined,
   };
 }
 

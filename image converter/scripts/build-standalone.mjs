@@ -42,8 +42,9 @@ How to run 100% offline on your PC (No internet or AI Studio required):
 Notes:
 - All conversion, resizing, compression, and ZIP creation run strictly inside your browser.
 - Supported inputs: HEIC/HEIF still photos, PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
-- Supported outputs: WebP, PNG, JPG, AVIF, HEIC (HEIF container), GIF (single frame), ICO (single or multi-size), BMP, TIFF, SVG.
-- Exports are re-encoded from pixels; source metadata and animation are not preserved.
+- Supported outputs: WebP, PNG, JPG, AVIF, HEIC (HEIF container), GIF, ICO (single or multi-size), BMP, TIFF, SVG.
+- Animated GIF and WebP preserve animation when exported to either of those formats with ImageDecoder support; other outputs from these files save the first frame.
+- Exports are re-encoded from pixels without source metadata.
 - SVG export wraps PNG pixels; it does not create editable vectors.
 - See third-party/ for codec notices, source, and relinking instructions.
 - Up to 20 images per batch, processed one at a time. No daily quota.

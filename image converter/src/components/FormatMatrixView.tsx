@@ -90,7 +90,7 @@ export function FormatMatrixView({ capabilities }: FormatMatrixViewProps) {
           Supported Input Formats
         </h3>
         <p className="mt-1.5 text-sm text-slate-600">
-          Choose HEIC, HEIF, PNG, JPG/JPEG, WebP, AVIF, GIF, BMP, ICO, SVG, or TIFF. Export is still-image only; animation, source EXIF, and GPS metadata are not copied.
+          Choose HEIC, HEIF, PNG, JPG/JPEG, WebP, AVIF, GIF, BMP, ICO, SVG, or TIFF. GIF and WebP keep animation in compatible browsers when you export to either of those formats. Other exports from an animated GIF or WebP use the first frame. Source EXIF and GPS metadata are not copied.
         </p>
       </div>
     </div>

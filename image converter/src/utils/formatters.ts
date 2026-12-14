@@ -14,7 +14,7 @@ export const FORMAT_LIST: FormatInfo[] = [
     mime: 'image/webp',
     supportsQuality: true,
     supportsTransparency: true,
-    description: 'Modern web format with superior lossy and lossless compression.',
+    description: 'Web-friendly images and animations. Animated export uses quality control but not Target KB.',
   },
   {
     id: 'png',
@@ -59,7 +59,7 @@ export const FORMAT_LIST: FormatInfo[] = [
     mime: 'image/gif',
     supportsQuality: false,
     supportsTransparency: true,
-    description: 'Single frame with up to 256 colors and binary transparency. Does not preserve animation.',
+    description: 'Still or animated, up to 256 colors per frame with single-bit transparency.',
   },
   {
     id: 'ico',

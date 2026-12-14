@@ -128,6 +128,7 @@ export default function App() {
       const loaded: QueueItem[] = [];
       const errors: string[] = [];
       let skippedAtLimit = 0;
+      let hasAnimation = itemsRef.current.some(item => Boolean(item.animation));
 
       for (const [index, file] of valid.entries()) {
         if (loaded.length >= remaining) {
@@ -136,6 +137,11 @@ export default function App() {
         }
         try {
           const info = await loadImageFile(file);
+          if (hasAnimation && info.animation) {
+            URL.revokeObjectURL(info.previewUrl);
+            throw new Error('Add only one animated GIF or WebP at a time.');
+          }
+          hasAnimation ||= Boolean(info.animation);
           loaded.push({
             id: createItemId(),
             file,
@@ -143,6 +149,7 @@ export default function App() {
             originalFormat: detectInputFormat(file),
             originalSize: file.size,
             originalWidth: info.width,
+            animation: info.animation,
             originalHeight: info.height,
             previewUrl: info.previewUrl,
             status: 'pending',
@@ -554,6 +561,7 @@ export default function App() {
             <a href="./heic-to-jpg/" className="text-red-800 hover:underline">HEIC to JPG</a>
             <a href="./jpg-to-heic/" className="text-red-800 hover:underline">JPG to HEIC</a>
             <a href="./avif-to-png/" className="text-red-800 hover:underline">AVIF to PNG</a>
+            <a href="./animation-demo/" className="text-red-800 hover:underline">Animated GIF ↔ WebP demo</a>
           </nav>
         )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">

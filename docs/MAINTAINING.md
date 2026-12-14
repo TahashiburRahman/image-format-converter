@@ -12,6 +12,7 @@ HEIC/HEIF stills and non-native AVIF inputs use a lazy-loaded local decoder; HEI
 - Run the [offline Chromium smoke test](../image%20converter/README.md#develop) after building. For a native release, also try file picking, one conversion, and a saved output on the actual platform before claiming native runtime support.
 - Also run `python tests/smoke_heif.py /path/to/chromium` in the app directory after building. It exercises real synthetic HEIC/HEIF bytes, corrupt-file handling, offline downloads, and the Android-style content security policy.
 - Run `python tests/smoke_roundtrip.py /path/to/chromium` to verify the 10-format round trip in the offline UI without native AVIF.
+- For animation changes, run `python tests/smoke_animation.py /path/to/chromium --stress`. Inspect frame counts, timing and repeats in both output formats.
 - GitHub Actions deploys the web app to this repository's GitHub Pages project path. It does not touch other GitHub Pages repositories.
 - The root `image converter.zip` is the app source snapshot, not a runtime. Rebuild it from the tracked files under `image converter/` with those paths relative to that directory. Never include dependencies, generated builds, or signing keys.
 - The Windows launcher is intentionally thin and opens the adjacent offline HTML in the default browser. On Linux x64, run `bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip'` with GNU binutils, unzip and Python 3. The package is unsigned; use the browser version if your device doesn't trust it.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+- Convert animated GIF to animated WebP and back, including frame order, delays, transparency and loop intent. GIF rounds delays to 10 ms and reduces color and alpha precision.
+- Limit animation inputs to one at a time, 16 MiB, 120 frames, 2.1 MP per frame and 72 MP total. Target KB remains still-only.
+- Show whether the selected output keeps the animation or saves just the first frame. Add a browser-recorded README demo.
+
 ## 1.1.2
 
 - Export HEIF images as .heic, and import and export AVIF with local fallbacks when the browser cannot do either natively.
