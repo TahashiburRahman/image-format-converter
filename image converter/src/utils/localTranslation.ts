@@ -58,7 +58,8 @@ async function preserveLineStructure(text: string, convert: (value: string) => P
   return out.join('\n');
 }
 
-export function prepareLocalTranslation(sourceLanguage: string, hints: string[], signal: AbortSignal): TranslationJob {
+type LocalBangla = { translate(text: string): Promise<string>; close(): void };
+export function prepareLocalTranslation(sourceLanguage: string, hints: string[], signal: AbortSignal, localBangla?: LocalBangla): TranslationJob {
   const browser = (globalThis as typeof globalThis & { Translator?: TranslatorAPI }).Translator;
   const src = normalize(sourceLanguage);
   const hintLanguages = [...new Set(hints.map(normalize))];
@@ -79,7 +80,7 @@ export function prepareLocalTranslation(sourceLanguage: string, hints: string[],
     return sessions.get(key)!;
   }
   const warm = src === 'auto' && hintLanguages.length > 1 ? hintLanguages : src === 'auto' ? ['en', 'bn'] : [src];
-  for (const source of warm) for (const target of targets) if (source !== target) void session(source,target);
+  for (const source of warm) for (const target of targets) if (source !== target && !(localBangla && source==='en' && target==='bn')) void session(source,target);
   return {
     async translate(text, onField) {
       signal.throwIfAborted();
@@ -96,10 +97,15 @@ export function prepareLocalTranslation(sourceLanguage: string, hints: string[],
       async function convertRun(from: string, target: Target, value: string) {
         const core = value.trim();
         if (from === target || !core || !/\p{L}/u.test(core)) return value;
-        const engine = await session(from,target);
-        signal.throwIfAborted();
-        if (!engine) throw new Error('Missing language model');
-        const translated = (await engine.translate(core, { signal })).trim();
+        let translated: string;
+        if (localBangla && from==='en' && target==='bn') {
+          translated = (await localBangla.translate(core)).trim();
+        } else {
+          const engine = await session(from,target);
+          signal.throwIfAborted();
+          if (!engine) throw new Error('Missing language model');
+          translated = (await engine.translate(core, { signal })).trim();
+        }
         signal.throwIfAborted();
         if (!translated) throw new Error('Empty translation');
         // A missing/no-op English→Bangla model must not fill the Bangla box
@@ -125,6 +131,7 @@ export function prepareLocalTranslation(sourceLanguage: string, hints: string[],
       }
       const [bn, en] = await Promise.allSettled([publish('bn'), publish('en')]);
       signal.throwIfAborted();
+      if (localBangla && bn.status==='rejected') throw bn.reason;
       const bangla = bn.status === 'fulfilled' ? bn.value : undefined;
       const english = en.status === 'fulfilled' ? en.value : undefined;
       return {
@@ -137,6 +144,7 @@ export function prepareLocalTranslation(sourceLanguage: string, hints: string[],
     close() {
       if (closed) return;
       closed = true;
+      localBangla?.close();
       for (const pending of sessions.values()) void pending.then(value => { try { value?.destroy(); } catch { /* Already destroyed by cancellation. */ } });
     },
   };

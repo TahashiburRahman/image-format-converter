@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { TranslationJob } from '../utils/localTranslation';
+import { prepareLocalTranslation, type TranslationJob } from '../utils/localTranslation';
+import { createBanglaModel } from '../utils/banglaModel';
 import { OcrGrammarReview } from './OcrGrammarReview';
 import ocrLanguages from '../../ocr-languages.json';
 import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visionReading';
@@ -36,6 +37,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const [translationStatus, setTranslationStatus] = useState('');
   const [translationSource, setTranslationSource] = useState('ocr');
   const [translating, setTranslating] = useState(false);
+  const [downloadedBanglaEnabled,setDownloadedBanglaEnabled]=useState(false);
   const [bnGrammarTarget, setBnGrammarTarget] = useState<HTMLDivElement | null>(null);
   const [enGrammarTarget, setEnGrammarTarget] = useState<HTMLDivElement | null>(null);
   const activeTranslation = useRef<AbortController | null>(null);
@@ -115,7 +117,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     releaseWarmup();
     // The picker can consume the click's transient activation. Start any
     // first-time local model download first; no image or text is sent to it.
-    if (translate && !activeTranslation.current && (!outputRef.current.trim() || autoRevision.current === outputRevision.current)) {
+    if (translate && !downloadedBanglaEnabled && !activeTranslation.current && (!outputRef.current.trim() || autoRevision.current === outputRevision.current)) {
       const run = new AbortController();
       const job = translate(modelSource(), chosen.languages, run.signal);
       warming.current = { run, job, timer: setTimeout(releaseWarmup,90_000) };
@@ -287,17 +289,27 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
       }
     }
   }
-  function prepareTranslation(automatic = false) {
+  function prepareTranslation(automatic = false, forceLocal = false) {
     if (!translate || activeTranslation.current) return;
-    const warm = automatic ? warming.current : null;
+    const requestedLocal=(forceLocal || downloadedBanglaEnabled) && location.protocol!=='file:';
+    const warm = automatic && !requestedLocal ? warming.current : null;
     if (warm) { warming.current = null; clearTimeout(warm.timer); }
     else releaseWarmup();
     const run = warm?.run ?? new AbortController();
-    const job = warm?.job ?? translate(modelSource(), chosen.languages, run.signal);
+    const localBangla=requestedLocal?createBanglaModel(run.signal,(report)=>{
+      if(activeTranslation.current!==run)return;
+      if (report.status==='ready') {
+        setDownloadedBanglaEnabled(true);
+        setTranslationStatus('Bangla model ready. Translating on this device…');
+      } else setTranslationStatus(`Downloading the optional Bangla model… ${(report.bytes/1024/1024).toFixed(1)} MB received`);
+    }):undefined;
+    const job = localBangla
+      ? prepareLocalTranslation(forceLocal?'auto':modelSource(),chosen.languages,run.signal,localBangla)
+      : warm?.job ?? translate(modelSource(), chosen.languages, run.signal);
     activeTranslation.current = run;
     setTranslating(true);
     setTranslationStatus('Preparing on-device translation…');
-    return { run, job, bnRevision: banglaRevision.current, enRevision: englishRevision.current,
+    return { run, job, requestedLocal, bnRevision: banglaRevision.current, enRevision: englishRevision.current,
       preserveBn: automatic && banglaOrigin === 'Edited', preserveEn: automatic && englishOrigin === 'Edited' };
   }
   async function finishTranslation(sourceText: string, prepared: NonNullable<ReturnType<typeof prepareTranslation>>) {
@@ -308,7 +320,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
         cancelTranslation();
         setTranslationStatus('On-device translation timed out. Your text was kept.');
       }
-    }, 120_000);
+    }, prepared.requestedLocal ? 420_000 : 120_000);
     try {
       if (activeTranslation.current !== run) return;
       if (banglaOrigin !== 'Edited' && banglaRevision.current === bnRevision) { setBangla(''); setBanglaOrigin(''); }
@@ -352,6 +364,11 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     if (!outputRef.current.trim()) return;
     const prepared = prepareTranslation();
     if (prepared) void finishTranslation(outputRef.current, prepared);
+  }
+  function translateWithBanglaDownload() {
+    if(!outputRef.current.trim())return;
+    const prepared=prepareTranslation(false,true);
+    if(prepared)void finishTranslation(outputRef.current,prepared);
   }
   function cancelTranslation() {
     const run = activeTranslation.current;
@@ -506,6 +523,12 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
               </div>
             </div>
             <p role="status" className="min-h-5 text-sm text-slate-700">{translationStatus}</p>
+            {/[A-Za-z]/.test(output) && location.protocol!=='file:' && (
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+                <button type="button" disabled={loading || translating} onClick={translateWithBanglaDownload} className={button}>{downloadedBanglaEnabled ? 'Translate with the downloaded Bangla model' : 'Download English to Bangla model'}</button>
+                <p className="text-xs text-slate-600">Free and on-device. First use can download about 51 MB; Wi-Fi recommended. This extra model translates English into Bangla, not the reverse. Your text is not uploaded.</p>
+              </div>
+            )}
             {output.trim() && !bangla.trim() && translationStatus && !translating && (
               <p className="text-xs text-slate-600">Need a cloud alternative? Copy the OCR text yourself, then paste it in <a className="underline" target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=auto&amp;tl=bn&amp;op=translate">Google Translate</a>. LocalConvert does not send your text there.</p>
             )}

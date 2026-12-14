@@ -2,6 +2,8 @@
 
 ## Toolbox v1.0.0
 
+- Remove icon-only gutter noise from supported numbered screenshots in mixed-language OCR. Add an optional, downloaded English-to-Bangla model for browsers without native translation.
+
 - Reduce first-load OCR data with compressed engine delivery and faster standard language models. Show download progress and keep the first readable result if an optional pass times out.
 
 - Keep Convert & Resize and Image to Text up front and add a searchable All Tools directory.

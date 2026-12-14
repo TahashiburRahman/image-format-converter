@@ -21,8 +21,8 @@ function withoutIconGutter(page: Page): PageReading {
   if (!page.blocks || !raw) return original;
   const lines = page.blocks.flatMap(block => block.paragraphs.flatMap(p => p.lines));
   const numbered = lines.flatMap(line => {
-    const match = /^(\d{1,3})[.)]\s+\S/u.exec(line.text.trim());
-    return match ? [{ ...line, number: Number(match[1]) }] : [];
+    const match = /^(\d{1,3})([.),])\s+\S/u.exec(line.text.trim());
+    return match ? [{ ...line, number: Number(match[1]), delimiter: match[2] }] : [];
   }).sort((a, b) => a.bbox.y0 - b.bbox.y0);
   if (numbered.length < 5) return original;
   const tallest = Math.max(...numbered.map(line => line.bbox.y1 - line.bbox.y0));
@@ -39,13 +39,27 @@ function withoutIconGutter(page: Page): PageReading {
   }).map(line => line.text.trim()));
   if (!stray.size) return original;
   const rows = raw.split('\n');
-  const remaining = rows.filter(row => !stray.has(row.trim()));
+  const frequencies = new Map<string, number>();
+  for (const row of rows) {
+    const text = row.trim();
+    frequencies.set(text, (frequencies.get(text) ?? 0) + 1);
+  }
+  const remaining = rows.filter(row => !stray.has(row.trim()) || frequencies.get(row.trim()) !== 1);
   if (remaining.length === rows.length) return original;
-  const candidates = new Map(numbered.map(line => {
+  const normalized = new Map<string, string>();
+  const periodCount = numbered.filter(line => line.delimiter === '.').length;
+  const candidates = new Map(numbered.map((line, index) => {
+    const rawLine = line.text.trim();
+    // A single comma between period-numbered neighbors in this already
+    // verified list is usually a period misread. Don't change comma lists.
+    const text = line.delimiter === ',' && periodCount === numbered.length - 1 &&
+      numbered[index - 1]?.delimiter === '.' && numbered[index + 1]?.delimiter === '.' &&
+      frequencies.get(rawLine) === 1 ? rawLine.replace(/^(\d{1,3}),/u, '$1.') : rawLine;
+    if (text !== rawLine) normalized.set(rawLine, text);
     // The item number is usually clear even when the file name isn't.
     const words = line.words.slice(1);
     return [line.number, {
-      text: line.text.trim(),
+      text,
       bodyBounds: words.length ? {
         x0: Math.min(...words.map(word => word.bbox.x0)), y0: Math.min(...words.map(word => word.bbox.y0)),
         x1: Math.max(...words.map(word => word.bbox.x1)), y1: Math.max(...words.map(word => word.bbox.y1)),
@@ -53,7 +67,7 @@ function withoutIconGutter(page: Page): PageReading {
       confidence: words.length ? words.reduce((total, word) => total + word.confidence, 0) / words.length : line.confidence,
     }];
   }));
-  return { ...original, numbered: candidates, text: remaining.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+  return { ...original, numbered: candidates, text: remaining.map(row => normalized.get(row.trim()) ?? row).join('\n').replace(/\n{3,}/g, '\n\n').trim() };
 }
 
 function closeTranscription(original: string, candidate: string) {
