@@ -10,7 +10,7 @@ An offline Android WebView wrapper around the same single-file LocalConvert app.
 4. From the repository root:
 
 ```sh
-bash android/build.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' LocalConvert-Android-1.1.1.apk
+bash android/build.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' LocalConvert-Android-1.1.2.apk
 ```
 
 The build checks APK signature, alignment, and manifest metadata. Those checks do not replace installing and exercising the file chooser and export on an Android device.

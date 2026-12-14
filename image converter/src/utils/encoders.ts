@@ -1,4 +1,5 @@
 import { validateImageDimensions } from './imageLimits.mjs';
+import { canUseLocalExport } from './localExport';
 import UTIF from 'utif2';
 import type { BrowserCapabilities } from '../types/image';
 
@@ -64,7 +65,7 @@ export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> 
     canDecodeAvif(),
   ]);
 
-  return { webp, avif, avifDecode };
+  return { webp, avif, avifDecode, localExport: canUseLocalExport() };
 }
 
 /**

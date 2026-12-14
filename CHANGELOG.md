@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2
+
+- Export HEIF images as .heic, and import and export AVIF with local fallbacks when the browser cannot do either natively.
+- Add single-frame GIF export. All ten listed formats now accept input and produce output.
+- Put detected input beside the output picker without adding a tab. Test both directions from the offline UI.
+
+- Add three static conversion guides, a sitemap, and direct links with the output preselected.
+
 ## 1.1.1
 
 - Import HEIC/HEIF still photos locally and convert them to JPEG, PNG, or any other supported output. No new output format.

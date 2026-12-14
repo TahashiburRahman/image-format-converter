@@ -131,7 +131,7 @@ export function FileSettingsModal({
                   <option
                     key={fmt.id}
                     value={fmt.id}
-                    disabled={fmt.id === 'avif' && !capabilities.avif}
+                    disabled={((fmt.id === 'avif' && !capabilities.avif) || fmt.id === 'heic' || fmt.id === 'gif') && !capabilities.localExport}
                   >
                     {fmt.label} (.{fmt.ext})
                   </option>

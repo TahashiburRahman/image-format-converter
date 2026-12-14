@@ -49,11 +49,17 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('converter');
   const [globalSettings, setGlobalSettings] =
-    useState<ConvertSettings>(DEFAULT_SETTINGS);
+    useState<ConvertSettings>(() => {
+      const to = new URLSearchParams(window.location.search).get('to');
+      return to === 'jpeg' || to === 'heic' || to === 'png'
+        ? { ...DEFAULT_SETTINGS, format: to }
+        : DEFAULT_SETTINGS;
+    });
   const [items, setItems] = useState<QueueItem[]>([]);
   const [capabilities, setCapabilities] = useState<BrowserCapabilities>({
     webp: true,
     avif: false,
+    localExport: false,
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -430,8 +436,13 @@ export default function App() {
                     : 'Convert images. Keep them yours.'}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
-                  Convert formats, resize batches by pixels, percentage, or target KB, and export everything locally as a ZIP without uploading a single byte.
+                  Add your images, pick what to save them as, and download one file or an entire batch.
                 </p>
+                <ul aria-label="LocalConvert benefits" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
+                  <li><span aria-hidden="true" className="text-red-700">✓ </span> No uploads</li>
+                  <li><span aria-hidden="true" className="text-red-700">✓ </span> No daily quota</li>
+                  <li><span aria-hidden="true" className="text-red-700">✓ </span> No account</li>
+                </ul>
               </div>
 
               {doneItems.length > 0 && (
@@ -487,6 +498,7 @@ export default function App() {
               onChange={handleGlobalSettingsChange}
               capabilities={capabilities}
               totalCount={items.length}
+              inputFormats={[...new Set(items.map(item => item.originalFormat))]}
               doneCount={doneItems.length}
               isProcessing={isProcessing}
               onConvertAll={() => void runConversion(itemsRef.current.map((item) => item.id))}
@@ -523,6 +535,14 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
+        {import.meta.env.MODE !== 'standalone' && !isOfflineFileProtocol && (
+          <nav aria-label="Conversion guides" className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <span className="font-semibold text-slate-600">Conversion guides</span>
+            <a href="./heic-to-jpg/" className="text-red-800 hover:underline">HEIC to JPG</a>
+            <a href="./jpg-to-heic/" className="text-red-800 hover:underline">JPG to HEIC</a>
+            <a href="./avif-to-png/" className="text-red-800 hover:underline">AVIF to PNG</a>
+          </nav>
+        )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>
             LocalConvert · Client-side image conversion &amp; bulk resizing

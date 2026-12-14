@@ -1,5 +1,7 @@
 import {
   Archive,
+  ArrowRight,
+  Image as ImageIcon,
   ChevronDown,
   ChevronUp,
   FlipHorizontal2,
@@ -27,6 +29,7 @@ interface BatchToolbarProps {
   onChange: (next: ConvertSettings) => void;
   capabilities: BrowserCapabilities;
   totalCount: number;
+  inputFormats: string[];
   doneCount: number;
   isProcessing: boolean;
   onConvertAll: () => void;
@@ -41,6 +44,7 @@ export function BatchToolbar({
   onChange,
   capabilities,
   totalCount,
+  inputFormats,
   doneCount,
   isProcessing,
   onConvertAll,
@@ -52,6 +56,8 @@ export function BatchToolbar({
   const [showAdvanced, setShowAdvanced] = useState(defaultExpandedOptions);
 
   const activeFormat = FORMAT_MAP[settings.format];
+  const sourceLabel = inputFormats.length === 0 ? 'Add images' : inputFormats.length > 2
+    ? 'Mixed formats' : inputFormats.join(' + ');
 
   const update = <K extends keyof ConvertSettings>(
     key: K,
@@ -115,33 +121,36 @@ export function BatchToolbar({
       {/* Top Row: Format + Quality + Primary Batch Actions */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-end gap-4">
-          <div className="min-w-[160px]">
-            <label
-              htmlFor="global-output-format"
-              className="block text-xs font-medium text-slate-600 mb-1.5"
-            >
-              Output Format
-            </label>
-            <select
-              id="global-output-format"
-              value={settings.format}
-              onChange={(e) => update('format', e.target.value as OutputFormat)}
-              className="w-full h-10 px-3 text-sm font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
-            >
-              {FORMAT_LIST.map((fmt) => {
-                const unsupportedAvif = fmt.id === 'avif' && !capabilities.avif;
-                return (
-                  <option
-                    key={fmt.id}
-                    value={fmt.id}
-                    disabled={unsupportedAvif}
-                  >
-                    {fmt.label} (.{fmt.ext})
-                    {unsupportedAvif ? ' — Unsupported in browser' : ''}
-                  </option>
-                );
-              })}
-            </select>
+          <div className="format-route sm:col-span-2" aria-label="Conversion direction">
+            <div className="format-route-source min-w-0">
+              <span className="format-route-label">Detected input</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <ImageIcon aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
+                <span className="truncate text-sm font-semibold text-slate-900" title={inputFormats.join(', ')}>
+                  {sourceLabel}
+                </span>
+              </div>
+            </div>
+            <span className="format-route-arrow" aria-hidden="true"><ArrowRight className="size-4" /></span>
+            <div className="min-w-0">
+              <label htmlFor="global-output-format" className="format-route-label">Save as</label>
+              <select
+                id="global-output-format"
+                aria-label="Output Format"
+                value={settings.format}
+                onChange={(e) => update('format', e.target.value as OutputFormat)}
+                className="w-full h-9 px-2 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-700"
+              >
+                {FORMAT_LIST.map((fmt) => {
+                  const unsupported = (((fmt.id === 'avif' && !capabilities.avif) || fmt.id === 'heic' || fmt.id === 'gif') && !capabilities.localExport) || (fmt.id === 'webp' && !capabilities.webp);
+                  return (
+                    <option key={fmt.id} value={fmt.id} disabled={unsupported}>
+                      {fmt.label} (.{fmt.ext}){unsupported ? ' — Unsupported in browser' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           </div>
 
           {activeFormat.supportsQuality &&

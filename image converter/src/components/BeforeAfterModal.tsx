@@ -49,6 +49,9 @@ export function BeforeAfterModal({
               {hasOutput &&
                 `  →  Output: ${item.outputFormat?.toUpperCase()} · ${item.outputWidth} × ${item.outputHeight} px · ${formatBytes(item.outputSize ?? 0)} (${savings?.label})`}
             </p>
+              {(item.outputFormat === 'heic' || item.outputFormat === 'avif') && hasOutput && (
+                <p className="text-xs text-slate-600">Preview shows resized pixels before encoding. Download the file to inspect compression.</p>
+              )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

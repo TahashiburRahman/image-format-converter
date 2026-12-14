@@ -10,6 +10,7 @@ import {
 } from './encoders';
 import { buildOutputFilename, detectInputFormat, FORMAT_MAP } from './formatters';
 import { decodeHeifToCanvas } from './heifDecoder';
+import { encodeLocal } from './localExport';
 
 interface LoadedSource {
   width: number;
@@ -63,6 +64,9 @@ export async function loadImageFile(file: File): Promise<LoadedSource> {
     };
   } catch (err) {
     URL.revokeObjectURL(objectUrl);
+    if (ext === 'avif' || file.type === 'image/avif') {
+      return canvasPreview(await decodeHeifToCanvas(file));
+    }
     throw err;
   }
 }
@@ -306,6 +310,16 @@ function drawResizedRegion(
   return outCanvas;
 }
 
+async function encodeRaster(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {
+  if (mime === 'image/heic') return encodeLocal(canvas, 'heic', quality);
+  if (mime === 'image/gif') return encodeLocal(canvas, 'gif');
+  if (mime === 'image/avif') {
+    try { return await canvasToBlob(canvas, mime, quality); }
+    catch { return encodeLocal(canvas, 'avif', quality); }
+  }
+  return canvasToBlob(canvas, mime, quality);
+}
+
 async function encodeWithTargetSize(
   canvas: HTMLCanvasElement,
   mime: string,
@@ -313,23 +327,23 @@ async function encodeWithTargetSize(
 ): Promise<Blob> {
   let low = 0.08;
   let high = 0.98;
-  let bestBlob = await canvasToBlob(canvas, mime, 0.85);
+  let bestBlob = await encodeRaster(canvas, mime, 0.85);
 
   if (bestBlob.size <= targetBytes) {
     // Try pushing quality higher first
-    const maxBlob = await canvasToBlob(canvas, mime, high);
+    const maxBlob = await encodeRaster(canvas, mime, high);
     if (maxBlob.size <= targetBytes) return maxBlob;
   }
 
-  let fallbackBlob = await canvasToBlob(canvas, mime, low);
+  let fallbackBlob = await encodeRaster(canvas, mime, low);
   if (fallbackBlob.size > targetBytes) {
     return fallbackBlob;
   }
 
   bestBlob = fallbackBlob;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (mime === 'image/heic' || mime === 'image/avif' ? 4 : 8); i++) {
     const mid = (low + high) / 2;
-    const candidate = await canvasToBlob(canvas, mime, mid);
+    const candidate = await encodeRaster(canvas, mime, mid);
     if (candidate.size <= targetBytes) {
       bestBlob = candidate;
       low = mid;
@@ -366,7 +380,7 @@ export async function processImageItem(
   validateImageDimensions(target.width, target.height, 'Output image');
   const formatInfo = FORMAT_MAP[settings.format];
   if (settings.resizeMode === 'target-size' && !formatInfo.supportsQuality) {
-    throw new Error('Target size needs JPEG, WebP, or AVIF. Change the format or resize by dimensions.');
+    throw new Error('Target size needs JPEG, WebP, AVIF, or HEIC. Change the format or resize by dimensions.');
   }
   const oriented = createOrientedCanvas(img, srcW, srcH, settings);
   const needsOpaqueBackground =
@@ -442,7 +456,7 @@ export async function processImageItem(
     const qualityArg = formatInfo.supportsQuality
       ? Math.max(0.01, Math.min(1, settings.quality / 100))
       : undefined;
-    blob = await canvasToBlob(outCanvas, formatInfo.mime, qualityArg);
+    blob = await encodeRaster(outCanvas, formatInfo.mime, qualityArg);
   }
 
   const filename = buildOutputFilename(
@@ -453,7 +467,12 @@ export async function processImageItem(
     settings.filenameSuffix
   );
 
-  const url = URL.createObjectURL(blob);
+  // Preview the rendered pixels even when the browser cannot display the output format.
+  // Downloads still use the actual encoded blob.
+  const preview = settings.format === 'heic' || settings.format === 'avif'
+    ? await canvasToBlob(outCanvas, 'image/png')
+    : blob;
+  const url = URL.createObjectURL(preview);
   const processingMs = Math.max(1, Math.round(performance.now() - start));
 
   return {

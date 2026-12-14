@@ -12,7 +12,7 @@ async function codec() {
   // This is pinned application code, not user input. The file bytes are
   // transferred separately; no user data becomes part of a script.
   const bootstrap = `
-self.onmessage = ({data: {bytes}}) => {
+self.onmessage = ({data: {bytes, extension}}) => {
   const raw = atob(${JSON.stringify(wasm.split(',')[1])});
   const localWasmBytes = Uint8Array.from(raw, char => char.charCodeAt(0));
   var Module = {
@@ -23,8 +23,8 @@ self.onmessage = ({data: {bytes}}) => {
     onAbort() { self.postMessage({error: true}); },
     onRuntimeInitialized() {
       try {
-        Module.FS.writeFile('/input.heic', new Uint8Array(bytes));
-        const status = Module.callMain(['--quiet', '--png-compression-level', '2', '/input.heic', '/converted.png']);
+        Module.FS.writeFile('/input.' + extension, new Uint8Array(bytes));
+        const status = Module.callMain(['--quiet', '--png-compression-level', '2', '/input.' + extension, '/converted.png']);
         if (status) throw new Error('Decoder rejected input');
         const files = Module.FS.readdir('/').filter(name => /^converted(?:-[0-9]+)?[.]png$/.test(name));
         if (files.length !== 1) throw new Error('Only single-image HEIC/HEIF files are supported');
@@ -59,7 +59,7 @@ export async function decodeHeifToCanvas(file: File): Promise<HTMLCanvasElement>
       };
       decoder.onerror = () => { finish(); error(); };
       decoder.onmessageerror = () => { finish(); error(); };
-      try { decoder.postMessage({ bytes }, [bytes]); }
+      try { decoder.postMessage({ bytes, extension: (file.type === 'image/avif' || /[.]avif$/i.test(file.name)) ? 'avif' : 'heic' }, [bytes]); }
       catch { finish(); error(); }
     });
     const preview = URL.createObjectURL(new Blob([png], { type: 'image/png' }));

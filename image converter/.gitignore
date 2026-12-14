@@ -5,3 +5,4 @@ public/LocalConvert-Offline-Standalone.zip
 .env
 .env.*
 public/third-party/
+codecs/**/target/

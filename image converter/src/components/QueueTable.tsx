@@ -248,7 +248,7 @@ export function QueueTable({
                     >
                       {FORMAT_LIST.map((fmt) => {
                         const disabled =
-                          (fmt.id === 'avif' && !capabilities.avif) || (fmt.id === 'webp' && !capabilities.webp);
+                          (((fmt.id === 'avif' && !capabilities.avif) || fmt.id === 'heic' || fmt.id === 'gif') && !capabilities.localExport) || (fmt.id === 'webp' && !capabilities.webp);
                         return (
                           <option key={fmt.id} value={fmt.id} disabled={disabled}>
                             {fmt.label}

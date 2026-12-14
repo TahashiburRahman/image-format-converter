@@ -13,10 +13,15 @@ fs.mkdirSync(noticesDir, { recursive: true });
 fs.copyFileSync(path.join(heifPackage, 'LICENSE'), path.join(noticesDir, 'HEIF-CODEC-LICENSE.txt'));
 fs.copyFileSync(path.join(heifPackage, 'THIRD-PARTY-NOTICES.md'), path.join(noticesDir, 'HEIF-CODEC-NOTICES.md'));
 fs.copyFileSync(path.join(rootDir, 'THIRD-PARTY.md'), path.join(noticesDir, 'SOURCE-AND-RELINK.md'));
+const encoderLicences = path.join(rootDir, 'codecs/heif-avif/licenses');
+for (const license of fs.readdirSync(encoderLicences)) {
+  fs.copyFileSync(path.join(encoderLicences, license), path.join(noticesDir, 'ENCODER-' + license));
+}
+fs.copyFileSync(path.join(rootDir, 'node_modules/gifenc/LICENSE.md'), path.join(noticesDir, 'GIFENC-LICENSE.md'));
 const zipPath = path.join(publicDir, 'LocalConvert-Offline-Standalone.zip');
 
 console.log('Building standalone single-file offline bundle...');
-await build({ configFile: path.join(rootDir, 'vite.config.standalone.ts') });
+await build({ mode: 'standalone', configFile: path.join(rootDir, 'vite.config.standalone.ts') });
 
 const builtHtmlPath = path.join(standaloneOutDir, 'index.html');
 if (!fs.existsSync(builtHtmlPath)) {
@@ -37,7 +42,7 @@ How to run 100% offline on your PC (No internet or AI Studio required):
 Notes:
 - All conversion, resizing, compression, and ZIP creation run strictly inside your browser.
 - Supported inputs: HEIC/HEIF still photos, PNG, JPG, WebP, AVIF, GIF, BMP, ICO, TIFF, SVG.
-- Supported outputs: WebP, PNG, JPG, AVIF (on supported browsers), ICO (single or multi-size), BMP, TIFF, SVG.
+- Supported outputs: WebP, PNG, JPG, AVIF, HEIC (HEIF container), GIF (single frame), ICO (single or multi-size), BMP, TIFF, SVG.
 - Exports are re-encoded from pixels; source metadata and animation are not preserved.
 - SVG export wraps PNG pixels; it does not create editable vectors.
 - See third-party/ for codec notices, source, and relinking instructions.

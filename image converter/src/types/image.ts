@@ -3,6 +3,8 @@ export type OutputFormat =
   | 'jpeg'
   | 'webp'
   | 'avif'
+  | 'heic'
+  | 'gif'
   | 'bmp'
   | 'ico'
   | 'tiff'
@@ -83,6 +85,7 @@ export interface FormatInfo {
 export interface BrowserCapabilities {
   webp: boolean;
   avif: boolean;
+  localExport: boolean;
   // Undefined only while the browser probe is running.
   avifDecode?: boolean;
 }

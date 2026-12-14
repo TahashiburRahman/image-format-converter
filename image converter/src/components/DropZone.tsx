@@ -211,7 +211,7 @@ export function DropZone({
           </div>
 
           <p className="mt-5 text-xs text-slate-500">
-            Inputs: PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, SVG · Outputs: WebP, PNG, JPG, AVIF, ICO, BMP, TIFF, SVG
+            Convert between PNG, JPG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF, and SVG (still images)
           </p>
         </div>
       )}

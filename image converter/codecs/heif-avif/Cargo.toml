@@ -1,0 +1,14 @@
+[package]
+name = "localconvert-codec"
+version = "0.1.0"
+edition = "2024"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+heifer = { git = "https://github.com/HarpeLm/Heifer", rev = "faad851bc885b5aa0d0b6ddcd1d30b317eccb52e", default-features = false, features = ["avif-encoder"] }
+wasm-bindgen = "=0.2.129"
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -42,6 +42,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
         for name, color in zip(result.namelist(), [(180, 40, 10), (22, 90, 150), (90, 180, 42)]):
             im = Image.open(BytesIO(result.read(name)))
             assert (im.size, im.getpixel((0, 0))) == ((48, 24), (*color, 255)) or (im.size, im.getpixel((0, 0))) == ((48, 24), color)
+    page.get_by_label("Conversion direction").get_by_text("PNG", exact=True).wait_for()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "populated view overflow"
     page.get_by_role("button", name="Clear All", exact=True).click()
     path = tmp / "detail.png"
@@ -59,7 +60,7 @@ with TemporaryDirectory() as directory, sync_playwright() as browser_type:
     avif = page.get_by_role("row").filter(has_text="AVIF")
     avif.get_by_text("Import: available", exact=True).wait_for()
     native_avif_export = page.evaluate("new Promise(r => document.createElement('canvas').toBlob(b => r(b?.type === 'image/avif'), 'image/avif'))")
-    avif.get_by_text("Export: " + ("available" if native_avif_export else "unavailable"), exact=True).wait_for()
+    avif.get_by_text("Export: " + ("browser" if native_avif_export else "local codec"), exact=True).wait_for()
     page.get_by_role("button", name="Converter", exact=True).first.click()
     page.get_by_role("button", name="Clear All", exact=True).click()
     page.locator('input[type="file"]').first.set_input_files(app / "tests" / "fixtures" / "avif-still.avif")
