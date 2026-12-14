@@ -502,7 +502,7 @@ export async function processImageItem(
 
   // Preview the rendered pixels even when the browser cannot display the output format.
   // Downloads still use the actual encoded blob.
-  const preview = settings.format === 'heic' || settings.format === 'avif'
+  const preview = ['heic', 'avif', 'tiff'].includes(settings.format)
     ? await canvasToBlob(outCanvas, 'image/png')
     : blob;
   const url = URL.createObjectURL(preview);
@@ -516,9 +516,11 @@ export async function processImageItem(
     height: finalH,
     filename,
     processingMs,
-    warning: settings.resizeMode === 'target-size' && blob.size > Math.max(5, settings.targetKb) * 1024
-      ? 'Above target size. Try smaller dimensions.'
-      : item.animation ? 'Saved the first frame only. Choose GIF or WebP to keep the animation.' : undefined,
+    warning: [
+      settings.resizeMode === 'target-size' && blob.size > Math.max(5, settings.targetKb) * 1024
+        ? 'Above target size. Try smaller dimensions.' : '',
+      item.animation ? 'Saved the first frame only. Choose GIF or WebP to keep the animation.' : '',
+    ].filter(Boolean).join(' ') || undefined,
   };
 }
 

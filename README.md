@@ -19,7 +19,9 @@ Add an image, choose **Save as**, then click **Convert**. You can also resize or
 
 ## Animated GIF ↔ WebP
 
-![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both previews visibly animate.](docs/images/animation-demo.gif)
+**v1.1.3 Remastered:** Both the original and converted animation play in the comparison window. Use **Replay animation** to restart them.
+
+![Looping screen recording: LocalConvert converts an animated GIF to WebP, then converts that WebP back to GIF. Both the original and converted previews animate.](docs/images/animation-demo.gif)
 
 [Watch the MP4 with playback controls](https://tahashiburrahman.github.io/image-format-converter/animation-demo/). Convert one animation at a time in a recent Chrome or Edge browser. Exporting an animation to other formats keeps only its first frame.
 
@@ -31,8 +33,8 @@ Add an image, choose **Save as**, then click **Convert**. You can also resize or
 
 | Edition | How to use it |
 | --- | --- |
-| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. The unsigned EXE opens the bundled converter in your browser. |
-| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Android-1.1.3.apk) | Signed preview for sideloading; not distributed through Google Play. |
-| [Offline HTML ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Offline-Standalone.zip) | Extract and open the HTML in a modern browser; no install. |
+| [Windows x64 ZIP](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Windows-x64.zip) | Extract the whole ZIP. Original v1.1.3. The unsigned EXE opens the bundled converter in your browser. |
+| [Android 8+ APK](https://github.com/TahashiburRahman/image-format-converter/releases/download/v1.1.3/LocalConvert-Android-1.1.3.apk) | Original v1.1.3 signed preview for sideloading; not on Google Play. |
+| [Offline HTML ZIP](https://tahashiburrahman.github.io/image-format-converter/LocalConvert-Offline-Standalone.zip) | Remastered. Extract and open the HTML in a modern browser; no install. |
 
 [Developer setup and tests](image%20converter/README.md) · [Download the source ZIP](https://github.com/TahashiburRahman/image-format-converter/raw/refs/heads/main/image%20converter.zip)

@@ -1,10 +1,10 @@
 import { Download, MoveHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { QueueItem } from '../types/image';
 import { formatBytes, formatSavings } from '../utils/formatters';
 
 interface BeforeAfterModalProps {
-  item: QueueItem | null;
+  item: QueueItem;
   onClose: () => void;
   onDownload: (item: QueueItem) => void;
 }
@@ -15,31 +15,65 @@ export function BeforeAfterModal({
   onDownload,
 }: BeforeAfterModalProps) {
   const [splitPercent, setSplitPercent] = useState(50);
-  const [viewMode, setViewMode] = useState<'split' | 'side'>('split');
-
-  if (!item) return null;
-
+  const [viewMode, setViewMode] = useState<'split' | 'side'>(item.animation ? 'side' : 'split');
+  const [replay, setReplay] = useState(0);
+  const [live, setLive] = useState<{ original?: string; converted?: string }>({});
+  const [originalFailed, setOriginalFailed] = useState(false);
+  const [outputFailed, setOutputFailed] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const hasOutput = Boolean(item.outputUrl && item.outputSize !== undefined);
+  const sourceMime = item.animation?.mime;
+  const animatedOutput = sourceMime && (item.outputFormat === 'gif' || item.outputFormat === 'webp')
+    ? item.outputBlob : undefined;
+
+  // Use the real files only in the inspector; queue thumbnails and still
+  // conversions continue to use the deterministic first frame.
+  useEffect(() => {
+    const original = sourceMime
+      ? URL.createObjectURL(item.file.slice(0, item.file.size, sourceMime)) : undefined;
+    const converted = animatedOutput ? URL.createObjectURL(animatedOutput) : undefined;
+    setLive({ original, converted });
+    setOriginalFailed(false);
+    setOutputFailed(false);
+    return () => {
+      if (original) URL.revokeObjectURL(original);
+      if (converted) URL.revokeObjectURL(converted);
+    };
+  }, [item.file, item.outputUrl, sourceMime, animatedOutput, replay]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const originalSrc = !originalFailed && live.original ? live.original : item.previewUrl;
+  const outputSrc = live.converted || item.outputUrl;
+  const fallbackFormats = ['heic', 'avif', 'tiff'];
+  const showProxy = hasOutput && !!item.outputFormat && fallbackFormats.includes(item.outputFormat);
+  const showFirstFrame = hasOutput && !!sourceMime && !animatedOutput && !item.outputWarning;
   const savings =
     hasOutput && item.outputSize !== undefined
       ? formatSavings(item.originalSize, item.outputSize)
       : null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label={`Visual comparison for ${item.name}`}
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-4xl max-h-[90vh] overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/60"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div
-        className="bg-white border border-slate-200 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex max-h-[90vh] min-w-0 flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
-          <div className="min-w-0">
+        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-full sm:basis-0">
             <h3 className="text-base font-semibold text-slate-900 truncate font-display">
               {item.name}
             </h3>
@@ -49,17 +83,29 @@ export function BeforeAfterModal({
               {hasOutput &&
                 `  →  Output: ${item.outputFormat?.toUpperCase()} · ${item.outputWidth} × ${item.outputHeight} px · ${formatBytes(item.outputSize ?? 0)} (${savings?.label})`}
             </p>
-              {(item.outputFormat === 'heic' || item.outputFormat === 'avif') && hasOutput && (
-                <p className="text-xs text-slate-600">Preview shows resized pixels before encoding. Download the file to inspect compression.</p>
-              )}
+            {showProxy && <p className="mt-1 text-xs text-slate-600">Shown: resized pixels before encoding. Download the file to inspect the actual output.</p>}
+            {showFirstFrame && <p className="mt-1 text-xs text-slate-600">The output is a still image from the first frame.</p>}
+            {hasOutput && item.outputWarning && (
+              <p className="mt-1 text-xs text-amber-800">{item.outputWarning}</p>
+            )}
+            {originalFailed && <p role="status" className="mt-1 text-xs text-amber-800">This browser could not play the original here. Showing its first frame.</p>}
+            {outputFailed && <p role="status" className="mt-1 text-xs text-amber-800">This browser could not show the converted preview. You can still download the file.</p>}
+            {animatedOutput && <p className="mt-1 text-xs text-slate-600">The animations play independently.</p>}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {sourceMime && (
+              <button type="button" onClick={() => setReplay((n) => n + 1)}
+                className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                Replay animation
+              </button>
+            )}
             {hasOutput && (
               <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setViewMode('split')}
+                  aria-pressed={viewMode === 'split'}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
                     viewMode === 'split'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -71,6 +117,7 @@ export function BeforeAfterModal({
                 <button
                   type="button"
                   onClick={() => setViewMode('side')}
+                  aria-pressed={viewMode === 'side'}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
                     viewMode === 'side'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -86,6 +133,7 @@ export function BeforeAfterModal({
               type="button"
               onClick={onClose}
               aria-label="Close inspector"
+              autoFocus
               className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -98,7 +146,8 @@ export function BeforeAfterModal({
           {!hasOutput ? (
             <div className="h-[420px] checkerboard-bg border border-slate-200 rounded-lg flex items-center justify-center p-4">
               <img
-                src={item.previewUrl}
+                src={originalSrc}
+                onError={live.original && !originalFailed ? () => setOriginalFailed(true) : undefined}
                 alt={item.name}
                 referrerPolicy="no-referrer"
                 className="max-h-full max-w-full object-contain"
@@ -113,7 +162,8 @@ export function BeforeAfterModal({
                 </div>
                 <div className="h-80 checkerboard-bg flex items-center justify-center p-3">
                   <img
-                    src={item.previewUrl}
+                    src={originalSrc}
+                    onError={live.original && !originalFailed ? () => setOriginalFailed(true) : undefined}
                     alt={`Original ${item.name}`}
                     referrerPolicy="no-referrer"
                     className="max-h-full max-w-full object-contain"
@@ -126,12 +176,13 @@ export function BeforeAfterModal({
                   <span>{formatBytes(item.outputSize ?? 0)}</span>
                 </div>
                 <div className="h-80 checkerboard-bg flex items-center justify-center p-3">
-                  <img
-                    src={item.outputUrl}
+                  {!outputFailed ? <img
+                    src={outputSrc}
+                    onError={() => setOutputFailed(true)}
                     alt={`Converted ${item.name}`}
                     referrerPolicy="no-referrer"
                     className="max-h-full max-w-full object-contain"
-                  />
+                  /> : <span className="rounded bg-white p-2 text-sm text-slate-700">Preview unavailable</span>}
                 </div>
               </div>
             </div>
@@ -139,12 +190,13 @@ export function BeforeAfterModal({
             <div className="space-y-3">
               <div className="relative h-[420px] checkerboard-bg border border-slate-200 rounded-lg overflow-hidden select-none">
                 {/* Converted (Bottom full layer) */}
-                <img
-                  src={item.outputUrl}
+                {!outputFailed && <img
+                  src={outputSrc}
+                  onError={() => setOutputFailed(true)}
                   alt={`Converted ${item.name}`}
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-contain p-4"
-                />
+                />}
 
                 {/* Original (Clipped left layer) */}
                 <div
@@ -152,7 +204,8 @@ export function BeforeAfterModal({
                   style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
                 >
                   <img
-                    src={item.previewUrl}
+                    src={originalSrc}
+                    onError={live.original && !originalFailed ? () => setOriginalFailed(true) : undefined}
                     alt={`Original ${item.name}`}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-contain p-4"
@@ -201,7 +254,7 @@ export function BeforeAfterModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-end gap-2.5">
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
@@ -213,14 +266,14 @@ export function BeforeAfterModal({
             <button
               type="button"
               onClick={() => onDownload(item)}
-              className="h-9 inline-flex items-center gap-2 px-4 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+              className="h-9 inline-flex items-center gap-2 px-4 text-xs font-medium min-w-0 max-w-full text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download {item.outputFilename}</span>
+              <span className="truncate">Download {item.outputFilename}</span>
             </button>
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

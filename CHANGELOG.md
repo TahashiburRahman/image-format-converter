@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 Remastered
+
+- Play both animation files in the inspector, default to Side by Side, and add a replay control. Still exports continue to use the first frame.
+- Use a PNG preview for TIFF downloads. Label pre-encoding previews, show conversion warnings in the inspector, and restore keyboard focus when it closes.
+- Record a fresh inline README demo and serve the Remastered offline ZIP from the website. The original Windows and Android release files are unchanged.
+
 ## 1.1.3
 
 - Convert animated GIF to animated WebP and back, including frame order, delays, transparency and loop intent. GIF rounds delays to 10 ms and reduces color and alpha precision.

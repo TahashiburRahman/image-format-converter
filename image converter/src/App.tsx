@@ -588,11 +588,12 @@ export default function App() {
       </footer>
 
       {/* Modals */}
-      <BeforeAfterModal
+      {inspectorItem && <BeforeAfterModal
+        key={inspectorItem.id}
         item={inspectorItem}
         onClose={() => setInspectorItemId(null)}
         onDownload={handleDownloadSingle}
-      />
+      />}
 
       <FileSettingsModal
         item={settingsItem}

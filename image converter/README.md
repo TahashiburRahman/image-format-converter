@@ -1,4 +1,4 @@
-# LocalConvert 1.1.3
+# LocalConvert 1.1.3 Remastered
 
 A static image converter and batch resizer. JPG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, ICO, TIFF and SVG work as input and output formats for still images. Animated GIF and WebP can also be converted in both directions. HEIF exports as .heic. AVIF can use a local codec when the browser cannot decode or encode it. There is no server, Gemini integration, or API key.
 
@@ -14,7 +14,7 @@ npm run dev
 
 `npm run check` runs the type check, regression tests, and production build. Serve `dist/` for production or run `npm run preview`; the build also places `LocalConvert-Offline-Standalone.zip` there. For the optional offline browser smoke test, install Python packages Playwright and Pillow, then run `python tests/smoke_chromium.py /path/to/chromium` after building. The test opens file:// with networking disabled and checks converted pixels, all ZIP entries, 320px layout, and target-size feedback.
 
-Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format offline, with the native AVIF paths disabled. Run `python tests/smoke_animation.py /path/to/chromium --stress` to test both animation directions and limits. [Codec source and licence notices](THIRD-PARTY.md).
+Run `python tests/smoke_roundtrip.py /path/to/chromium` to check every format offline, with the native AVIF paths disabled. Run `python tests/smoke_animation.py /path/to/chromium --stress` to test both animation directions and limits. Run `python tests/smoke_preview.py /path/to/chromium` to check both previews play, deterministic still exports, and the narrow layout and keyboard controls. [Codec source and licence notices](THIRD-PARTY.md).
 
 ## Limits
 
