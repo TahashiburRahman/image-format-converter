@@ -4,7 +4,7 @@ import { createBanglaModel } from '../utils/banglaModel';
 import { OcrGrammarReview } from './OcrGrammarReview';
 import ocrLanguages from '../../ocr-languages.json';
 import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visionReading';
-import { Copy, Download, FileText, ImagePlus, ScanText, X } from 'lucide-react';
+import { Copy, Download, FileText, ImagePlus, Languages, ScanText, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
 export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
@@ -366,9 +366,9 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
     if (prepared) void finishTranslation(outputRef.current, prepared);
   }
   function translateWithBanglaDownload() {
-    if(!outputRef.current.trim())return;
-    const prepared=prepareTranslation(false,true);
-    if(prepared)void finishTranslation(outputRef.current,prepared);
+    if (!outputRef.current.trim()) return;
+    const prepared = prepareTranslation(false, true);
+    if (prepared) void finishTranslation(outputRef.current, prepared);
   }
   function cancelTranslation() {
     const run = activeTranslation.current;
@@ -392,6 +392,7 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
   const field = 'rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
   const button = field + ' inline-flex min-h-11 items-center justify-center gap-2 py-2 font-semibold hover:bg-slate-50 disabled:opacity-50';
   const confidence = result?.confidence;
+  const showBanglaModelAction = /[A-Za-z]/.test(output) && location.protocol !== 'file:' && !bangla.trim();
   return (
     <section aria-labelledby="ocr-heading" className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <header className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-red-50 p-5 sm:p-8">
@@ -486,7 +487,10 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
           </section>}
           <section aria-labelledby="ocr-translate-heading" className="space-y-3 border-t border-slate-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="ocr-translate-heading" className="font-bold text-slate-950">Translate</h2>
+              <div className="space-y-1">
+                <h2 id="ocr-translate-heading" className="flex items-center gap-2 text-lg font-bold text-slate-950"><Languages size={18} aria-hidden="true" />Translate</h2>
+                <p className="text-sm text-slate-700">Edit and copy either result without changing your OCR text.</p>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={!translate || !output.trim() || translating} onClick={startTranslation} className={button}>Translate to Bangla &amp; English</button>
                 {translating && <button type="button" onClick={cancelTranslation} className={button}>Cancel translation</button>}
@@ -501,34 +505,44 @@ export function OcrView({ recognize, languageChoices = choices, translate }: Pro
                 {ocrLanguages.map(([code, , label]) => <option key={code} value={code}>{label}</option>)}
               </select>
             </label>
-            <p className="text-xs leading-relaxed text-slate-600">Reading an image also translates it when the on-device model is supported. Use this button to retry or translate edits. First use may require a download. Language pairs vary. Your text is not uploaded. Filenames like API.md are kept as written.{!translate && ' Automatic translation is not available here.'}</p>
-            <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-              <div className="min-w-0 space-y-2">
+            <p className="text-xs leading-relaxed text-slate-600">Translation runs on your device when supported. The retry button also translates your latest edits. Filenames like API.md stay as written.</p>
+            <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
+              <div className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="ocr-bangla-text" className="font-semibold text-slate-900"><span>বাংলা (Bangla)</span></label>
-                  {bangla && banglaOrigin && <span className="text-xs text-slate-600">{banglaOrigin}</span>}
+                  {bangla && banglaOrigin && <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700">{banglaOrigin}</span>}
                   <button type="button" aria-label="Copy Bangla translation" disabled={!bangla} onClick={() => copy(bangla, banglaBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
                 </div>
                 <div ref={setBnGrammarTarget} />
-                <textarea id="ocr-bangla-text" lang="bn" dir="auto" ref={banglaBox} value={bangla} onChange={(event) => { banglaRevision.current += 1; setBangla(event.target.value); setBanglaOrigin('Edited'); }} className={field + ' font-bangla min-h-32 w-full resize-y py-2'} />
+                <textarea id="ocr-bangla-text" lang="bn" dir="auto" ref={banglaBox} value={bangla} onChange={(event) => { banglaRevision.current += 1; setBangla(event.target.value); setBanglaOrigin('Edited'); }} placeholder={translating ? 'Waiting for translation…' : 'Bangla translation will appear here.'}
+                  className={field + ' font-bangla block min-h-32 w-full resize-y py-2'} />
+                {showBanglaModelAction && (
+                  <div className="space-y-2 border-t border-slate-200 pt-3">
+                    <p id="ocr-bangla-model-help" className="text-sm leading-relaxed text-slate-700">
+                      {downloadedBanglaEnabled
+                        ? 'Use the on-device model to translate the English text above.'
+                        : 'First use downloads about 51 MB. Wi-Fi recommended. Your image and text are not uploaded.'}
+                    </p>
+                    <button type="button" aria-describedby="ocr-bangla-model-help" disabled={loading || translating}
+                      onClick={translateWithBanglaDownload}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50 sm:w-auto">
+                      <Languages size={16} aria-hidden="true" /><span lang="bn" className="font-bangla">বাংলায় অনুবাদ করুন</span>
+                    </button>
+                  </div>
+                )}
+                <p role="status" className="text-sm leading-relaxed text-slate-700">{translationStatus}</p>
               </div>
-              <div className="min-w-0 space-y-2">
+              <div className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="ocr-english-text" className="font-semibold text-slate-900">English</label>
-                  {english && englishOrigin && <span className="text-xs text-slate-600">{englishOrigin}</span>}
+                  {english && englishOrigin && <span className="rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700">{englishOrigin}</span>}
                   <button type="button" aria-label="Copy English translation" disabled={!english} onClick={() => copy(english, englishBox, setTranslationStatus)} className={button}><Copy size={16} aria-hidden="true" />Copy</button>
                 </div>
                 <div ref={setEnGrammarTarget} />
-                <textarea id="ocr-english-text" lang="en" dir="auto" ref={englishBox} value={english} onChange={(event) => { englishRevision.current += 1; setEnglish(event.target.value); setEnglishOrigin('Edited'); }} className={field + ' min-h-32 w-full resize-y py-2'} />
+                <textarea id="ocr-english-text" lang="en" dir="auto" ref={englishBox} value={english} onChange={(event) => { englishRevision.current += 1; setEnglish(event.target.value); setEnglishOrigin('Edited'); }} placeholder={translating ? 'Waiting for translation…' : 'Original or translated English will appear here.'}
+                  className={field + ' block min-h-32 w-full resize-y py-2'} />
               </div>
             </div>
-            <p role="status" className="min-h-5 text-sm text-slate-700">{translationStatus}</p>
-            {/[A-Za-z]/.test(output) && location.protocol!=='file:' && (
-              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <button type="button" disabled={loading || translating} onClick={translateWithBanglaDownload} className={button}>{downloadedBanglaEnabled ? 'Translate with the downloaded Bangla model' : 'Download English to Bangla model'}</button>
-                <p className="text-xs text-slate-600">Free and on-device. First use can download about 51 MB; Wi-Fi recommended. This extra model translates English into Bangla, not the reverse. Your text is not uploaded.</p>
-              </div>
-            )}
             {output.trim() && !bangla.trim() && translationStatus && !translating && (
               <p className="text-xs text-slate-600">Need a cloud alternative? Copy the OCR text yourself, then paste it in <a className="underline" target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=auto&amp;tl=bn&amp;op=translate">Google Translate</a>. LocalConvert does not send your text there.</p>
             )}

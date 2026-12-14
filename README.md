@@ -1,45 +1,20 @@
-# LocalConvert Toolbox v1.0
+<p align="center">
+  <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
+</p>
 
-![LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools](docs/images/banner.svg)
+<h1 align="center">LocalConvert Toolbox v1.0 Full</h1>
 
-**Convert and resize. Keep your images yours.**
-
-Free browser tools for images, OCR, PDFs, documents and QR codes. No uploads, account, paid API or daily quota.
+<p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
+<p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
 
 ## [Open LocalConvert Toolbox →](https://tahashiburrahman.github.io/image-format-converter/)
 
-[Browse All Tools](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [Image → PDF](https://tahashiburrahman.github.io/image-format-converter/?tool=image-to-pdf)
+[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
-[Image to Text](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [Animation demo](#a-little-bonus-animated-gif--webp) · [Offline downloads](#downloads) · [বাংলা গাইড](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+> [!TIP]
+> Drop in an iPhone photo to save it as JPG, or resize a batch with a 2 MB or 4 MB cap per image and download one ZIP.
 
-## What’s in the Toolbox
-
-**Convert & Resize** and **Image to Text** stay at the top. **All Tools** groups the newer tools so the main converter stays uncluttered.
-
-| Group | Try |
-| --- | --- |
-| PDF | Image → PDF, Merge PDF, PDF → JPG, PDF → Text |
-| Office & text | Text → Word, Word → Text, editable text from an image or PDF |
-| Tables & data | CSV ↔ Excel, Word tables → Excel, PDF tables → CSV |
-| Images & codes | Invert Image, Text → Image, QR generator, QR/barcode/Wi-Fi scanning |
-
-PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password. Translation depends on the browser’s local language models.
-
-The public site keeps its existing address. Toolbox v1.0 is the new web edition; older Windows and Android releases are kept separately.
-
-## Image to Text
-
-Open **Image to Text (OCR)** inside **Convert & Resize**. Choose up to eight images. OCR starts on selection, reads the whole image, and keeps batches in the order supplied by the picker. Edit each page, combine them into one editor, copy, or export a TXT. Bangla and English fields fill automatically when the browser supports the needed translation models. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
-
-If your browser has no built-in translator, use **Download English to Bangla model** on the website. This is an optional first download of about 51 MB, best on Wi-Fi. It runs locally, translates English into Bangla, keeps filenames unchanged, and does not upload the image or text. It is not included in the Offline ZIP.
-
-OCR reads the whole image. The website uses smaller standard models and shows download progress on the first run. The first readable result appears before optional checks finish. **Reading Assist** may take longer; use it for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The Bangla and English boxes are editable and copyable. Automatic results are marked **AI translated**. On supported desktop Chrome, ask for a separate English grammar suggestion, then translate that suggestion into Bangla. Both suggestions can be edited or copied without changing the OCR text. Missing or illegible writing still needs a human check.
-
-**AI reread:** On the website, a second on-device OCR model checks uncertain English entries in numbered screenshots. The model is loaded only when needed; your images stay on your device. Offline HTML still uses the bundled OCR reader. Switch between **System**, **Light**, and **Dark** from the header.
-
-**Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
-
-## What you can do
+## Convert & Resize
 
 [![Featured tools: iPhone HEIC to JPG or PNG, bulk resize and file-size limit, JPG to PNG, and image to ICO](docs/images/featured-conversions.svg)](https://tahashiburrahman.github.io/image-format-converter/)
 
@@ -65,6 +40,31 @@ Use each image’s **W / H** fields for different output sizes. The lock preserv
 
 Need a specific batch width and height **and** a maximum file size? Use **Batch Size → Limit file size too**. Choose **Pad** to keep exact dimensions without cropping. If the file cannot meet the limit at those dimensions, LocalConvert won’t silently shrink it.
 
+## Image to Text
+
+Open **Image to Text (OCR)** inside **Convert & Resize**. Choose up to eight images. OCR starts on selection, reads the whole image, and keeps batches in the order supplied by the picker. Edit each page, combine them into one editor, copy, or export a TXT. Bangla and English fields fill automatically when the browser supports the needed translation models. The website offers **50 OCR language packs** on demand, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. The offline ZIP includes Bangla, English, and Hindi.
+
+If your browser has no built-in translator, use **বাংলায় অনুবাদ করুন** on the website. This is an optional first download of about 51 MB, best on Wi-Fi. It runs locally, translates English into Bangla, keeps filenames unchanged, and does not upload the image or text. It is not included in the Offline ZIP.
+
+OCR reads the whole image. The website uses smaller standard models and shows download progress on the first run. The first readable result appears before optional checks finish. **Reading Assist** may take longer; use it for faint or tiny text. Difficult handwriting can still be misread. Compatible desktop browsers offer an optional on-device AI handwriting candidate for selected languages; it never replaces the original OCR text on its own. The Bangla and English boxes are editable and copyable. Automatic results are marked **AI translated**. On supported desktop Chrome, ask for a separate English grammar suggestion, then translate that suggestion into Bangla. Both suggestions can be edited or copied without changing the OCR text. Missing or illegible writing still needs a human check.
+
+**AI reread:** On the website, a second on-device OCR model checks uncertain English entries in numbered screenshots. The model is loaded only when needed; your images stay on your device. Offline HTML still uses the bundled OCR reader. Switch between **System**, **Light**, and **Dark** from the header.
+
+**Camera RAW → image:** Open ARW, CR3, NEF, or DNG in the existing converter when the file has an embedded JPEG preview. Resize that preview to JPG, PNG, WebP, or another supported still output. Large previews are limited to 8 MP to reduce memory use. This is not full sensor development or RAW export.
+
+## What’s in the Toolbox
+
+**Convert & Resize** and **Image to Text** stay at the top. **All Tools** groups the newer tools so the main converter stays uncluttered.
+
+| Group | Try |
+| --- | --- |
+| PDF | Image → PDF, Merge PDF, PDF → JPG, PDF → Text |
+| Office & text | Text → Word, Word → Text, editable text from an image or PDF |
+| Tables & data | CSV ↔ Excel, Word tables → Excel, PDF tables → CSV |
+| Images & codes | Invert Image, Text → Image, QR generator, QR/barcode/Wi-Fi scanning |
+
+PDF text tools read the existing text layer. Use **PDF → JPG**, then **Image to Text**, for scanned pages. Office printouts use a basic reflow rather than the original Office layout. Review inferred table columns and bank-statement figures before using them. Wi-Fi scans never connect to a network, and their downloadable result may contain a password. Translation depends on the browser’s local language models.
+
 ## A little bonus: animated GIF ↔ WebP
 
 Both previews move, so you can see the animation survived the conversion.
@@ -78,6 +78,8 @@ Both previews move, so you can see the animation survived the conversion.
 [Workspace screenshot](docs/images/converter.jpg) · [HEIC to JPG](https://tahashiburrahman.github.io/image-format-converter/heic-to-jpg/) · [JPG to HEIC](https://tahashiburrahman.github.io/image-format-converter/jpg-to-heic/) · [AVIF to PNG](https://tahashiburrahman.github.io/image-format-converter/avif-to-png/)
 
 ## Downloads
+
+**Toolbox v1.0 Full** is the current web edition. The Windows and Android builds below are older releases.
 
 | Edition | How to use it |
 | --- | --- |

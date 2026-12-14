@@ -42,7 +42,7 @@ if (!fs.existsSync(builtHtmlPath)) {
 
 const htmlContent = fs.readFileSync(builtHtmlPath);
 
-const readmeContent = `LocalConvert Toolbox v1.0 — Offline tools
+const readmeContent = `LocalConvert Toolbox v1.0 Full — Offline tools
 ======================================================
 
 How to open the standalone toolbox:

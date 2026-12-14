@@ -1,6 +1,8 @@
 # Changelog
 
-## Toolbox v1.0.0
+## Toolbox v1.0.0 Full
+- Put the Bangla translation action, first-use download size, and progress beside the editable result. Refresh the README and keep the toolbox version labeled Full.
+
 
 - Remove icon-only gutter noise from supported numbered screenshots in mixed-language OCR. Add an optional, downloaded English-to-Bangla model for browsers without native translation.
 

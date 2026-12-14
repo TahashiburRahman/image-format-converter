@@ -26,9 +26,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=APP/'dist')) as
     editor=page.locator('#ocr-editable-text')
     data='1. Project Implementation\n2. API.md\n3. Read the instructions and save the document.'
     editor.fill(data)
-    expect(page.get_by_role('button',name='Download English to Bangla model')).to_be_enabled()
+    expect(page.get_by_role('button',name='বাংলায় অনুবাদ করুন')).to_be_enabled()
     assert not [url for url in requests if '/translation/' in url],requests
-    page.get_by_role('button',name='Download English to Bangla model').click()
+    page.get_by_role('button',name='বাংলায় অনুবাদ করুন').click()
     output=page.locator('#ocr-bangla-text')
     expect(output).to_have_value(re.compile(r'1\. প্রকল্প বাস্তবায়ন\s+2\. API\.md\s+3\. নির্দেশাবলী'),timeout=120000)
     expect(page.locator('#ocr-english-text')).to_have_value(data)

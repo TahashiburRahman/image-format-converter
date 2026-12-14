@@ -46,7 +46,7 @@ The Chromium smoke test covers Bangla–English and Hindi–English in one image
 
 The OCR picker accepts up to eight images; it processes files sequentially in the order received from the browser. If the on-device Translator is supported, the picker click starts language-model preparation before OCR completes. Translation results do not replace original OCR text. An English copy of English source text is labeled Original text, not AI translated. Bangla grammar drafts are generated via English on supported browsers, not by proofing Bangla directly. Keep real user images out of source and test only with their local copy.
 
-## Toolbox v1.0 web edition
+## Toolbox v1.0 Full web edition
 
 Use `?tool=all` for the directory or a tool ID (for example `?tool=image-to-pdf`) for a direct link. `src/tools/catalog.ts` lists scope and limitations; implementations load only when selected. Keep local file caps and the hosted CSP. Never enable PDF JavaScript or insert user HTML into a live DOM. Office reflow is not a fidelity-preserving export, and bank statement parsing must refuse unknown layouts instead of guessing amounts. Run `tests/smoke_toolbox.py` and the focused tool smokes after a production build. Toolbox versioning does not rename the GitHub Pages project or replace old native release assets.
 
