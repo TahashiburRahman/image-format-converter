@@ -52,15 +52,18 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(
         page.add_init_script("""(() => {
             const WorkerImpl = window.Worker, timer = window.setTimeout.bind(window);
             window.__mergeTerminations = 0;
-            window.__mergePending = false;
             window.setTimeout = (cb,delay,...args) =>
                 timer(cb, window.__holdMerge === 'timeout' && delay === 75000 ? 400 : delay, ...args);
             window.Worker = class extends WorkerImpl {
                 postMessage(...args) {
                     if (!args[0]?.files || !window.__holdMerge) return super.postMessage(...args);
-                    window.__mergePending = true;
+                    document.documentElement.dataset.mergePending = '1';
                 }
-                terminate() { window.__mergeTerminations++; super.terminate(); }
+                terminate() {
+                    window.__mergeTerminations++;
+                    document.documentElement.dataset.mergeTerminations = String(window.__mergeTerminations);
+                    super.terminate();
+                }
             };
         })()""")
         external = []
@@ -92,16 +95,16 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(
             page.evaluate("window.__holdMerge = 'cancel'")
             before = page.evaluate("window.__mergeTerminations")
             run.click()
-            page.wait_for_function("window.__mergePending")
+            expect(page.locator("html")).to_have_attribute("data-merge-pending", "1")
             page.get_by_role("button", name="Cancel", exact=True).click()
             expect(page.get_by_role("status")).to_contain_text("Cancelled")
-            page.wait_for_function("(before) => window.__mergeTerminations > before", arg=before)
+            expect(page.locator("html")).to_have_attribute("data-merge-terminations", str(before + 1))
             expect(page.get_by_role("link", name="Download merged.pdf")).to_have_count(0)
             page.evaluate("window.__holdMerge = 'timeout'")
             before = page.evaluate("window.__mergeTerminations")
             run.click()
             expect(page.get_by_role("alert")).to_contain_text("PDF merge timed out")
-            page.wait_for_function("(before) => window.__mergeTerminations > before", arg=before)
+            expect(page.locator("html")).to_have_attribute("data-merge-terminations", str(before + 1))
         assert not external, external
         page.close()
     browser.close()
