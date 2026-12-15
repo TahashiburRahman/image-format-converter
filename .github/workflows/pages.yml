@@ -37,10 +37,6 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/localconvert-qa"
           . "$RUNNER_TEMP/localconvert-qa/bin/activate"
           python -m pip install --disable-pip-version-check -r tests/requirements.txt
-          chrome="$(command -v google-chrome || command -v chromium)"
-          for test in ocr_record_isolation ocr_arrange standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
-            python "tests/smoke_$test.py" "$chrome"
-          done
           sudo apt-get update && sudo apt-get install -y fonts-noto-core
           # Branded Chrome restricts command-line extension loading; use Chrome for Testing.
           cft="$RUNNER_TEMP/localconvert-cft"
@@ -50,6 +46,10 @@ jobs:
             --output "$cft/chrome.zip"
           unzip -q "$cft/chrome.zip" -d "$cft"
           python ../browser-extension/smoke_extension.py "$cft/chrome-linux64/chrome" dist/downloads/LocalConvert-Chromium-Extension-v2.5.0.zip
+          chrome="$(command -v google-chrome || command -v chromium)"
+          for test in ocr_record_isolation ocr_arrange standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
+            python "tests/smoke_$test.py" "$chrome"
+          done
       - name: Assemble v2.2 native downloads and checksums
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |

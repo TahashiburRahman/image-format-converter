@@ -97,7 +97,7 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(
             run.click()
             expect(page.locator("html")).to_have_attribute("data-merge-pending", "1")
             page.get_by_role("button", name="Cancel", exact=True).click()
-            expect(page.get_by_role("status")).to_contain_text("Cancelled")
+            expect(page.locator("#root").get_by_role("status")).to_contain_text("Cancelled")
             expect(page.locator("html")).to_have_attribute("data-merge-terminations", str(before + 1))
             expect(page.get_by_role("link", name="Download merged.pdf")).to_have_count(0)
             page.evaluate("window.__holdMerge = 'timeout'")
