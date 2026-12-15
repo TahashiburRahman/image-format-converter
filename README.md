@@ -9,16 +9,16 @@
 
 ## [Open LocalConvert Toolbox →](https://tahashiburrahman.github.io/image-format-converter/)
 
-[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**Extension ZIP ↓**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 > [!TIP]
 > **Image to Text:** Turn images into editable text, then try **Clean up text** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
 
 ## Receipt Scanner for Chromium
 
-[**Download the v2.5.3 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
+[**Download the v2.5.4 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
 
-Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft under **Full OCR text and AI Arrange**. Compare the ID against the screenshot and check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft under **Full OCR text and AI Arrange**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
 
 For a direct app install, use **Install web app** on the site when Chrome or Edge offers it. That installs the website as an app, not the toolbar extension.
 
@@ -97,7 +97,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**The web app is v2.5.4; the Chromium extension is v2.5.3. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
+**The web app and Chromium extension are v2.5.4. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |
