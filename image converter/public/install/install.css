@@ -38,3 +38,13 @@
 @media (max-width: 38rem) {
   .lc-install > p { flex-basis: 100%; }
 }
+
+.lc-install a.lc-receipt-download {
+  min-height: 36px;
+  padding-inline: .75rem;
+  border-radius: .6rem;
+  background: #bdf0ce;
+  color: #18372b;
+  text-decoration: none;
+}
+.lc-install a.lc-receipt-download:focus-visible { outline-color: #fff; }

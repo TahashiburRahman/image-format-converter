@@ -3,23 +3,31 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LocalConvert Receipt Scanner</title><link rel="stylesheet" href="popup.css"></head>
 <body><main>
-  <header><img src="icons/48.png" alt="" width="44" height="44"><div><p class="eyebrow">LOCALCONVERT / 2.5.2</p><h1>Receipt Scanner</h1></div></header>
-  <p>Scan a receipt in Bangla or English. Check the ID before copying it.</p>
+  <header>
+    <img src="icons/48.png" alt="" width="40" height="40">
+    <div><p class="eyebrow">LOCALCONVERT <span>2.5.3</span></p><h1>Receipt Scanner</h1></div>
+  </header>
+  <p class="intro">Find the transaction ID on a Bangla or English receipt.</p>
   <section aria-label="Select a screenshot" id="drop">
-    <label for="image">Choose a screenshot</label>
-    <input id="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    <input id="image" type="file" hidden aria-label="Receipt screenshot" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    <button type="button" id="choose-image">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 16v4h14v-4"/></svg>
+      <span id="choose-label">Choose screenshot</span>
+    </button>
     <p>Or paste or drop a JPG, PNG or WebP.</p>
   </section>
-  <div aria-live="polite" role="status" id="status">Choose a screenshot to start.</div>
+  <div class="notice" role="status" id="status" hidden></div>
   <div class="results" id="results" hidden>
-    <section class="card" aria-labelledby="id-heading">
-      <h2 id="id-heading">Transaction ID / Reference Number</h2>
+    <section class="card id-card" aria-labelledby="id-heading">
+      <p class="eyebrow">CHECK BEFORE COPYING</p>
+      <h2 id="id-heading">Transaction ID or reference</h2>
       <canvas id="id-preview" role="img" aria-label="Zoomed transaction ID area from the original screenshot" hidden></canvas>
       <p id="match">No screenshot scanned.</p>
-      <button type="button" id="use-reading" hidden>Use this reading</button>
-      <label for="id">Review or enter the ID</label>
-      <div class="copy-row"><input id="id" autocomplete="off" spellcheck="false" maxlength="24"><button type="button" id="copy-id" disabled>Copy ID</button></div>
+      <button class="secondary" type="button" id="use-reading" hidden>Use this reading</button>
+      <label for="id">Transaction ID / Reference Number</label>
+      <div class="copy-row"><input id="id" autocomplete="off" spellcheck="false" maxlength="24" placeholder="Enter the exact ID"><button type="button" id="copy-id" disabled>Copy ID</button></div>
       <label class="review" for="reviewed"><input id="reviewed" type="checkbox" disabled> I matched this ID to the screenshot.</label>
+      <p id="copy-feedback" role="status" hidden></p>
       <details id="receipt-preview" hidden><summary>View original screenshot</summary>
         <img id="preview" alt="Selected receipt screenshot" hidden>
       </details>
@@ -27,16 +35,16 @@
     <details id="text-panel" class="card">
       <summary id="text-heading">Full OCR text and AI Arrange</summary>
       <textarea id="raw" aria-label="Full editable OCR text" spellcheck="false"></textarea>
-      <div class="buttons"><button type="button" id="copy-text" disabled>Copy text</button><button type="button" id="arrange" disabled>AI Arrange</button></div>
-      <p class="hint">AI Arrange uses a ready on-device model when available. Otherwise it uses local layout rules. It does not invent or correct IDs.</p>
+      <div class="buttons"><button class="secondary" type="button" id="copy-text" disabled>Copy text</button><button type="button" id="arrange" disabled>AI Arrange</button></div>
+      <p class="hint">Arrange keeps the original text and does not change IDs.</p>
       <div id="draft-wrap" hidden>
         <label for="draft">Arranged draft</label>
         <textarea id="draft" spellcheck="false"></textarea>
-        <button type="button" id="copy-draft">Copy draft</button>
+        <button class="secondary" type="button" id="copy-draft">Copy draft</button>
       </div>
     </details>
   </div>
-  <footer>On-device only. Keep this popup open until you copy.</footer>
+  <footer><span>Nothing is uploaded.</span><span>Copy before closing.</span></footer>
 </main>
 <script src="vendor/tesseract.min.js"></script>
 <script type="module" src="popup.js"></script>

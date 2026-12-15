@@ -6,12 +6,23 @@ const results = $('results'), textPanel = $('text-panel'), receiptPreview = $('r
 const raw = $('raw'), id = $('id'), match = $('match'), draft = $('draft'), draftWrap = $('draft-wrap');
 const useReading = $('use-reading'), idPreview = $('id-preview'), reviewed = $('reviewed');
 const arrange = $('arrange'), copyId = $('copy-id'), copyText = $('copy-text');
+const chooseImage = $('choose-image'), chooseLabel = $('choose-label'), copyFeedback = $('copy-feedback');
 const types = new Set(['image/jpeg','image/png','image/webp']);
 let sequence = 0;
 let worker = null;
 let previewUrl;
 let timer;
 let pendingReading, ocrReading, originalIdReading;
+
+function feedback(message = '') {
+  copyFeedback.textContent = message;
+  copyFeedback.hidden = !message;
+}
+
+function setStatus(text) {
+  status.hidden = !text;
+  status.textContent = text;
+}
 
 function updateButtons() {
   reviewed.disabled = !id.value.trim();
@@ -21,6 +32,9 @@ function updateButtons() {
 }
 function reset() {
   clearTimeout(timer);
+  feedback();
+  setStatus('');
+  chooseLabel.textContent = 'Choose screenshot';
   if (worker) { void worker.terminate().catch(()=>{}); worker = null; }
   if (previewUrl) {URL.revokeObjectURL(previewUrl); previewUrl=undefined;}
   results.hidden = receiptPreview.hidden = preview.hidden = true;
@@ -41,12 +55,13 @@ async function scan(file) {
   const run = ++sequence;
   reset();
   if (!file || !types.has(file.type) || !file.size || file.size > 12*1024*1024) {
-    status.textContent = 'Choose a non-empty JPG, PNG or WebP screenshot under 12 MB.';
+    setStatus('Choose a non-empty JPG, PNG or WebP screenshot under 12 MB.');
     return;
   }
   let bitmap, canvas, instance;
   try {
-    status.textContent = 'Opening screenshot…';
+    chooseLabel.textContent = 'Choose another screenshot';
+    setStatus('Opening screenshot…');
     bitmap = await createImageBitmap(file);
     if (sequence !== run) return;
     if (bitmap.width * bitmap.height > 24_000_000 || Math.max(bitmap.width,bitmap.height)>8192) {
@@ -193,14 +208,22 @@ async function scan(file) {
   }
 }
 
+chooseImage.addEventListener('click', () => image.click());
 image.addEventListener('change',()=>{ const file=image.files[0]; image.value=''; if(file)void scan(file); });
 document.addEventListener('paste',event=>{
   const file = [...event.clipboardData?.files??[]].find(f=>types.has(f.type));
   if(file){event.preventDefault();void scan(file);}
 });
-drop.addEventListener('dragover',event=>event.preventDefault());
+drop.addEventListener('dragover',event=>{
+  event.preventDefault();
+  if (event.dataTransfer?.types.includes('Files')) drop.classList.add('dragging');
+});
+drop.addEventListener('dragleave',event=>{
+  if (!(event.relatedTarget instanceof Node) || !drop.contains(event.relatedTarget)) drop.classList.remove('dragging');
+});
 drop.addEventListener('drop',event=>{
   event.preventDefault();
+  drop.classList.remove('dragging');
   const file=event.dataTransfer?.files[0]; if(file)void scan(file);
 });
 window.addEventListener('pagehide',()=>{++sequence;reset();});
@@ -210,19 +233,28 @@ raw.addEventListener('input',()=>{
   updateButtons();
 });
 id.addEventListener('input',()=>{
+  feedback();
   reviewed.checked=false;
   draftWrap.hidden=true;
   draft.value='';
   updateButtons();
 });
 async function copy(field,label) {
-  if (!field.value.trim()) return;
+  const value = field.value.trim(), run = sequence;
+  if (!value) return;
+  const isCurrent = () => sequence === run && field.value.trim() === value && (field !== id || reviewed.checked);
   try {
-    await navigator.clipboard.writeText(field.value.trim());
-    status.textContent=`${label} copied.`;
+    await navigator.clipboard.writeText(value);
+    if (!isCurrent()) return;
+    const message = `${label} copied.`;
+    if (field === id) feedback(message);
+    else setStatus(message);
   } catch {
+    if (!isCurrent()) return;
     field.focus();field.select();
-    status.textContent='Clipboard unavailable. Press Ctrl+C to copy the selected text.';
+    const message = 'Clipboard unavailable. Press Ctrl+C to copy the selected text.';
+    if (field === id) feedback(message);
+    else setStatus(message);
   }
 }
 useReading.addEventListener('click',()=>{
@@ -236,6 +268,7 @@ useReading.addEventListener('click',()=>{
   id.focus();
 });
 reviewed.addEventListener('change',()=>{
+  feedback();
   draftWrap.hidden=true;
   draft.value='';
   updateButtons();

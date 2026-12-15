@@ -1,4 +1,4 @@
-LocalConvert Receipt Scanner 2.5.2
+LocalConvert Receipt Scanner 2.5.3
 Developed by Tahashibur Rahman
 
 1. Extract this entire ZIP to a folder.

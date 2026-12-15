@@ -43,7 +43,16 @@ def verify(browser_path, archive_path):
             run.on("pageerror", lambda error: print("Extension JS error:", error))
             run.on("console", lambda message: print("Extension console:", message.text) if message.type=="error" else None)
             run.goto(base + "/popup.html")
-            expect(run.locator("#image")).to_be_visible()
+            choose = run.get_by_role("button", name="Choose screenshot")
+            expect(choose).to_be_visible()
+            assert choose.bounding_box()["height"] >= 42
+            choose.focus()
+            expect(choose).to_be_focused()
+            with run.expect_file_chooser():
+                choose.press("Enter")
+            run.emulate_media(color_scheme="dark")
+            assert run.evaluate("getComputedStyle(document.body).color") == "rgb(244, 248, 238)"
+            run.emulate_media(color_scheme="light")
             expect(run.locator("#results")).to_be_hidden()
             assert run.evaluate("document.documentElement.scrollWidth") <= 400
             samples = [
@@ -81,6 +90,9 @@ def verify(browser_path, archive_path):
                 assert run.locator("#copy-id").is_disabled(), "Copy must require a confirmed review"
                 run.locator("#reviewed").check()
                 assert run.locator("#copy-id").is_enabled()
+                run.locator("#copy-id").click()
+                expect(run.locator("#copy-feedback")).to_have_text(
+                    re.compile(r"^ID copied\.$|^Clipboard unavailable\."))
                 assert run.locator("#text-panel").get_attribute("open") is None
                 run.locator("#text-panel > summary").click()
                 expect(run.locator("#raw")).to_be_visible()
@@ -94,6 +106,7 @@ def verify(browser_path, archive_path):
                 assert expected in run.input_value("#draft") and run.input_value("#raw") == raw
                 run.locator("#id").fill(expected+"X")
                 assert run.locator("#copy-id").is_disabled()
+                expect(run.locator("#copy-feedback")).to_be_hidden()
                 print("PASS", layout, label, expected)
             # Closing/reopening the scanner must not carry sensitive data across popups.
             run.close()

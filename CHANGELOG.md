@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.3
+
+- Polish the toolbar scanner: a prominent screenshot button, readable light and dark layouts, and immediate ID copy feedback beside the result. Keep the original image and OCR details available on demand.
+- Refresh the website and download page with clearer extension and platform links. The source ZIP now contains the current full repository; signed Android, Windows and offline HTML downloads stay on v2.2.
+
 ## 2.5.2
 
 - Open the receipt scanner in a compact popup under the toolbar icon instead of a new tab. Review and copy the ID first; expand the full OCR text and AI Arrange when needed.
