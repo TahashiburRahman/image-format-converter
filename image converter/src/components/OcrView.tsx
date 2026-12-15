@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visionReading';
 import { arrangeOcrText, basicArrangement } from '../utils/arrangeOcrText';
-import { Copy, Download, FileText, ImagePlus, ScanText, Sparkles, X } from 'lucide-react';
+import { TransactionReview } from './TransactionReview';
+import type { TransactionReading } from '../utils/transactionReading';
+import { canCaptureScreen, captureScreenImage } from '../utils/screenOcr';
+import { Copy, Download, FileText, ImagePlus, Monitor, ScanText, Sparkles, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
-export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; passes: number };
-export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; onPreview?: (reading: OcrResult) => void; crop?: OcrCrop };
+export type OcrResult = { text: string; confidence: number | null; alternative?: string; reviewRows?: number[]; aiReviewed?: number[]; transaction?: TransactionReading; passes: number };
+export type OcrOptions = { languages: string[]; mode: OcrMode; signal: AbortSignal; onProgress: (progress: number, message: string) => void; onPreview?: (reading: OcrResult) => void; crop?: OcrCrop; checkTransaction?: boolean };
 type OcrPage = { name: string; text: string; needsReview: boolean; newReading?: string };
 const wholeImage: OcrCrop = { left: 0, top: 0, width: 1, height: 1 };
 const maxOcrImages = 8;
@@ -41,11 +44,15 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   const arrangeRun = useRef<AbortController | null>(null);
   const draftBox = useRef<HTMLTextAreaElement>(null);
   const [output, setOutput] = useState('');
+  const [checkedOutput, setCheckedOutput] = useState<string | null>(null);
   const [result, setResult] = useState<OcrResult | null>(null);
   const [dragging, setDragging] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const active = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const screenCapture = useRef<AbortController | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [captureStatus, setCaptureStatus] = useState('');
   const resultBox = useRef<HTMLTextAreaElement>(null);
   const outputRef = useRef('');
   const outputRevision = useRef(0);
@@ -57,6 +64,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     const run = active.current;
     active.current = null;
     run?.abort();
+    screenCapture.current?.abort();
     visionAbort.current?.abort();
     arrangeRun.current?.abort();
     sourceRevision.current++;
@@ -87,7 +95,29 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   function openPicker() {
     fileInput.current?.click();
   }
-  function choose(input: FileList | null) {
+  async function readScreen() {
+    if (screenCapture.current) return;
+    const capture = new AbortController();
+    screenCapture.current = capture;
+    setCapturing(true);
+    setCaptureStatus('Choose a tab, window or screen in the browser prompt.');
+    try {
+      const image = await captureScreenImage(capture.signal);
+      if (screenCapture.current === capture) choose([image]);
+    } catch (error) {
+      if (capture.signal.aborted) return;
+      const cancelled = error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name);
+      setCaptureStatus(cancelled
+        ? 'No screen was shared. You can try again or paste a screenshot.'
+        : 'Screen capture did not work. Try sharing a visible tab or paste a screenshot instead.');
+    } finally {
+      if (screenCapture.current === capture && !capture.signal.aborted) {
+        screenCapture.current = null;
+        setCapturing(false);
+      }
+    }
+  }
+  function choose(input: ArrayLike<File> | null) {
     const files = Array.from(input ?? []);
     if (!files.length) return;
     if (files.length > maxOcrImages) { setError('Images were not replaced. Choose up to 8 per batch.'); return; }
@@ -96,6 +126,11 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
       setError('Images were not replaced. Choose a raster image, such as PNG, JPG or WebP.');
       return;
     }
+    const previousCapture = screenCapture.current;
+    screenCapture.current = null;
+    previousCapture?.abort();
+    setCapturing(false);
+    setCaptureStatus('');
     const previousRead = active.current;
     active.current = null;
     previousRead?.abort();
@@ -107,6 +142,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     setProgress(0);
     setError('');
     setResult(null);
+    setCheckedOutput(null);
     const previousArrange = arrangeRun.current;
     arrangeRun.current = null;
     previousArrange?.abort();
@@ -132,7 +168,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     const isSameSource = file === source;
     const preserveUntilComplete = isSameSource && !!outputRef.current.trim();
     active.current = run;
-    setResult(null);
+    if (!isSameSource) setResult(null);
     setError('');
     setLoading(true);
     setProgress(0);
@@ -144,6 +180,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
         mode: assist ? 'assist' : 'standard',
         signal: run.signal,
         crop: wholeImage,
+        checkTransaction: count === 1,
         onPreview: (previewReading) => {
           if (count !== 1 || active.current !== run || preserveUntilComplete || !canReplace || outputRevision.current !== revisionBeforeRun ||
               !previewReading.text.trim() || (previewReading.confidence !== null && previewReading.confidence < 45)) return;
@@ -316,12 +353,29 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   const field = 'rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
   const button = field + ' inline-flex min-h-11 items-center justify-center gap-2 py-2 font-semibold hover:bg-slate-50 disabled:opacity-50';
   const confidence = result?.confidence;
+  const transaction = result?.transaction;
+  const transactionUnchecked = !!transaction && checkedOutput !== output &&
+    [transaction.original, transaction.alternate, transaction.independent].some(id => id && output.includes(id));
+  const canExport = !!output.trim() && !transactionUnchecked;
+  function applyCheckedId(code: string) {
+    if (!transaction) return false;
+    const text = outputRef.current;
+    const sources = [...new Set([transaction.original, code])].map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const matches = [...text.matchAll(new RegExp('(?<![\\p{L}\\p{N}])(?:' + sources.join('|') + ')(?![\\p{L}\\p{N}])', 'gu'))];
+    if (matches.length !== 1) return false;
+    const match = matches[0];
+    const next = text.slice(0, match.index) + code + text.slice(match.index + match[0].length);
+    if (next !== text) changeText(next);
+    setCheckedOutput(next);
+    setDraft(null);
+    return true;
+  }
   return (
     <section aria-labelledby="ocr-heading" className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <header className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-red-50 p-5 sm:p-8">
         <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700">LocalConvert / OCR</p>
         <h1 id="ocr-heading" className="text-3xl font-bold tracking-tight text-slate-950">Image to Text</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">Extract text from a photo or scan, edit it, then copy or download it. Choose an image to read the whole page automatically. Select the languages already written in your image. Files stay on your device; first use may download a recognition pack.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">Extract text from a photo, scan or screenshot, then edit, copy or download it. Select the languages already written in your image. Files stay on your device; first use may download a recognition pack.</p>
       </header>
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -331,19 +385,31 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
             onDrop={(event) => { event.preventDefault(); setDragging(false); choose(event.dataTransfer.files); }}>
             <input ref={fileInput} type="file" multiple hidden accept=".png,.jpg,.jpeg,.webp,.avif,.heic,.heif,.gif,.bmp,.ico,.tif,.tiff,.arw,.nef,.dng,.cr3,image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,image/gif,image/bmp,image/x-icon,image/tiff"
               onChange={(event) => { choose(event.currentTarget.files); event.currentTarget.value = ''; }} />
-            <button type="button" className={button} onClick={openPicker}><ImagePlus aria-hidden="true" size={18} />{source ? 'Replace images' : 'Choose images'}</button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" className={button} onClick={openPicker}><ImagePlus aria-hidden="true" size={18} />{source ? 'Replace images' : 'Choose images'}</button>
+              {canCaptureScreen() && <button type="button" className={button} disabled={capturing} onClick={() => void readScreen()}><Monitor aria-hidden="true" size={18} />Read screen</button>}
+            </div>
             <p className="mt-2 break-all text-xs text-slate-600">{batchFiles.length > 1 ? `${batchFiles.length} images, in the order received from your picker` : source ? source.name : 'Choose or drop up to 8 images.'}</p>
+            <input type="text" aria-label="Paste a screenshot" placeholder="Paste a screenshot here" className={field + ' mt-3 min-h-11 w-full max-w-xs py-2 placeholder:text-slate-600'} value="" onChange={() => {}}
+              onPaste={(event) => {
+                event.preventDefault();
+                const images = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/'));
+                if (images.length) choose(images);
+                else setCaptureStatus('Copy an image or take a screenshot to the clipboard, then paste it here.');
+              }} />
+            {canCaptureScreen() && <p className="mt-2 text-xs text-slate-600">Read screen takes one image of your chosen tab, window or screen, then stops sharing.</p>}
+            {captureStatus && <p role="status" className="mt-2 text-sm text-slate-700">{captureStatus}</p>}
           </div>
           {preview && !previewError && <img src={preview} onError={() => setPreviewError(true)} alt="Selected image for text recognition" className="mx-auto max-h-56 w-full rounded-lg bg-slate-50 object-contain" />}
           {previewError && <p className="text-sm text-slate-600">This browser cannot show the preview. You can still try recognition.</p>}
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-900">Language
-            <select className={field + ' min-h-11 py-2'} disabled={loading} value={language} onChange={(event) => setLanguage(Number(event.target.value))}>
+            <select className={field + ' min-h-11 py-2'} disabled={loading || capturing} value={language} onChange={(event) => setLanguage(Number(event.target.value))}>
               {languageChoices.map((choice, index) => <option key={choice.languages.join('+')} value={index}>{choice.label}</option>)}
             </select>
           </label>
           <p className="text-xs text-slate-600">For an English-only screenshot, choose English. Use বাংলা + English only when both are in the image.</p>
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            <input type="checkbox" checked={assist} disabled={loading} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
+            <input type="checkbox" checked={assist} disabled={loading || capturing} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
             <span><strong className="block text-slate-900">Reading Assist (experimental)</strong>Tries a second pass for small, faint or handwritten text. It can misread characters and cannot recover missing detail. Verify the result against your image.</span>
           </label>
           <div className="flex flex-wrap gap-2">
@@ -362,13 +428,16 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="ocr-editable-text" className="inline-flex items-center gap-2 font-bold text-slate-950"><FileText size={18} aria-hidden="true" />Editable text</label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!output.trim()} onClick={() => copy()} className={button}><Copy size={16} aria-hidden="true" />Copy Text</button>
-              <button type="button" disabled={!output.trim()} onClick={download} className={button}><Download size={16} aria-hidden="true" />Download .txt</button>
+              <button type="button" disabled={!canExport} onClick={() => copy()} className={button}><Copy size={16} aria-hidden="true" />Copy Text</button>
+              <button type="button" disabled={!canExport} onClick={download} className={button}><Download size={16} aria-hidden="true" />Download .txt</button>
             </div>
           </div>
-          <textarea id="ocr-editable-text" ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
+          {transaction && <TransactionReview key={`${sourceRevision.current}:${transaction.original}`} reading={transaction}
+            button={button} field={field} onApply={applyCheckedId} />}
+          {transactionUnchecked && <p className="text-xs text-amber-950">Apply the checked ID to enable copying or downloading the full OCR text.</p>}
+          <textarea id="ocr-editable-text"  ref={resultBox} value={output} onChange={(event) => changeText(event.target.value)} placeholder="Extracted text will appear here." className={field + ' block min-h-64 w-full resize-y py-3 leading-relaxed font-bangla'} spellCheck={false} dir="auto" />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={loading || arranging || !output.trim()} onClick={() => void arrange()} className={button}>
+            <button type="button" disabled={loading || arranging || !canExport} onClick={() => void arrange()} className={button}>
               <Sparkles size={16} aria-hidden="true" />{arranging ? 'Cleaning up…' : 'Clean up text'}
             </button>
             <p className="text-xs text-slate-600">Basic cleanup by default. If this browser’s English AI is ready and Language is English, it may suggest edits with no model download. Review a separate draft; your original stays untouched.</p>
@@ -386,7 +455,7 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
                 changeText(draft.text);
                 setDraft(null);
               }} className={button}>Use arranged draft</button>
-              <button type="button" disabled={!draft.text.trim()} onClick={() => void copy(draft.text,draftBox)} className={button}>Copy arranged draft</button>
+              <button type="button" disabled={!draft.text.trim() || transactionUnchecked} onClick={() => void copy(draft.text,draftBox)} className={button}>Copy arranged draft</button>
               <button type="button" onClick={() => setDraft(null)} className={button}>Discard draft</button>
             </div>
           </section>}
