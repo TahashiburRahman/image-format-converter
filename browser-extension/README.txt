@@ -1,4 +1,4 @@
-LocalConvert Receipt Scanner 2.5.3
+LocalConvert Receipt Scanner 2.5.4
 Developed by Tahashibur Rahman
 
 1. Extract this entire ZIP to a folder.
@@ -10,7 +10,10 @@ Developed by Tahashibur Rahman
 Choose, drop, or paste a JPG, PNG, or WebP payment screenshot.
 OCR reads Bangla and English locally. Compare any detected Transaction ID
 or Reference Number with the screenshot before copying it into a form.
-An extracted ID does not verify the underlying transaction.
+When OCR readings differ, compare their exact characters (including case)
+against the zoomed screenshot. Use a reading or type the exact ID yourself,
+then check the confirmation box to enable Copy ID. An extracted ID does not
+verify the underlying transaction.
 
 AI Arrange makes a separate draft. It uses a ready on-device model if
 available, or local formatting otherwise. The original text stays editable.
