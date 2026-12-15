@@ -5,7 +5,7 @@
 <body><main>
   <header>
     <img src="icons/48.png" alt="" width="40" height="40">
-    <div><p class="eyebrow">LOCALCONVERT <span>2.5.3</span></p><h1>Receipt Scanner</h1></div>
+    <div><p class="eyebrow">LOCALCONVERT <span>2.5.4</span></p><h1>Receipt Scanner</h1></div>
   </header>
   <p class="intro">Find the transaction ID on a Bangla or English receipt.</p>
   <section aria-label="Select a screenshot" id="drop">
@@ -23,9 +23,10 @@
       <h2 id="id-heading">Transaction ID or reference</h2>
       <canvas id="id-preview" role="img" aria-label="Zoomed transaction ID area from the original screenshot" hidden></canvas>
       <p id="match">No screenshot scanned.</p>
-      <button class="secondary" type="button" id="use-reading" hidden>Use this reading</button>
+      <div id="reading-choices" class="buttons" aria-label="OCR readings" role="group" hidden></div>
+      <p id="character-checks" hidden></p>
       <label for="id">Transaction ID / Reference Number</label>
-      <div class="copy-row"><input id="id" autocomplete="off" spellcheck="false" maxlength="24" placeholder="Enter the exact ID"><button type="button" id="copy-id" disabled>Copy ID</button></div>
+      <div class="copy-row"><input id="id" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="match character-checks" placeholder="Enter the exact ID"><button type="button" id="copy-id" disabled>Copy ID</button></div>
       <label class="review" for="reviewed"><input id="reviewed" type="checkbox" disabled> I matched this ID to the screenshot.</label>
       <p id="copy-feedback" role="status" hidden></p>
       <details id="receipt-preview" hidden><summary>View original screenshot</summary>
