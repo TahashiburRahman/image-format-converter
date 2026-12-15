@@ -64,11 +64,16 @@ def verify(browser_path, archive_path):
                 assert run.input_value("#id") == expected, (
                     layout, expected, run.input_value("#id"), run.input_value("#raw"), run.inner_text("#match")
                 )
+                assert run.locator("#copy-id").is_disabled(), "Copy must require a confirmed review"
+                run.locator("#reviewed").check()
+                assert run.locator("#copy-id").is_enabled()
                 raw=run.input_value("#raw")
                 assert expected in raw and "Customer" in raw
                 run.locator("#arrange").click()
                 run.wait_for_selector("#draft", timeout=10000)
                 assert expected in run.input_value("#draft") and run.input_value("#raw") == raw
+                run.locator("#id").fill(expected+"X")
+                assert run.locator("#copy-id").is_disabled()
                 print("PASS", layout, label, expected)
             assert not foreign, foreign
             browser.close()

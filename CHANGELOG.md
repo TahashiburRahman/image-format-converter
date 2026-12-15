@@ -1,7 +1,8 @@
 # Changelog
 
-## 2.5.0
+## 2.5.1
 
+- Require an explicit visual receipt check before enabling ID copy; editing the ID clears that confirmation.
 - Added a Chromium Receipt Scanner with local Bangla/English OCR, editable full text, and labeled transaction/reference extraction.
 - Added a separate AI Arrange draft with ready on-device assistance and a local fallback that preserves ID text.
 - Added a web app install option and direct extension ZIP download on the website.

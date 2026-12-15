@@ -12,3 +12,5 @@ input:not([type=file]){min-width:0;flex:1}textarea{width:100%;min-height:165px;r
 
 #id-preview{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0;background:#fff}
 #use-reading{margin-bottom:10px}
+
+.review{display:flex;align-items:flex-start;gap:7px;margin:12px 0 0}.review input{margin-top:5px;min-width:16px;flex:none}

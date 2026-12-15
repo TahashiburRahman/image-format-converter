@@ -2,7 +2,7 @@
   <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
 </p>
 
-<h1 align="center">LocalConvert Toolbox v2.5</h1>
+<h1 align="center">LocalConvert Toolbox v2.5.1</h1>
 
 <p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
 <p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
@@ -16,9 +16,9 @@
 
 ## Receipt Scanner for Chromium
 
-[**Download the v2.5 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension-v2.5.0.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. The toolbar icon opens the scanner.
+[**Download the v2.5.1 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension-v2.5.1.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. The toolbar icon opens the scanner.
 
-Paste, drop, or choose a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft. Check the extracted value against the receipt before pasting; this does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+Paste, drop, or choose a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft. Compare the ID against the screenshot and check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
 
 For a direct app install, use **Install web app** on the site when Chrome or Edge offers it. That installs the website as an app, not the toolbar extension.
 
@@ -96,7 +96,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**The web and Chromium extension are v2.5. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
+**The web and Chromium extension are v2.5.1. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |

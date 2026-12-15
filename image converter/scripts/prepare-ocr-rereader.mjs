@@ -25,9 +25,14 @@ async function get(name, url, hash) {
   const dest = path.join(cache,name);
   const prior = await readFile(dest).catch(() => null);
   if (verify(prior,hash)) return prior;
-  for (let i=0;i<3;i++) {
+  // Reuse our previously deployed, hash-identical model when available.
+  // The pinned hash below is still required before either source can be cached.
+  const canonical = url === model ? `${url}?download=true&fresh=${Date.now()}` : url;
+  const sources = url === model
+    ? ['https://tahashiburrahman.github.io/image-format-converter/ocr/rereader/inference.onnx', canonical, canonical]
+    : [canonical, canonical, canonical];
+  for (const [i, actual] of sources.entries()) {
     try {
-      const actual = url === model ? `${url}?download=true&fresh=${Date.now()}` : url;
       const res = await fetch(actual, { signal: AbortSignal.timeout(55_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const bytes = Buffer.from(await res.arrayBuffer());

@@ -14,7 +14,7 @@ def main(destination):
         raise SystemExit("The scanner must not read tabs, other sites, or files not supplied by the user.")
     assets = {
         key: ROOT / key
-        for key in ("manifest.json", "background.js", "popup.html", "popup.css", "popup.js", "receipt.mjs", "README.txt")
+        for key in ("manifest.json", "background.js", "popup.html", "popup.css", "popup.js", "receipt.mjs", "line-reader.mjs", "README.txt")
     }
     assets.update({f"icons/{n}.png": ROOT / "icons" / f"{n}.png" for n in (16, 32, 48, 128)})
     assets.update({
@@ -27,6 +27,11 @@ def main(destination):
     })
     for lang in ("eng", "ben"):
         assets[f"vendor/lang/{lang}.traineddata.gz"] = MODULES / f"@tesseract.js-data/{lang}/4.0.0_best_int/{lang}.traineddata.gz"
+    image = ROOT.parent / "image converter"
+    assets["vendor/rereader/alphabet.json"] = image / "src/assets/ocr-rereader-alphabet.json"
+    for name in ("inference.onnx", "ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs",
+                 "ort-wasm-simd-threaded.wasm", "ORT-LICENSE.txt", "ORT-NOTICES.txt", "PADDLE-LICENSE.txt"):
+        assets[f"vendor/rereader/{name}"] = image / "public/ocr/rereader" / name
     destination.mkdir(parents=True, exist_ok=True)
     output = destination / DEST_NAME
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
