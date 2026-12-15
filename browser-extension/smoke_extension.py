@@ -17,6 +17,7 @@ def verify(browser_path, archive_path):
                 assert not name.startswith("/") and ".." not in Path(name).parts and "\\" not in name
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["action"]["default_popup"] == "popup.html"
+            assert manifest["version"] == "2.5.4"
             assert not manifest.get("background") and "background.js" not in archive.namelist()
             assert not any(manifest.get(key) for key in ("permissions", "host_permissions", "content_scripts"))
             archive.extractall(extension_dir)
@@ -75,15 +76,20 @@ def verify(browser_path, archive_path):
                 run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
                 expect(run.locator("#status")).to_have_text(re.compile(r"^Scan complete"), timeout=45000)
                 initial = run.input_value("#id")
-                if layout == "hard-below" and not initial and expected not in run.inner_text("#match"):
+                proposed = run.locator("#reading-choices button")
+                choices = [option.get_attribute("data-value") for option in proposed.all()]
+                assert run.locator("#copy-id").is_disabled()
+                if len(choices) > 1:
+                    assert initial == "", "Reader disagreement must not prefill a winner"
+                    expect(run.locator("#match")).to_contain_text("Readers disagreed.")
+                    assert len(choices) == len(set(choices)), "Preserve distinct exact readings only"
+                if not initial and expected in choices:
+                    run.get_by_role("button", name="Use " + expected, exact=True).click()
                     assert run.locator("#copy-id").is_disabled()
+                elif layout == "hard-below" and initial != expected:
                     assert run.locator("#id-preview").is_visible()
-                    print("PASS: a hard-to-read code stays blocked pending manual review.")
-                    continue
-                if not initial and run.locator("#use-reading").is_visible():
-                    assert expected in run.inner_text("#match")
-                    assert run.locator("#copy-id").is_disabled()
-                    run.locator("#use-reading").click()
+                    run.locator("#id").fill(expected)
+                    print("PASS: a hard-to-read code requires the exact manually entered value.")
                 assert run.input_value("#id") == expected, (
                     layout, expected, run.input_value("#id"), run.input_value("#raw"), run.inner_text("#match")
                 )
@@ -107,6 +113,12 @@ def verify(browser_path, archive_path):
                 run.locator("#id").fill(expected+"X")
                 assert run.locator("#copy-id").is_disabled()
                 expect(run.locator("#copy-feedback")).to_be_hidden()
+                if len(choices) > 1:
+                    # Selecting another suggestion is an edit, not confirmation.
+                    alternative = next(value for value in choices if value != expected)
+                    run.get_by_role("button", name="Use " + alternative, exact=True).click()
+                    assert run.input_value("#id") == alternative
+                    assert run.locator("#copy-id").is_disabled()
                 print("PASS", layout, label, expected)
             # Closing/reopening the scanner must not carry sensitive data across popups.
             run.close()
