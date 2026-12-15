@@ -2,7 +2,7 @@
   <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
 </p>
 
-<h1 align="center">LocalConvert Toolbox v2.5.3</h1>
+<h1 align="center">LocalConvert Toolbox v2.5.4</h1>
 
 <p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
 <p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
@@ -56,9 +56,10 @@ Need a specific batch width and height **and** a maximum file size? Use **Batch 
 
 [**Open Image to Text →**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr)
 
-1. **Read:** Select up to eight images. OCR reads the whole image and keeps the order supplied by your file picker.
-2. **Arrange:** Try **Clean up text** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
-3. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
+1. **Read:** Select or drop images, paste a screenshot, or use **Read screen** in a compatible desktop browser. Screen sharing stops after one frame. File batches keep their original order.
+2. **Check receipt IDs:** For a single receipt with a recognizable label, compare the zoomed ID with the OCR readings. Confirm the characters before copying the ID. For Bengali receipts, choose **বাংলা + English**.
+3. **Arrange:** Try **Clean up text** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
+4. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
 
 **50 OCR language packs** are available on the web, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. Packs load on demand, with download progress on first use. The Offline ZIP includes Bangla, English and Hindi.
 
@@ -96,7 +97,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**The web and Chromium extension are v2.5.3. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
+**The web app is v2.5.4; the Chromium extension is v2.5.3. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |
