@@ -1,4 +1,5 @@
 """Exercise synthetic receipts in an actual unpacked Chromium extension."""
+import base64
 import json
 import re
 import sys
@@ -17,7 +18,7 @@ def verify(browser_path, archive_path):
                 assert not name.startswith("/") and ".." not in Path(name).parts and "\\" not in name
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["action"]["default_popup"] == "popup.html"
-            assert manifest["version"] == "2.5.4"
+            assert manifest["version"] == "2.5.5"
             assert not manifest.get("background") and "background.js" not in archive.namelist()
             assert not any(manifest.get(key) for key in ("permissions", "host_permissions", "content_scripts"))
             archive.extractall(extension_dir)
@@ -44,13 +45,18 @@ def verify(browser_path, archive_path):
             run.on("pageerror", lambda error: print("Extension JS error:", error))
             run.on("console", lambda message: print("Extension console:", message.text) if message.type=="error" else None)
             run.goto(base + "/popup.html")
-            choose = run.get_by_role("button", name="Choose screenshot")
+            choose = run.get_by_role("button", name="Choose image file")
             expect(choose).to_be_visible()
             assert choose.bounding_box()["height"] >= 42
             choose.focus()
             expect(choose).to_be_focused()
             with run.expect_file_chooser():
                 choose.press("Enter")
+            snip = run.get_by_role("button", name="Take a screenshot")
+            snip.click()
+            expect(run.locator("#snip-help")).to_contain_text("Rectangle")
+            expect(run.locator("#results")).to_be_hidden()
+            assert not foreign
             run.emulate_media(color_scheme="dark")
             assert run.evaluate("getComputedStyle(document.body).color") == "rgb(244, 248, 238)"
             run.emulate_media(color_scheme="light")
@@ -62,7 +68,7 @@ def verify(browser_path, archive_path):
                 ("ট্রানজেকশন আইডি", "LMF9UR7DU5", "hard-below", "#fff"),
                 ("Reference Number", "S98427631", "inline", "#125385"),
             ]
-            for label, expected, layout, background in samples:
+            for index, (label, expected, layout, background) in enumerate(samples):
                 colour = "#fff" if background != "#fff" else "#171423"
                 receipt.set_content(f"""
                 <style>body{{margin:0;padding:45px;background:{background};color:{colour};font:28px 'Noto Sans Bengali','DejaVu Sans',sans-serif;}}
@@ -73,7 +79,15 @@ def verify(browser_path, archive_path):
                 <div>Time 11:42 AM<br>15/12/2026</div></main>""")
                 receipt.set_viewport_size({"width":800,"height":510})
                 png=receipt.screenshot()
-                run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
+                if index == 0:
+                    run.evaluate("""encoded => {
+                      const bytes = Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
+                      const clipboardData = new DataTransfer();
+                      clipboardData.items.add(new File([bytes], 'receipt-snip.png', {type:'image/png'}));
+                      document.dispatchEvent(new ClipboardEvent('paste', {clipboardData, bubbles:true, cancelable:true}));
+                    }""", base64.b64encode(png).decode())
+                else:
+                    run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
                 expect(run.locator("#status")).to_have_text(re.compile(r"^Scan complete"), timeout=45000)
                 initial = run.input_value("#id")
                 proposed = run.locator("#reading-choices button")

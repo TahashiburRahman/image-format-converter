@@ -3,7 +3,6 @@ import { canUseVisionReading, readWithVision, type OcrCrop } from '../utils/visi
 import { arrangeOcrText, basicArrangement } from '../utils/arrangeOcrText';
 import { TransactionReview } from './TransactionReview';
 import type { TransactionReading } from '../utils/transactionReading';
-import { canCaptureScreen, captureScreenImage } from '../utils/screenOcr';
 import { Copy, Download, FileText, ImagePlus, Monitor, ScanText, Sparkles, X } from 'lucide-react';
 
 export type OcrMode = 'standard' | 'assist';
@@ -50,8 +49,8 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   const [previewError, setPreviewError] = useState(false);
   const active = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const screenCapture = useRef<AbortController | null>(null);
-  const [capturing, setCapturing] = useState(false);
+  const screenshotPaste = useRef<HTMLInputElement>(null);
+  const [snipHelp, setSnipHelp] = useState(false);
   const [captureStatus, setCaptureStatus] = useState('');
   const resultBox = useRef<HTMLTextAreaElement>(null);
   const outputRef = useRef('');
@@ -64,7 +63,6 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
     const run = active.current;
     active.current = null;
     run?.abort();
-    screenCapture.current?.abort();
     visionAbort.current?.abort();
     arrangeRun.current?.abort();
     sourceRevision.current++;
@@ -95,27 +93,9 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
   function openPicker() {
     fileInput.current?.click();
   }
-  async function readScreen() {
-    if (screenCapture.current) return;
-    const capture = new AbortController();
-    screenCapture.current = capture;
-    setCapturing(true);
-    setCaptureStatus('Choose a tab, window or screen in the browser prompt.');
-    try {
-      const image = await captureScreenImage(capture.signal);
-      if (screenCapture.current === capture) choose([image]);
-    } catch (error) {
-      if (capture.signal.aborted) return;
-      const cancelled = error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name);
-      setCaptureStatus(cancelled
-        ? 'No screen was shared. You can try again or paste a screenshot.'
-        : 'Screen capture did not work. Try sharing a visible tab or paste a screenshot instead.');
-    } finally {
-      if (screenCapture.current === capture && !capture.signal.aborted) {
-        screenCapture.current = null;
-        setCapturing(false);
-      }
-    }
+  function showSnipHelp() {
+    setSnipHelp(true);
+    screenshotPaste.current?.focus();
   }
   function choose(input: ArrayLike<File> | null) {
     const files = Array.from(input ?? []);
@@ -126,10 +106,6 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
       setError('Images were not replaced. Choose a raster image, such as PNG, JPG or WebP.');
       return;
     }
-    const previousCapture = screenCapture.current;
-    screenCapture.current = null;
-    previousCapture?.abort();
-    setCapturing(false);
     setCaptureStatus('');
     const previousRead = active.current;
     active.current = null;
@@ -387,29 +363,31 @@ export function OcrView({ recognize, languageChoices = choices }: Props) {
               onChange={(event) => { choose(event.currentTarget.files); event.currentTarget.value = ''; }} />
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" className={button} onClick={openPicker}><ImagePlus aria-hidden="true" size={18} />{source ? 'Replace images' : 'Choose images'}</button>
-              {canCaptureScreen() && <button type="button" className={button} disabled={capturing} onClick={() => void readScreen()}><Monitor aria-hidden="true" size={18} />Read screen</button>}
+              <button type="button" className={button} aria-controls="snip-help" aria-expanded={snipHelp} onClick={showSnipHelp}><Monitor aria-hidden="true" size={18} />Take a screenshot</button>
             </div>
             <p className="mt-2 break-all text-xs text-slate-600">{batchFiles.length > 1 ? `${batchFiles.length} images, in the order received from your picker` : source ? source.name : 'Choose or drop up to 8 images.'}</p>
-            <input type="text" aria-label="Paste a screenshot" placeholder="Paste a screenshot here" className={field + ' mt-3 min-h-11 w-full max-w-xs py-2 placeholder:text-slate-600'} value="" onChange={() => {}}
+            <input ref={screenshotPaste} type="text" aria-label="Paste a screenshot" placeholder="Paste a screenshot here" className={field + ' mt-3 min-h-11 w-full max-w-xs py-2 placeholder:text-slate-600'} value="" onChange={() => {}}
               onPaste={(event) => {
                 event.preventDefault();
                 const images = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/'));
                 if (images.length) choose(images);
                 else setCaptureStatus('Copy an image or take a screenshot to the clipboard, then paste it here.');
               }} />
-            {canCaptureScreen() && <p className="mt-2 text-xs text-slate-600">Read screen takes one image of your chosen tab, window or screen, then stops sharing.</p>}
+            <p id="snip-help" hidden={!snipHelp} className="mt-2 text-xs leading-relaxed text-slate-700">
+              On Windows, press <kbd>Win + Shift + S</kbd>, choose <strong>Rectangle</strong>, and drag around just the receipt area you want. Return here and press <kbd>Ctrl + V</kbd>. On a Mac, use <kbd>Control + Shift + ⌘ + 4</kbd> to copy a selected area, then <kbd>⌘ + V</kbd>.
+            </p>
             {captureStatus && <p role="status" className="mt-2 text-sm text-slate-700">{captureStatus}</p>}
           </div>
           {preview && !previewError && <img src={preview} onError={() => setPreviewError(true)} alt="Selected image for text recognition" className="mx-auto max-h-56 w-full rounded-lg bg-slate-50 object-contain" />}
           {previewError && <p className="text-sm text-slate-600">This browser cannot show the preview. You can still try recognition.</p>}
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-slate-900">Language
-            <select className={field + ' min-h-11 py-2'} disabled={loading || capturing} value={language} onChange={(event) => setLanguage(Number(event.target.value))}>
+            <select className={field + ' min-h-11 py-2'} disabled={loading} value={language} onChange={(event) => setLanguage(Number(event.target.value))}>
               {languageChoices.map((choice, index) => <option key={choice.languages.join('+')} value={index}>{choice.label}</option>)}
             </select>
           </label>
           <p className="text-xs text-slate-600">For an English-only screenshot, choose English. Use বাংলা + English only when both are in the image.</p>
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-            <input type="checkbox" checked={assist} disabled={loading || capturing} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
+            <input type="checkbox" checked={assist} disabled={loading} onChange={(event) => setAssist(event.target.checked)} className="mt-1 h-4 w-4 accent-red-700" />
             <span><strong className="block text-slate-900">Reading Assist (experimental)</strong>Tries a second pass for small, faint or handwritten text. It can misread characters and cannot recover missing detail. Verify the result against your image.</span>
           </label>
           <div className="flex flex-wrap gap-2">

@@ -59,3 +59,6 @@ footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12
   :root { --bg: #15211d; --surface: #1d2d27; --ink: #f4f8ee; --muted: #bbcec2; --accent: #9be0bf; --accent-ink: #112d21; --soft: #263d33; --line: #586e61; --focus: #d9baff; }
   .review input { color-scheme: dark; }
 }
+
+#snip-help-button { width: 100%; margin-top: 7px; }
+#snip-help { text-align: left; line-height: 1.45; }

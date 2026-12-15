@@ -5,16 +5,18 @@
 <body><main>
   <header>
     <img src="icons/48.png" alt="" width="40" height="40">
-    <div><p class="eyebrow">LOCALCONVERT <span>2.5.4</span></p><h1>Receipt Scanner</h1></div>
+    <div><p class="eyebrow">LOCALCONVERT <span>2.5.5</span></p><h1>Receipt Scanner</h1></div>
   </header>
   <p class="intro">Find the transaction ID on a Bangla or English receipt.</p>
   <section aria-label="Select a screenshot" id="drop">
     <input id="image" type="file" hidden aria-label="Receipt screenshot" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
     <button type="button" id="choose-image">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M5 16v4h14v-4"/></svg>
-      <span id="choose-label">Choose screenshot</span>
+      <span id="choose-label">Choose image file</span>
     </button>
-    <p>Or paste or drop a JPG, PNG or WebP.</p>
+    <button type="button" class="secondary" id="snip-help-button" aria-expanded="false" aria-controls="snip-help">Take a screenshot</button>
+    <p id="snip-help" hidden>Windows: press <kbd>Win + Shift + S</kbd>, choose <strong>Rectangle</strong> and select just the receipt area. Reopen the scanner and press <kbd>Ctrl + V</kbd>. Mac: <kbd>Control + Shift + ⌘ + 4</kbd>, select the area, then <kbd>⌘ + V</kbd>.</p>
+    <p>Paste your snip here, or drop a JPG, PNG or WebP. The scanner never captures your screen or tab.</p>
   </section>
   <div class="notice" role="status" id="status" hidden></div>
   <div class="results" id="results" hidden>

@@ -1,4 +1,4 @@
-LocalConvert Receipt Scanner 2.5.4
+LocalConvert Receipt Scanner 2.5.5
 Developed by Tahashibur Rahman
 
 1. Extract this entire ZIP to a folder.
@@ -8,6 +8,9 @@ Developed by Tahashibur Rahman
    LocalConvert toolbar icon to open the popup without opening a new tab.
 
 Choose, drop, or paste a JPG, PNG, or WebP payment screenshot.
+To scan part of your screen, click Take a screenshot for instructions.
+On Windows, press Win + Shift + S, choose Rectangle and select the receipt area.
+Reopen the scanner and press Ctrl + V. Only the pasted image is processed.
 OCR reads Bangla and English locally. Compare any detected Transaction ID
 or Reference Number with the screenshot before copying it into a form.
 When OCR readings differ, compare their exact characters (including case)
