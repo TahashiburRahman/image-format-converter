@@ -35,7 +35,7 @@ function reset() {
   clearTimeout(timer);
   feedback();
   setStatus('');
-  chooseLabel.textContent = 'Choose screenshot';
+  chooseLabel.textContent = 'Choose image file';
   if (worker) { void worker.terminate().catch(()=>{}); worker = null; }
   if (previewUrl) {URL.revokeObjectURL(previewUrl); previewUrl=undefined;}
   results.hidden = receiptPreview.hidden = preview.hidden = true;
@@ -63,7 +63,7 @@ async function scan(file) {
   }
   let bitmap, canvas, instance;
   try {
-    chooseLabel.textContent = 'Choose another screenshot';
+    chooseLabel.textContent = 'Choose another image';
     setStatus('Opening screenshot…');
     bitmap = await createImageBitmap(file);
     if (sequence !== run) return;
@@ -215,6 +215,11 @@ async function scan(file) {
 }
 
 chooseImage.addEventListener('click', () => image.click());
+$('snip-help-button').addEventListener('click', event => {
+  const hint = $('snip-help');
+  hint.hidden = !hint.hidden;
+  event.currentTarget.setAttribute('aria-expanded', String(!hint.hidden));
+});
 image.addEventListener('change',()=>{ const file=image.files[0]; image.value=''; if(file)void scan(file); });
 document.addEventListener('paste',event=>{
   const file = [...event.clipboardData?.files??[]].find(f=>types.has(f.type));
