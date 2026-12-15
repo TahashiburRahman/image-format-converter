@@ -4,7 +4,7 @@ import { receiptToken, type TransactionReading } from '../utils/transactionReadi
 function DisplayCode({ value }: { value: string }) {
   return <code dir="ltr" className="inline-flex max-w-full flex-wrap gap-px font-mono text-sm font-bold">
     {[...value].map((character, index) => <span key={index}
-      className={/[0O1lI]/.test(character) ? 'rounded bg-amber-200 px-0.5 underline decoration-amber-700 decoration-2 underline-offset-2' : 'px-0.5'}>{character}</span>)}
+      className={/[0OQ1lIL5S8B2Z9gqVW7T]/.test(character) ? 'rounded bg-amber-200 px-0.5 underline decoration-amber-700 decoration-2 underline-offset-2' : 'px-0.5'}>{character}</span>)}
   </code>;
 }
 
@@ -24,7 +24,7 @@ export function TransactionReview({ reading, button, field, onApply }: {
     {reading.zoom && <img src={reading.zoom} alt="Zoomed ID area from the original image" className="block max-h-36 max-w-full rounded bg-white object-contain" />}
     <p>{candidates.length > 1 ? 'The readings differ. Compare both with the image.' :
       reading.alternate === reading.original ? 'Both readings agree, but look-alike characters can still be wrong.' :
-        'This is an OCR suggestion, not a verified ID.'} Check digit zero vs capital O, and digit one vs lowercase L or capital I.</p>
+        'This is an OCR suggestion, not a verified ID.'} Underlined characters can look alike (0/O, 1/l/I, 5/S, 8/B, 2/Z). Check for missing or extra characters too.</p>
     <div className="flex flex-wrap gap-2">
       {candidates.map((candidate, index) => <button type="button" key={candidate} aria-pressed={value === candidate}
         aria-label={`Use reading ${index + 1}: ${candidate}`} className={button + ' aria-pressed:border-amber-800'} onClick={() => edit(candidate)}>
