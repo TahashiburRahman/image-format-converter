@@ -17,6 +17,9 @@ test('recovers field geometry for wrong-script/low-confidence ID on the same row
   assert.equal(match?.original, '৮০৪৬৯১.৮');
   assert.equal(match?.box.x0, 280);
   assert.equal(receiptToken(match.original), null);
+  const bracketed = locateTransaction([[w('ট্রানজেকশন',10,22,90),w('আইডি',106,21,37),w('(7গ০]1A8296',280,22,86,23)]]);
+  assert.equal(bracketed?.original, '(7গ০]1A8296');
+  assert.equal(receiptToken(bracketed.original), null);
 });
 
 test('finds a below-label ID while excluding dates and phone numbers', () => {
