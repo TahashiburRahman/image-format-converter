@@ -3,7 +3,7 @@ from hashlib import sha256
 from json import loads
 from pathlib import Path
 from sys import argv
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 version = '2.2.0'
 assets = Path(__file__).resolve().parent / f'v{version}'
@@ -46,6 +46,25 @@ try:
     temp_apk.replace(apk)
 finally:
     temp_apk.unlink(missing_ok=True)
+
+# Web changes can rebuild a different standalone candidate. The published v2.2
+# downloads must still share the HTML already embedded in the signed APK.
+if len(argv) == 3 and argv[2] == '--prepare-offline':
+    if sha256(android_html).hexdigest() != manifest['standalone_html_sha256']:
+        raise SystemExit('Android HTML checksum is invalid.')
+    offline_tmp = offline.with_suffix('.zip.tmp')
+    try:
+        with ZipFile(offline) as source, ZipFile(offline_tmp, 'w', ZIP_DEFLATED, compresslevel=9) as target:
+            if source.testzip() is not None or source.namelist().count('LocalConvert-Offline.html') != 1:
+                raise SystemExit('Offline template ZIP is damaged or ambiguous.')
+            for entry in source.infolist():
+                data = android_html if entry.filename == 'LocalConvert-Offline.html' else source.read(entry)
+                target.writestr(entry, data)
+        offline_tmp.replace(offline)
+    finally:
+        offline_tmp.unlink(missing_ok=True)
+    print('Prepared v2.2 standalone HTML from the verified signed Android package.')
+    raise SystemExit(0)
 
 with ZipFile(offline) as z:
     if z.testzip() is not None:
