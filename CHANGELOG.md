@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+- Added a Chromium Receipt Scanner with local Bangla/English OCR, editable full text, and labeled transaction/reference extraction.
+- Added a separate AI Arrange draft with ready on-device assistance and a local fallback that preserves ID text.
+- Added a web app install option and direct extension ZIP download on the website.
+- Existing Windows, Android, and Offline HTML packages stay at v2.2.
+
+
 ## LocalConvert Toolbox v2.2.0
 
 - Publish matching v2.2 Windows x64, signed Android, and Offline HTML downloads with SHA-256 checksums. The standalone bundle uses its built-in OCR packs on both desktop files and the Android app’s local WebView origin.

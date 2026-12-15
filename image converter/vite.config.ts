@@ -11,6 +11,7 @@ const hostedPolicy = [
   "font-src 'self' data:",
   "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
+  "manifest-src 'self'",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'none'",
@@ -25,8 +26,38 @@ export default defineConfig({
     {
       name: 'localconvert-hosted-content-policy',
       apply: 'build',
-      transformIndexHtml() {
-        return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: hostedPolicy }, injectTo: 'head-prepend' }];
+      enforce: 'pre',
+      transform(code, id) {
+        if (id.endsWith('/src/App.tsx')) return code.replace('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5');
+      },
+      transformIndexHtml(html) {
+        return { html: html.replaceAll('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5'), tags: [
+          { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: hostedPolicy }, injectTo: 'head-prepend' },
+          { tag: 'meta', attrs: { name: 'theme-color', content: '#241734' }, injectTo: 'head' },
+          { tag: 'link', attrs: { rel: 'manifest', href: './install/localconvert.webmanifest' }, injectTo: 'head' },
+          { tag: 'link', attrs: { rel: 'stylesheet', href: './install/install.css' }, injectTo: 'head' },
+          { tag: 'script', attrs: { src: './install/install.js', defer: true }, injectTo: 'head' },
+          {
+            tag: 'aside', attrs: { class: 'lc-install', 'aria-label': 'Install LocalConvert' }, injectTo: 'body-prepend',
+            children: [
+              { tag: 'p', children: 'LocalConvert v2.5 · Scan receipts and more' },
+              { tag: 'button', attrs: { id: 'lc-install-prompt', type: 'button', hidden: true }, children: 'Install web app' },
+              {
+                tag: 'details', attrs: { id: 'lc-install-help' },
+                children: [
+                  { tag: 'summary', children: 'Install web app' },
+                  { tag: 'p', children: 'In Chrome or Edge, use the install icon in the address bar if available, or look for Install app in the browser menu. The web app may need internet access to load tools.' },
+                ],
+              },
+              {
+                tag: 'a',
+                attrs: { href: './downloads/LocalConvert-Chromium-Extension-v2.5.0.zip', download: 'LocalConvert-Chromium-Extension-v2.5.0.zip' },
+                children: 'Download Receipt Scanner (.zip)',
+              },
+              { tag: 'span', attrs: { id: 'lc-install-status', role: 'status', tabindex: '-1' } },
+            ],
+          },
+        ] };
       },
     },
   ],

@@ -1,0 +1,63 @@
+"""Exercise synthetic receipts in an actual unpacked Chromium extension."""
+import sys
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+def verify(browser_path, archive_path):
+    with tempfile.TemporaryDirectory(prefix="lc-extension-") as temporary:
+        root = Path(temporary)
+        extension_dir = root / "extension"
+        with ZipFile(archive_path) as archive:
+            for name in archive.namelist():
+                assert not name.startswith("/") and ".." not in Path(name).parts and "\\" not in name
+            archive.extractall(extension_dir)
+        with sync_playwright() as p:
+            browser = p.chromium.launch_persistent_context(
+                str(root/"profile"), executable_path=None if browser_path=="playwright" else browser_path,
+                channel="chromium" if browser_path=="playwright" else None,
+                headless=True, ignore_default_args=["--disable-extensions"],
+                args=["--no-sandbox", f"--disable-extensions-except={extension_dir}",
+                      f"--load-extension={extension_dir}"],
+            )
+            worker = browser.service_workers[0] if browser.service_workers else browser.wait_for_event("serviceworker", timeout=15000)
+            base = worker.url.rsplit("/", 1)[0]
+            receipt = browser.new_page()
+            run = browser.new_page()
+            foreign = []
+            run.on("request", lambda request: foreign.append(request.url) if request.url.startswith(("http:", "https:")) else None)
+            run.goto(base + "/popup.html")
+            samples = [
+                ("ট্রানজেকশন আইডি", "Q7R45T8U", "inline", "#fff"),
+                ("ট্রানজেকশন আইডি", "LMF9UR7DU5", "below", "#fff"),
+                ("Reference Number", "S98427631", "inline", "#125385"),
+            ]
+            for label, expected, layout, background in samples:
+                colour = "#fff" if background != "#fff" else "#171423"
+                receipt.set_content(f"""
+                <style>body{{margin:0;padding:45px;background:{background};color:{colour};font:28px 'Noto Sans Bengali','DejaVu Sans',sans-serif;}}
+                div{{padding:12px;border-bottom:1px solid #85858b}} .inline{{display:flex;justify-content:space-between}} .below{{margin-left:250px}}
+                strong{{font-family:Arial,sans-serif}} p{{margin:0}}</style>
+                <main><h2>Payment summary</h2><div>Customer 01712345678</div>
+                <div>Amount BDT 1,570.00</div><div class="{layout}"><p>{label}</p><strong>{expected}</strong></div>
+                <div>Time 11:42 AM<br>15/12/2026</div></main>""")
+                receipt.set_viewport_size({"width":800,"height":510})
+                png=receipt.screenshot()
+                run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
+                run.wait_for_function("document.querySelector('#status').textContent.startsWith('Scan complete')", timeout=45000)
+                assert run.input_value("#id") == expected, (
+                    layout, expected, run.input_value("#id"), run.input_value("#raw"), run.inner_text("#match")
+                )
+                raw=run.input_value("#raw")
+                assert expected in raw and "Customer" in raw
+                run.locator("#arrange").click()
+                run.wait_for_selector("#draft", timeout=10000)
+                assert expected in run.input_value("#draft") and run.input_value("#raw") == raw
+                print("PASS", layout, label, expected)
+            assert not foreign, foreign
+            browser.close()
+
+if __name__ == "__main__":
+    verify(sys.argv[1],sys.argv[2])
