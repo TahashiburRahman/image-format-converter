@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {arrangedDraft,findTransaction,validatedOrder} from './receipt.mjs';
+import {arrangedDraft,findTransaction,idCharacterChecks,receiptIdReadings,validatedOrder} from './receipt.mjs';
 const w=(text,x,y,width=80,confidence=88)=>({text,confidence,bbox:{x0:x,x1:x+width,y0:y,y1:y+15}});
 test('Bangla label associates with code in a two-column row, not phone/amount',()=>{
   const found=findTransaction([[w('ট্রানজেকশন',10,20),w('আইডি',96,20,27),w('76A543LV',220,20)],
@@ -36,4 +36,23 @@ test('arrangement accepts only a complete line index permutation',()=>{
   const draft=arrangedDraft(input,'S98222111',[1,0]);
   assert.match(draft,/S98222111/);
   assert.ok(draft.indexOf(input[1])<draft.indexOf(input[0]));
+});
+
+test('keeps literal case, 0/O and 1/I/l differences from actual readings only',()=>{
+  const main='A0l2gT9x', close='AOI2gT9x', insert='A0l2gT9xx';
+  const readings=receiptIdReadings(main,close,main,insert,'A0l2gT9x!');
+  assert.deepEqual(readings,[main,close,insert]);
+  assert.deepEqual(receiptIdReadings('A0l2gT9x','A0L2gT9x'),['A0l2gT9x','A0L2gT9x']);
+  const checks=idCharacterChecks(readings);
+  assert.deepEqual(checks[0],{position:2,possibilities:['0','O'],names:['zero','uppercase O']});
+  assert.deepEqual(checks[1],{position:3,possibilities:['l','I'],names:['lowercase l','uppercase I']});
+  assert.ok(!checks.some(check=>check.position===8 || check.position===9));
+});
+test('flags measured confusables without inventing a new OCR reading',()=>{
+  const readings=receiptIdReadings('XQ1SgVW7');
+  assert.deepEqual(readings,['XQ1SgVW7']);
+  assert.deepEqual(idCharacterChecks(readings).map(({position,possibilities})=>[position,possibilities]),[
+    [2,['0','O','Q']], [3,['1','I','l','L']], [4,['5','S','8','B']], [5,['9','g','q']],
+    [6,['V','W']], [7,['V','W']], [8,['7','T']],
+  ]);
 });
