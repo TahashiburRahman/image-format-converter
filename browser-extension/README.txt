@@ -21,3 +21,5 @@ available, or local formatting otherwise. The original text stays editable.
 The extension has no tab, clipboard-read, or website permissions, no tracker,
 and no server upload. Your screenshot lasts only in the popup. Keep it open until you have
 copied the result; closing it clears the scan.
+
+AI Arrange groups labeled Bangla and English receipt fields and never translates them. An already-ready on-device model can reorder other lines only; the draft also works without it.
