@@ -82,16 +82,16 @@ def main():
 
         page.evaluate("window.holdFrame = false; window.holdChooser = true")
         capture.click()
-        page.wait_for_function("typeof window.finishChooser === 'function'")
+        page.wait_for_function("() => typeof window.finishChooser === 'function'")
         upload.set_input_files(make_png("new.png", "New Record"))
         page.evaluate("window.finishChooser(); window.holdChooser = false")
-        page.wait_for_function("window.captureTrack.readyState === 'ended'")
+        page.wait_for_function("() => window.captureTrack?.readyState === 'ended'")
         expect(editor).to_have_value(re.compile("New Record"), timeout=40_000)
         expect(ready).to_be_visible(timeout=40_000)
         expect(ocr.get_by_text("new.png", exact=True)).to_be_visible()
 
         capture.click()
-        page.wait_for_function("window.captureTrack.readyState === 'ended'")
+        page.wait_for_function("() => window.captureTrack?.readyState === 'ended'")
         assert page.evaluate("window.captureOptions") == {"video": True, "audio": False}
         expect(ocr.get_by_text("screen-capture.png", exact=True)).to_be_visible()
         expect(editor).to_have_value(re.compile("LOCAL SCREEN SAMPLE"), timeout=40_000)
