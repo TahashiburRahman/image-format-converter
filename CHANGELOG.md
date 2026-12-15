@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.4
+
+- Read one user-selected tab, window or screen frame on compatible browsers, or paste a screenshot. The sharing stream stops before local OCR.
+- Double-check labeled transaction and reference fields on single images using a zoomed crop and local rereading. Show alternative characters, keep the full OCR transcript editable, and require visual confirmation for checked ID copy.
+- AI Arrange groups labeled Bangla and English fields, leaves amounts, dates and checked IDs unchanged, and does not request a model download.
+- The toolbar scanner preserves case and shows disagreeing readings instead of silently picking one. The website and README link directly to the updated extension ZIP. Native download labels stay at v2.2.
+
 ## 2.5.3
 
 - Polish the toolbar scanner: a prominent screenshot button, readable light and dark layouts, and immediate ID copy feedback beside the result. Keep the original image and OCR details available on demand.

@@ -49,7 +49,9 @@ button:disabled { background: var(--soft); color: var(--muted); cursor: default;
 #copy-feedback { margin-top: 7px; color: var(--accent); font-weight: 700; }
 summary { cursor: pointer; font-weight: 650; min-height: 24px; }
 details[open] > summary { margin-bottom: 7px; }
-#use-reading { margin: 0 0 7px; }
+#reading-choices { margin: 0 0 7px; }
+button.reading-choice { min-height: 42px; font: 650 12px/1.2 ui-monospace, monospace; }
+#character-checks { margin: 0 0 8px; padding: 6px 7px; border-radius: 7px; background: var(--soft); color: var(--ink); font-size: 12px; }
 footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 [hidden] { display: none !important; }

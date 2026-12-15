@@ -2,23 +2,23 @@
   <a href="https://tahashiburrahman.github.io/image-format-converter/"><img src="docs/images/banner.svg" alt="LocalConvert Toolbox: free image, PDF, Office, OCR and QR tools"></a>
 </p>
 
-<h1 align="center">LocalConvert Toolbox v2.5.3</h1>
+<h1 align="center">LocalConvert Toolbox v2.5.4</h1>
 
 <p align="center"><strong>Convert and resize. Keep your images yours.</strong></p>
 <p align="center">Free browser tools for images, OCR, PDFs, documents and QR codes.<br>No uploads. No account. No daily quota.</p>
 
 ## [Open LocalConvert Toolbox →](https://tahashiburrahman.github.io/image-format-converter/)
 
-[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
+[**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**Extension ZIP ↓**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
 > [!TIP]
 > **Image to Text:** Turn images into editable text, then try **Clean up text** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
 
 ## Receipt Scanner for Chromium
 
-[**Download the v2.5.3 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
+[**Download the v2.5.4 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
 
-Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft under **Full OCR text and AI Arrange**. Compare the ID against the screenshot and check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft with grouped Bangla and English fields under **Full OCR text and AI Arrange**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
 
 For a direct app install, use **Install web app** on the site when Chrome or Edge offers it. That installs the website as an app, not the toolbar extension.
 
@@ -56,9 +56,10 @@ Need a specific batch width and height **and** a maximum file size? Use **Batch 
 
 [**Open Image to Text →**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr)
 
-1. **Read:** Select up to eight images. OCR reads the whole image and keeps the order supplied by your file picker.
-2. **Arrange:** Try **Clean up text** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
-3. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
+1. **Read:** Select or drop images, paste a screenshot, or use **Read screen** in a compatible desktop browser. Screen sharing stops after one frame. File batches keep their original order.
+2. **Check receipt IDs:** For a single receipt with a recognizable label, compare the zoomed ID with the OCR readings. Confirm the characters before copying the ID. For Bengali receipts, choose **বাংলা + English**.
+3. **Arrange:** Try **Clean up text** for a separate editable draft. It uses on-device AI for English only when the browser already has it ready; otherwise, basic cleanup works locally for Bangla and English. The button does not download an AI model or translate text.
+4. **Review and export:** Check suggested changes before applying the draft. Edit individual results, combine pages into one editor, copy the text, or save a TXT file.
 
 **50 OCR language packs** are available on the web, including Bangla, English, Hindi, Arabic, Japanese, and Simplified and Traditional Chinese. Packs load on demand, with download progress on first use. The Offline ZIP includes Bangla, English and Hindi.
 
@@ -96,7 +97,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**The web and Chromium extension are v2.5.3. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
+**The web app and Chromium extension are v2.5.4. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |
