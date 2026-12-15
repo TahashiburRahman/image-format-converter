@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "name": "LocalConvert Receipt Scanner",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Read Bangla and English receipt screenshots locally and copy the transaction ID.",
   "author": "Tahashibur Rahman",
   "homepage_url": "https://tahashiburrahman.github.io/image-format-converter/",
   "action": {
     "default_title": "Scan a receipt",
+    "default_popup": "popup.html",
     "default_icon": {"16":"icons/16.png","32":"icons/32.png"}
   },
-  "background": {"service_worker":"background.js"},
   "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
   "content_security_policy": {
     "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"

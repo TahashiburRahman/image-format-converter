@@ -2,6 +2,7 @@ import {arrangedDraft, findTransaction, receiptLines, validatedOrder} from './re
 
 const $ = id => document.getElementById(id);
 const image = $('image'), preview = $('preview'), status = $('status'), drop = $('drop');
+const results = $('results'), textPanel = $('text-panel'), receiptPreview = $('receipt-preview');
 const raw = $('raw'), id = $('id'), match = $('match'), draft = $('draft'), draftWrap = $('draft-wrap');
 const useReading = $('use-reading'), idPreview = $('id-preview'), reviewed = $('reviewed');
 const arrange = $('arrange'), copyId = $('copy-id'), copyText = $('copy-text');
@@ -22,7 +23,8 @@ function reset() {
   clearTimeout(timer);
   if (worker) { void worker.terminate().catch(()=>{}); worker = null; }
   if (previewUrl) {URL.revokeObjectURL(previewUrl); previewUrl=undefined;}
-  preview.hidden = true;
+  results.hidden = receiptPreview.hidden = preview.hidden = true;
+  receiptPreview.open = textPanel.open = false;
   preview.removeAttribute('src');
   raw.value = id.value = draft.value = '';
   reviewed.checked=false;
@@ -52,7 +54,7 @@ async function scan(file) {
     }
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
-    preview.hidden = false;
+    receiptPreview.hidden = preview.hidden = false;
     canvas = document.createElement('canvas');
     const scale = Math.min(2, 2150 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1,Math.round(bitmap.width*scale));
@@ -178,6 +180,7 @@ async function scan(file) {
         'No reliable labeled ID match. Review the image and full OCR text.';
     }
     status.textContent = raw.value ? 'Scan complete. Review the result before using it.' : 'No readable text found.';
+    results.hidden = !raw.value && !located;
     updateButtons();
   } catch (error) {
     if (sequence === run) status.textContent = error instanceof Error ? error.message : 'Could not read the receipt.';

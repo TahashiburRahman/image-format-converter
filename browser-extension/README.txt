@@ -1,11 +1,11 @@
-LocalConvert Receipt Scanner 2.5.1
+LocalConvert Receipt Scanner 2.5.2
 Developed by Tahashibur Rahman
 
 1. Extract this entire ZIP to a folder.
 2. Open chrome://extensions/ or edge://extensions/.
 3. Turn on Developer mode and choose Load unpacked.
 4. Choose the extracted folder containing manifest.json, then click the
-   LocalConvert icon to open the scanner.
+   LocalConvert toolbar icon to open the popup without opening a new tab.
 
 Choose, drop, or paste a JPG, PNG, or WebP payment screenshot.
 OCR reads Bangla and English locally. Compare any detected Transaction ID
@@ -16,4 +16,5 @@ AI Arrange makes a separate draft. It uses a ready on-device model if
 available, or local formatting otherwise. The original text stays editable.
 
 The extension has no tab, clipboard-read, or website permissions, no tracker,
-and no server upload. Your screenshot lasts only in the scanner tab.
+and no server upload. Your screenshot lasts only in the popup. Keep it open until you have
+copied the result; closing it clears the scan.

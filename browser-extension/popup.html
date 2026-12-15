@@ -3,27 +3,29 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LocalConvert Receipt Scanner</title><link rel="stylesheet" href="popup.css"></head>
 <body><main>
-  <header><img src="icons/48.png" alt="" width="44" height="44"><div><p class="eyebrow">LOCALCONVERT / 2.5.1</p><h1>Receipt Scanner</h1></div></header>
-  <p>Read the whole screenshot in Bangla and English. Copy the transaction ID or reference number after checking it against the original.</p>
+  <header><img src="icons/48.png" alt="" width="44" height="44"><div><p class="eyebrow">LOCALCONVERT / 2.5.2</p><h1>Receipt Scanner</h1></div></header>
+  <p>Scan a receipt in Bangla or English. Check the ID before copying it.</p>
   <section aria-label="Select a screenshot" id="drop">
-    <label for="image">Choose, drop or paste a screenshot</label>
+    <label for="image">Choose a screenshot</label>
     <input id="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-    <p>JPG, PNG or WebP · Nothing is uploaded</p>
+    <p>Or paste or drop a JPG, PNG or WebP.</p>
   </section>
   <div aria-live="polite" role="status" id="status">Choose a screenshot to start.</div>
-  <div class="results">
+  <div class="results" id="results" hidden>
     <section class="card" aria-labelledby="id-heading">
       <h2 id="id-heading">Transaction ID / Reference Number</h2>
-      <img id="preview" alt="Selected receipt screenshot" hidden>
       <canvas id="id-preview" role="img" aria-label="Zoomed transaction ID area from the original screenshot" hidden></canvas>
       <p id="match">No screenshot scanned.</p>
       <button type="button" id="use-reading" hidden>Use this reading</button>
       <label for="id">Review or enter the ID</label>
       <div class="copy-row"><input id="id" autocomplete="off" spellcheck="false" maxlength="24"><button type="button" id="copy-id" disabled>Copy ID</button></div>
       <label class="review" for="reviewed"><input id="reviewed" type="checkbox" disabled> I matched this ID to the screenshot.</label>
+      <details id="receipt-preview" hidden><summary>View original screenshot</summary>
+        <img id="preview" alt="Selected receipt screenshot" hidden>
+      </details>
     </section>
-    <section class="card" aria-labelledby="text-heading">
-      <h2 id="text-heading">Full OCR text</h2>
+    <details id="text-panel" class="card">
+      <summary id="text-heading">Full OCR text and AI Arrange</summary>
       <textarea id="raw" aria-label="Full editable OCR text" spellcheck="false"></textarea>
       <div class="buttons"><button type="button" id="copy-text" disabled>Copy text</button><button type="button" id="arrange" disabled>AI Arrange</button></div>
       <p class="hint">AI Arrange uses a ready on-device model when available. Otherwise it uses local layout rules. It does not invent or correct IDs.</p>
@@ -32,9 +34,9 @@
         <textarea id="draft" spellcheck="false"></textarea>
         <button type="button" id="copy-draft">Copy draft</button>
       </div>
-    </section>
+    </details>
   </div>
-  <footer>Developed by Tahashibur Rahman · <a href="https://tahashiburrahman.github.io/image-format-converter/" target="_blank" rel="noopener noreferrer">Open full toolbox ↗</a></footer>
+  <footer>On-device only. Keep this popup open until you copy.</footer>
 </main>
 <script src="vendor/tesseract.min.js"></script>
 <script type="module" src="popup.js"></script>

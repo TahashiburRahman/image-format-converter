@@ -28,10 +28,10 @@ export default defineConfig({
       apply: 'build',
       enforce: 'pre',
       transform(code, id) {
-        if (id.endsWith('/src/App.tsx')) return code.replace('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5.1');
+        if (id.endsWith('/src/App.tsx')) return code.replace('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5.2');
       },
       transformIndexHtml(html) {
-        return { html: html.replaceAll('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5.1'), tags: [
+        return { html: html.replaceAll('LocalConvert Toolbox v2.2', 'LocalConvert Toolbox v2.5.2'), tags: [
           { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: hostedPolicy }, injectTo: 'head-prepend' },
           { tag: 'meta', attrs: { name: 'theme-color', content: '#241734' }, injectTo: 'head' },
           { tag: 'link', attrs: { rel: 'manifest', href: './install/localconvert.webmanifest' }, injectTo: 'head' },
@@ -40,7 +40,7 @@ export default defineConfig({
           {
             tag: 'aside', attrs: { class: 'lc-install', 'aria-label': 'Install LocalConvert' }, injectTo: 'body-prepend',
             children: [
-              { tag: 'p', children: 'LocalConvert v2.5.1 · Scan receipts and more' },
+              { tag: 'p', children: 'LocalConvert v2.5.2 · Scan receipts and more' },
               { tag: 'button', attrs: { id: 'lc-install-prompt', type: 'button', hidden: true }, children: 'Install web app' },
               {
                 tag: 'details', attrs: { id: 'lc-install-help' },
@@ -51,7 +51,7 @@ export default defineConfig({
               },
               {
                 tag: 'a',
-                attrs: { href: './downloads/LocalConvert-Chromium-Extension-v2.5.1.zip', download: 'LocalConvert-Chromium-Extension-v2.5.1.zip' },
+                attrs: { href: './downloads/LocalConvert-Chromium-Extension-v2.5.2.zip', download: 'LocalConvert-Chromium-Extension-v2.5.2.zip' },
                 children: 'Download Receipt Scanner (.zip)',
               },
               { tag: 'span', attrs: { id: 'lc-install-status', role: 'status', tabindex: '-1' } },

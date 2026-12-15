@@ -1,4 +1,5 @@
 """Exercise synthetic receipts in an actual unpacked Chromium extension."""
+import json
 import re
 import sys
 import tempfile
@@ -14,6 +15,10 @@ def verify(browser_path, archive_path):
         with ZipFile(archive_path) as archive:
             for name in archive.namelist():
                 assert not name.startswith("/") and ".." not in Path(name).parts and "\\" not in name
+            manifest = json.loads(archive.read("manifest.json"))
+            assert manifest["action"]["default_popup"] == "popup.html"
+            assert not manifest.get("background") and "background.js" not in archive.namelist()
+            assert not any(manifest.get(key) for key in ("permissions", "host_permissions", "content_scripts"))
             archive.extractall(extension_dir)
         with sync_playwright() as p:
             browser = p.chromium.launch_persistent_context(
@@ -23,15 +28,23 @@ def verify(browser_path, archive_path):
                 args=["--no-sandbox", f"--disable-extensions-except={extension_dir}",
                       f"--load-extension={extension_dir}"],
             )
-            worker = browser.service_workers[0] if browser.service_workers else browser.wait_for_event("serviceworker", timeout=15000)
-            base = worker.url.rsplit("/", 1)[0]
             receipt = browser.new_page()
+            receipt.goto("chrome://extensions/")
+            extension = receipt.locator("extensions-item").filter(has_text="LocalConvert Receipt Scanner")
+            expect(extension).to_have_count(1, timeout=15000)
+            extension_id = extension.get_attribute("id")
+            assert re.fullmatch(r"[a-p]{32}", extension_id or "")
+            base = f"chrome-extension://{extension_id}"
             run = browser.new_page()
+            run.set_viewport_size({"width":400,"height":550})
             foreign = []
             run.on("request", lambda request: foreign.append(request.url) if request.url.startswith(("http:", "https:")) else None)
             run.on("pageerror", lambda error: print("Extension JS error:", error))
             run.on("console", lambda message: print("Extension console:", message.text) if message.type=="error" else None)
             run.goto(base + "/popup.html")
+            expect(run.locator("#image")).to_be_visible()
+            expect(run.locator("#results")).to_be_hidden()
+            assert run.evaluate("document.documentElement.scrollWidth") <= 400
             samples = [
                 ("ট্রানজেকশন আইডি", "Q7R45T8U", "inline", "#fff"),
                 ("ট্রানজেকশন আইডি", "Q7R45T8U", "below", "#fff"),
@@ -67,6 +80,10 @@ def verify(browser_path, archive_path):
                 assert run.locator("#copy-id").is_disabled(), "Copy must require a confirmed review"
                 run.locator("#reviewed").check()
                 assert run.locator("#copy-id").is_enabled()
+                assert run.locator("#text-panel").get_attribute("open") is None
+                run.locator("#text-panel > summary").click()
+                expect(run.locator("#raw")).to_be_visible()
+                assert run.evaluate("document.documentElement.scrollWidth") <= 400
                 raw=run.input_value("#raw")
                 assert "Customer" in raw
                 if layout != "hard-below":
@@ -77,6 +94,12 @@ def verify(browser_path, archive_path):
                 run.locator("#id").fill(expected+"X")
                 assert run.locator("#copy-id").is_disabled()
                 print("PASS", layout, label, expected)
+            # Closing/reopening the scanner must not carry sensitive data across popups.
+            run.close()
+            fresh = browser.new_page()
+            fresh.goto(base + "/popup.html")
+            expect(fresh.locator("#results")).to_be_hidden()
+            assert fresh.input_value("#id") == "" and fresh.input_value("#raw") == ""
             assert not foreign, foreign
             browser.close()
 

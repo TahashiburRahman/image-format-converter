@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.2
+
+- Open the receipt scanner in a compact popup under the toolbar icon instead of a new tab. Review and copy the ID first; expand the full OCR text and AI Arrange when needed.
+- Keep scans local and clear receipt data when the popup closes. Existing Windows, Android, and offline packages are unchanged.
+
 ## 2.5.1
 
 - Require an explicit visual receipt check before enabling ID copy; editing the ID clears that confirmation.

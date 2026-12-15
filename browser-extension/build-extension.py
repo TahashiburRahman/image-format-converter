@@ -12,9 +12,11 @@ DEST_NAME = f"LocalConvert-Chromium-Extension-v{MANIFEST['version']}.zip"
 def main(destination):
     if any(MANIFEST.get(key) for key in ("permissions", "host_permissions", "content_scripts")):
         raise SystemExit("The scanner must not read tabs, other sites, or files not supplied by the user.")
+    if MANIFEST.get("background") or MANIFEST.get("action", {}).get("default_popup") != "popup.html":
+        raise SystemExit("The toolbar action must open the local popup without a background tab launcher.")
     assets = {
         key: ROOT / key
-        for key in ("manifest.json", "background.js", "popup.html", "popup.css", "popup.js", "receipt.mjs", "line-reader.mjs", "README.txt")
+        for key in ("manifest.json", "popup.html", "popup.css", "popup.js", "receipt.mjs", "line-reader.mjs", "README.txt")
     }
     assets.update({f"icons/{n}.png": ROOT / "icons" / f"{n}.png" for n in (16, 32, 48, 128)})
     assets.update({
