@@ -1,10 +1,11 @@
-import {arrangedDraft, findTransaction, receiptLines, validatedOrder} from './receipt.mjs';
+import {arrangedDraft, findTransaction, idCharacterChecks, receiptIdReadings, receiptLines, validatedOrder} from './receipt.mjs';
 
 const $ = id => document.getElementById(id);
 const image = $('image'), preview = $('preview'), status = $('status'), drop = $('drop');
 const results = $('results'), textPanel = $('text-panel'), receiptPreview = $('receipt-preview');
 const raw = $('raw'), id = $('id'), match = $('match'), draft = $('draft'), draftWrap = $('draft-wrap');
-const useReading = $('use-reading'), idPreview = $('id-preview'), reviewed = $('reviewed');
+const idPreview = $('id-preview'), reviewed = $('reviewed');
+const readingChoices = $('reading-choices'), characterChecks = $('character-checks');
 const arrange = $('arrange'), copyId = $('copy-id'), copyText = $('copy-text');
 const chooseImage = $('choose-image'), chooseLabel = $('choose-label'), copyFeedback = $('copy-feedback');
 const types = new Set(['image/jpeg','image/png','image/webp']);
@@ -12,7 +13,7 @@ let sequence = 0;
 let worker = null;
 let previewUrl;
 let timer;
-let pendingReading, ocrReading, originalIdReading;
+let observedReadings = [];
 
 function feedback(message = '') {
   copyFeedback.textContent = message;
@@ -42,11 +43,13 @@ function reset() {
   preview.removeAttribute('src');
   raw.value = id.value = draft.value = '';
   reviewed.checked=false;
-  ocrReading=originalIdReading=undefined;
+  observedReadings = [];
   draftWrap.hidden = true;
   match.textContent = 'No ID confirmed.';
-  pendingReading = undefined;
-  useReading.hidden = true;
+  readingChoices.replaceChildren();
+  readingChoices.hidden = true;
+  characterChecks.textContent = '';
+  characterChecks.hidden = true;
   idPreview.hidden = true;
   idPreview.width = idPreview.height = 0;
   updateButtons();
@@ -124,7 +127,7 @@ async function scan(file) {
       detected = alternate.detected;
       if (!raw.value) raw.value = alternate.text;
     }
-    let candidate = null;
+    let isolated, separate;
     const located = detected.candidate ?? detected.review;
     if (located) {
       const b = located.bbox;
@@ -144,51 +147,54 @@ async function scan(file) {
           try {
             await instance.reinitialize('eng',1,{load_system_dawg:'0',load_freq_dawg:'0'});
             await instance.setParameters({tessedit_pageseg_mode:'7',
-              tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
+              tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'});
             const second = await instance.recognize(idPreview);
-            const isolated = second.data.text.trim();
-            // The isolated pass is allowed to confirm a case difference only.
-            // It must not silently replace a visually confusable letter/digit.
-            if (isolated.toUpperCase()===located.value.toUpperCase() &&
-                second.data.confidence>=65 &&
-                (located.kind!=='reference' || !/^\d+$/u.test(isolated))) {
-              candidate={...located,value:isolated};
-            }
+            if (second.data.confidence >= 65) isolated = second.data.text.trim();
           } catch {}
         }
       }
       if (sequence !== run) return;
-      if (!candidate && !/^\d+$/u.test(located.value)) {
+      if (isolated !== located.value && !/^\d+$/u.test(located.value)) {
         // A separate bundled model can propose an alternative from image pixels.
         // Disagreement is still an explicitly unconfirmed suggestion.
         try {
           const {readReceiptLine} = await import('./line-reader.mjs');
-          const separate = await readReceiptLine(idPreview);
-          if (separate && separate.toUpperCase() !== located.value.toUpperCase() &&
-              Math.abs(separate.length-located.value.length)<=1) {
-            detected = {...detected, alternate:separate};
-          } else if (separate && !/^\d+$/u.test(separate)) {
-            candidate={...located,value:separate};
-          }
+          separate = await readReceiptLine(idPreview);
         } catch {}
         if (sequence !== run) return;
       }
     }
-    originalIdReading = located?.value;
-    ocrReading = located?.value;
-    if (candidate) {
-      ocrReading = candidate.value;
-      id.value = candidate.value;
-      match.textContent = candidate.kind === 'reference' ?
-        'Possible Reference Number. Compare with the screenshot before copying.' :
-        'Possible Transaction ID. Compare with the screenshot before copying.';
-    } else if (located) {
-      pendingReading = detected.alternate || located.value;
-      ocrReading = pendingReading;
-      match.textContent = detected.alternate ?
-        `Readers disagreed. Suggested ID: ${pendingReading}. Compare with the zoomed image.` :
-        `Uncertain OCR reading: ${pendingReading}. Compare every character with the screenshot before using it.`;
-      useReading.hidden = false;
+    if (located) {
+      observedReadings = receiptIdReadings(located.value, isolated, separate);
+      const checks = idCharacterChecks(observedReadings);
+      characterChecks.textContent = checks.length
+        ? 'Check characters ' + checks.map(({position, names}) => `${position}: ${names.join(' or ')}`).join('; ') + '.'
+        : '';
+      characterChecks.hidden = !checks.length;
+      if (observedReadings.length > 1) {
+        const lengthsDiffer = observedReadings.some(value => value.length !== located.value.length);
+        match.textContent = 'Readers disagreed. Compare these readings with the screenshot or type the exact ID.' +
+          (lengthsDiffer ? ' The readings have different lengths.' : '');
+      } else if (isolated === located.value || separate === located.value) {
+        // Agreement may fill the editable field, but never enables Copy ID.
+        id.value = located.value;
+        match.textContent = located.kind === 'reference'
+          ? 'Possible Reference Number. Compare with the screenshot before copying.'
+          : 'Possible Transaction ID. Compare with the screenshot before copying.';
+      } else {
+        match.textContent = 'Only one OCR reading. Check each character against the screenshot before using it.';
+      }
+      if (!id.value) {
+        for (const value of observedReadings) {
+          const button = document.createElement('button');
+          button.className = 'secondary reading-choice';
+          button.type = 'button';
+          button.dataset.value = value;
+          button.textContent = `Use ${value}`;
+          readingChoices.append(button);
+        }
+        readingChoices.hidden = !observedReadings.length;
+      }
     } else {
       match.textContent = detected.ambiguous ?
         'More than one value matched. Check the screenshot and type the exact ID.' :
@@ -257,14 +263,11 @@ async function copy(field,label) {
     else setStatus(message);
   }
 }
-useReading.addEventListener('click',()=>{
-  if (!pendingReading) return;
-  id.value=pendingReading;
-  reviewed.checked=false;
-  pendingReading=undefined;
-  useReading.hidden=true;
-  match.textContent='Review the selected OCR reading before copying.';
-  updateButtons();
+readingChoices.addEventListener('click',event=>{
+  const button = event.target.closest('button[data-value]');
+  if (!button || !observedReadings.includes(button.dataset.value)) return;
+  id.value = button.dataset.value;
+  id.dispatchEvent(new Event('input'));
   id.focus();
 });
 reviewed.addEventListener('change',()=>{
@@ -281,7 +284,7 @@ arrange.addEventListener('click',async()=>{
   const rawSnapshot=raw.value, entrySnapshot=id.value.trim(), wasReviewed=reviewed.checked;
   const idSnapshot=wasReviewed?entrySnapshot:'';
   let protectedDraft = rawSnapshot;
-  for (const value of new Set([ocrReading,originalIdReading])) {
+  for (const value of observedReadings) {
     if (value && (!wasReviewed || value !== idSnapshot)) {
       protectedDraft=protectedDraft.replaceAll(value,'[unconfirmed ID omitted]');
     }
