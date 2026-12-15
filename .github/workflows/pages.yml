@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Only the latest commit on a review branch needs a complete browser run.
+concurrency:
+  group: localconvert-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -28,7 +33,7 @@ jobs:
         run: |
           node --test browser-extension/receipt.test.mjs
           python3 browser-extension/build-extension.py 'image converter/dist/downloads'
-          cp 'image converter/dist/downloads/LocalConvert-Chromium-Extension-v2.5.3.zip' 'image converter/dist/downloads/LocalConvert-Chromium-Extension.zip'
+          cp 'image converter/dist/downloads/LocalConvert-Chromium-Extension-v2.5.4.zip' 'image converter/dist/downloads/LocalConvert-Chromium-Extension.zip'
       - name: Audit npm dependencies
         working-directory: 'image converter'
         run: npm audit --audit-level=high
@@ -46,7 +51,7 @@ jobs:
             https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-linux64.zip \
             --output "$cft/chrome.zip"
           unzip -q "$cft/chrome.zip" -d "$cft"
-          python ../browser-extension/smoke_extension.py "$cft/chrome-linux64/chrome" dist/downloads/LocalConvert-Chromium-Extension-v2.5.3.zip
+          python ../browser-extension/smoke_extension.py "$cft/chrome-linux64/chrome" dist/downloads/LocalConvert-Chromium-Extension-v2.5.4.zip
           chrome="$(command -v google-chrome || command -v chromium)"
           for test in ocr_record_isolation ocr_arrange ocr_screen ocr_transaction standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
             python "tests/smoke_$test.py" "$chrome"
@@ -57,7 +62,7 @@ jobs:
           bash windows/build-windows.sh 'image converter/dist/LocalConvert-Offline-Standalone.zip' 'image converter/dist/downloads/LocalConvert-Windows-v2.2.0-x64.zip'
           python3 windows/verify-windows.py 'image converter/dist/downloads/LocalConvert-Windows-v2.2.0-x64.zip' 'image converter/dist/LocalConvert-Offline-Standalone.zip'
           python3 release-assets/publish-native-v22.py 'image converter/dist'
-          (cd 'image converter/dist' && sha256sum downloads/LocalConvert-Chromium-Extension-v2.5.3.zip downloads/LocalConvert-Chromium-Extension.zip >> SHA256SUMS.txt)
+          (cd 'image converter/dist' && sha256sum downloads/LocalConvert-Chromium-Extension-v2.5.4.zip downloads/LocalConvert-Chromium-Extension.zip >> SHA256SUMS.txt)
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
