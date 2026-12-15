@@ -513,7 +513,8 @@ self.addEventListener('message', event => {
         if (english && lang.length > 1) {
           await withAbort(engine.reinitialize([english], tess.OEM.LSTM_ONLY, { load_system_dawg: '0', load_freq_dawg: '0' }), signal);
         }
-        await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_WORD }), signal);
+        await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_LINE,
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' }), signal);
         pass++;
         const second = (await withAbort(engine.recognize(idCanvas, {}, { text: true }), signal)).data;
         const value = second.confidence >= 35 ? receiptToken(second.text) : null;
