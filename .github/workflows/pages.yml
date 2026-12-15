@@ -48,7 +48,7 @@ jobs:
           unzip -q "$cft/chrome.zip" -d "$cft"
           python ../browser-extension/smoke_extension.py "$cft/chrome-linux64/chrome" dist/downloads/LocalConvert-Chromium-Extension-v2.5.3.zip
           chrome="$(command -v google-chrome || command -v chromium)"
-          for test in ocr_record_isolation ocr_arrange standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
+          for test in ocr_record_isolation ocr_arrange ocr_screen ocr_transaction standalone_policy standalone_origin pdf_merge_worker xlsx_hidden_export release_bounds; do
             python "tests/smoke_$test.py" "$chrome"
           done
       - name: Assemble v2.2 native downloads and checksums
