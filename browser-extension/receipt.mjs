@@ -144,18 +144,11 @@ function partitionReceipt(lines) {
   return {sections,other};
 }
 
-export function otherReceiptLines(lines) {
-  return partitionReceipt(lines).other;
-}
-
-export function arrangedDraft(lines, id, order) {
+export function arrangedDraft(lines, id) {
   const {sections,other} = partitionReceipt(lines);
-  const originalOther = Array.isArray(order) && order.length === other.length &&
-    new Set(order).size === other.length && order.every(i=>Number.isInteger(i)&&i>=0&&i<other.length)
-    ? order.map(i=>other[i]) : other;
   const heading = id ? `ID / reference (review): ${id}` : 'ID / reference: not confirmed';
   return [heading, ...[...sections].flatMap(([name,values])=> values.length ? ['',name,...values] : []),
-    ...(originalOther.length ? ['', 'Other receipt text', ...originalOther] : [])].join('\n');
+    ...(other.length ? ['', 'Other receipt text', ...other] : [])].join('\n');
 }
 
 export function protectReceiptIdText(rawText, observed, checkedId) {
@@ -170,13 +163,4 @@ export function protectReceiptIdText(rawText, observed, checkedId) {
       ? '[unconfirmed ID omitted]' : value);
   }
   return lines.join('\n');
-}
-
-export function validatedOrder(output, length) {
-  try {
-    const value = JSON.parse(output);
-    if (Array.isArray(value) && value.length === length && new Set(value).size === length &&
-        value.every(i=>Number.isInteger(i)&&i>=0&&i<length)) return value;
-  } catch {}
-  return null;
 }
