@@ -1,4 +1,4 @@
-LocalConvert Receipt Scanner 2.5.5
+LocalConvert Receipt Scanner 2.5.6
 Developed by Tahashibur Rahman
 
 1. Extract this entire ZIP to a folder.
@@ -8,9 +8,11 @@ Developed by Tahashibur Rahman
    LocalConvert toolbar icon to open the popup without opening a new tab.
 
 Choose, drop, or paste a JPG, PNG, or WebP payment screenshot.
-To scan part of your screen, click Take a screenshot for instructions.
-On Windows, press Win + Shift + S, choose Rectangle and select the receipt area.
-Reopen the scanner and press Ctrl + V. Only the pasted image is processed.
+On Windows, Take a screenshot asks Windows to open Snipping Tool in
+Rectangle mode. If Windows does not open it, use Win + Shift + S and choose
+Rectangle. Select only the receipt area. Reopen the scanner and Ctrl + V,
+or enable Auto-paste next copied image and reopen the scanner within 75 seconds.
+An image saved to disk without copying must be selected through Choose image file.
 OCR reads Bangla and English locally. Compare any detected Transaction ID
 or Reference Number with the screenshot before copying it into a form.
 When OCR readings differ, compare their exact characters (including case)
@@ -18,11 +20,12 @@ against the zoomed screenshot. Use a reading or type the exact ID yourself,
 then check the confirmation box to enable Copy ID. An extracted ID does not
 verify the underlying transaction.
 
-AI Arrange makes a separate draft. It uses a ready on-device model if
-available, or local formatting otherwise. The original text stays editable.
+Arrange receipt makes a separate draft using local rules. It groups labeled
+Bangla and English fields without translating or changing their values.
+Other lines keep their original order. The original OCR text stays editable.
 
-The extension has no tab, clipboard-read, or website permissions, no tracker,
-and no server upload. Your screenshot lasts only in the popup. Keep it open until you have
-copied the result; closing it clears the scan.
-
-AI Arrange groups labeled Bangla and English receipt fields and never translates them. An already-ready on-device model can reorder other lines only; the draft also works without it.
+Auto-paste needs optional Chrome clipboard access. It checks image content
+only while the scanner is focused and a short session is armed, skips an
+unchanged image, and never reads clipboard text. There is no folder watching,
+website or tab access, full-screen capture, tracking, or server upload.
+Closing the popup clears results; only a hash and the short wait remain.

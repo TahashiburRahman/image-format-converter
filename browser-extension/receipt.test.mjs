@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {arrangedDraft,otherReceiptLines,protectReceiptIdText,findTransaction,idCharacterChecks,receiptIdReadings,validatedOrder} from './receipt.mjs';
+import {arrangedDraft,protectReceiptIdText,findTransaction,idCharacterChecks,receiptIdReadings} from './receipt.mjs';
 const w=(text,x,y,width=80,confidence=88)=>({text,confidence,bbox:{x0:x,x1:x+width,y0:y,y1:y+15}});
 test('Bangla label associates with code in a two-column row, not phone/amount',()=>{
   const found=findTransaction([[w('ট্রানজেকশন',10,20),w('আইডি',96,20,27),w('76A543LV',220,20)],
@@ -28,12 +28,9 @@ test('declines ambiguous or low-confidence IDs and Bangladeshi phone numbers',()
   assert.equal(ambiguous.ambiguous,true);
   assert.equal(ambiguous.candidate,null);
 });
-test('arrangement accepts only a complete line index permutation',()=>{
+test('arrangement moves known fields before unlabeled text',()=>{
   const input=['BDT 120.00','Reference Number S98222111'];
-  assert.equal(validatedOrder('[1,1]',2),null);
-  assert.equal(validatedOrder('["S98222110",0]',2),null);
-  assert.deepEqual(validatedOrder('[1,0]',2),[1,0]);
-  const draft=arrangedDraft(input,'S98222111',[1,0]);
+  const draft=arrangedDraft(input,'S98222111');
   assert.match(draft,/S98222111/);
   assert.ok(draft.indexOf(input[1])<draft.indexOf(input[0]));
 });
@@ -57,24 +54,21 @@ test('flags measured confusables without inventing a new OCR reading',()=>{
   ]);
 });
 
-test('AI fallback groups mixed-script labeled fields and keeps exact values',()=>{
+test('local arrangement groups mixed-script fields and preserves values and unclassified line order',()=>{
   const lines=['Footer','লেনদেনের নমুনা','পরিমাণ:', '৳১,৭৫০.৫০','ট্রানজেকশন আইডি:', 'AbO01lI739','চার্জ:', '৳১২.০০',
     'তারিখ ও সময়:', '১৫/১২/২০২৬ ০৭:৩২','Sender: Sample Account','Transaction status: Completed','Quoted number 40'];
-  const other=otherReceiptLines(lines);
-  assert.deepEqual(other,['Footer','লেনদেনের নমুনা','Quoted number 40']);
-  const draft=arrangedDraft(lines,'AbO01lI739',[1,2,0]);
+  const draft=arrangedDraft(lines,'AbO01lI739');
   assert.ok(draft.includes('Receipt ID fields\nট্রানজেকশন আইডি:\nAbO01lI739'));
   assert.ok(draft.includes('Date / time\nতারিখ ও সময়:\n১৫/১২/২০২৬ ০৭:৩২'));
   assert.ok(draft.includes('Fees / charges\nচার্জ:\n৳১২.০০'));
   assert.ok(draft.includes('Amount / balance\nপরিমাণ:\n৳১,৭৫০.৫০'));
-  assert.ok(draft.includes('Other receipt text\nলেনদেনের নমুনা\nQuoted number 40\nFooter'));
-  assert.ok(arrangedDraft(lines,'',[0,0,2]).includes('Other receipt text\nFooter'));
+  assert.ok(draft.includes('Other receipt text\nFooter\nলেনদেনের নমুনা\nQuoted number 40'));
 });
 test('unknown lines cannot become payment fields and unconfirmed IDs stay out of the draft',()=>{
   const input='Transaction ID:\nAbO01lI739\nAmount: BDT 120.00\nPromotion ABC1234567Z\nOther AbO01lI739F';
   const draft=protectReceiptIdText(input,['AbO01lI739'],'');
   assert.equal(draft,'Transaction ID:\n[unconfirmed ID omitted]\nAmount: BDT 120.00\nPromotion ABC1234567Z\nOther AbO01lI739F');
   assert.equal(protectReceiptIdText(input,['AbO01lI739'],'AbO01lI739'),input);
-  assert.deepEqual(otherReceiptLines(['Amount:','Holiday sale','12.00']),['Holiday sale','12.00']);
+  assert.match(arrangedDraft(['Amount:','Holiday sale','12.00'],''),/Other receipt text\nHoliday sale\n12\.00$/u);
   assert.match(protectReceiptIdText('Reference number: AbO01lI739',[],'AnO01lI739'), /unconfirmed ID omitted/u);
 });

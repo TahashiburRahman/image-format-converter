@@ -62,3 +62,10 @@ footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12
 
 #snip-help-button { width: 100%; margin-top: 7px; }
 #snip-help { text-align: left; line-height: 1.45; }
+
+#snip-help-button, #snip-open { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: inherit;
+  text-decoration: none; cursor: pointer; }
+#snip-open { margin-top: 6px; }
+#snip-open[hidden] { display: none; }
+#snip-auto, #snip-cancel { margin-top: 6px; }

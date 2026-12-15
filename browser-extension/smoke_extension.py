@@ -18,9 +18,11 @@ def verify(browser_path, archive_path):
                 assert not name.startswith("/") and ".." not in Path(name).parts and "\\" not in name
             manifest = json.loads(archive.read("manifest.json"))
             assert manifest["action"]["default_popup"] == "popup.html"
-            assert manifest["version"] == "2.5.5"
+            assert manifest["version"] == "2.5.6"
             assert not manifest.get("background") and "background.js" not in archive.namelist()
-            assert not any(manifest.get(key) for key in ("permissions", "host_permissions", "content_scripts"))
+            assert manifest.get("permissions") == ["storage"]
+            assert manifest.get("optional_permissions") == ["clipboardRead"]
+            assert not any(manifest.get(key) for key in ("host_permissions", "optional_host_permissions", "content_scripts"))
             archive.extractall(extension_dir)
         with sync_playwright() as p:
             browser = p.chromium.launch_persistent_context(
@@ -40,10 +42,16 @@ def verify(browser_path, archive_path):
             receipt.goto("about:blank")
             run = browser.new_page()
             run.set_viewport_size({"width":400,"height":550})
-            foreign = []
+            foreign, warning_messages = [], []
+            run.add_init_script("""
+              Object.defineProperty(window, 'LanguageModel', {
+                configurable: true,
+                get() { throw new Error('Arrange must not use Chrome LanguageModel'); }
+              });
+            """)
             run.on("request", lambda request: foreign.append(request.url) if request.url.startswith(("http:", "https:")) else None)
-            run.on("pageerror", lambda error: print("Extension JS error:", error))
-            run.on("console", lambda message: print("Extension console:", message.text) if message.type=="error" else None)
+            run.on("pageerror", lambda error: warning_messages.append(str(error)))
+            run.on("console", lambda message: warning_messages.append(message.text) if message.type in ("warning", "error") else None)
             run.goto(base + "/popup.html")
             choose = run.get_by_role("button", name="Choose image file")
             expect(choose).to_be_visible()
@@ -150,7 +158,53 @@ def verify(browser_path, archive_path):
             fresh.goto(base + "/popup.html")
             expect(fresh.locator("#results")).to_be_hidden()
             assert fresh.input_value("#id") == "" and fresh.input_value("#raw") == ""
+            # Native Windows protocol launch is not possible on this Linux runner.
+            # Simulate Windows UI and clipboard input, but exercise real popup
+            # navigation, extension session storage and subsequent OCR.
+            browser.add_init_script("""
+              if (!location.search.includes('snip_test')) return;
+              Object.defineProperty(navigator,'userAgentData',{configurable:true,value:{platform:'Windows'}});
+              window.readCalls=0;
+              Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+                read: async () => {
+                  window.readCalls++;
+                  const encoded = window.fixturePng;
+                  if (!encoded) return [{types:['text/plain'],getType(){throw Error('Must not read clipboard text');}}];
+                  const bytes=Uint8Array.from(atob(encoded), ch=>ch.charCodeAt(0));
+                  return [{types:['image/png'],getType:async()=>new Blob([bytes],{type:'image/png'})}];
+                }
+              }});
+              chrome.permissions.request=async permissions => permissions.permissions[0] === 'clipboardRead';
+              chrome.permissions.contains=async () => true;
+            """)
+            snip_page=browser.new_page()
+            snip_page.goto(base+'/popup.html?snip_test')
+            snip_page.bring_to_front()
+            target=snip_page.get_by_role("link", name="Take a screenshot", exact=True)
+            expect(target).to_have_attribute("href", "ms-screenclip://capture/image?rectangle&enabledModes=RectangleSnip")
+            # Reveal the guide without initiating a native launch.
+            snip_page.evaluate("document.getElementById('snip-help').hidden=false")
+            assert snip_page.evaluate('window.readCalls') == 0
+            snip_page.get_by_role('button',name='Auto-paste next copied image').click()
+            expect(snip_page.locator('#snip-status')).to_contain_text('Auto-paste armed')
+            assert snip_page.evaluate('window.readCalls') == 1
+            snip_page.close()
+            encoded=base64.b64encode(png).decode()
+            returned=browser.new_page()
+            returned.add_init_script(f'window.fixturePng={json.dumps(encoded)};')
+            returned.goto(base+'/popup.html?snip_test')
+            returned.bring_to_front()
+            expect(returned.locator('#status')).to_have_text(re.compile(r'^Scan complete'),timeout=45000)
+            assert returned.evaluate("window.readCalls") == 1
+            assert not returned.evaluate("async () => Boolean((await chrome.storage.session.get('nextReceiptSnip')).nextReceiptSnip)")
+            expect(returned.locator('#copy-id')).to_be_disabled()
+            returned.close()
+            print("PASS: next-window clipboard import in one armed session; no clipboard text or second read.")
             assert not foreign, foreign
+            known = ("segsearch_max_futile_classifications", "classify_misfit_junk_penalty",
+                     "No output language was specified", "there was not an execution config available",
+                     "Arrange must not use Chrome LanguageModel")
+            assert not [msg for msg in warning_messages if any(key in msg for key in known)], warning_messages
             browser.close()
 
 if __name__ == "__main__":

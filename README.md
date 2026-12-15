@@ -16,9 +16,11 @@
 
 ## Receipt Scanner for Chromium
 
-[**Download the v2.5.5 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
+[**Download the v2.5.6 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
 
-Use the large **Choose image file** button, or **Take a screenshot** to see how to snip and paste only a receipt area. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft with grouped Bangla and English fields under **Full OCR text and AI Arrange**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+Use the large **Choose image file** button, or **Take a screenshot** to see how to snip and paste only a receipt area. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **Arrange receipt** draft with grouped Bangla and English fields under **Full OCR text and Arrange receipt**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+
+On Windows, **Take a screenshot** asks Windows to open its Rectangle Snipping Tool. Use optional **Auto-paste next copied image**, then reopen the popup after your snip; or paste manually. A saved-only image still requires **Choose image file**. No background clipboard reading or automatic screen capture.
 
 For a direct app install, use **Install web app** on the site when Chrome or Edge offers it. That installs the website as an app, not the toolbar extension.
 
@@ -97,7 +99,7 @@ Both previews move, so you can see the animation survived the conversion.
 
 ## Downloads
 
-**The web app and Chromium extension are v2.5.5. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
+**The web app is v2.5.5 and the Chromium extension is v2.5.6. The Windows, Android, and Offline HTML packages remain v2.2.** [Pick a download](https://tahashiburrahman.github.io/image-format-converter/downloads/) or [check package hashes](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt).
 
 | Edition | How to use it |
 | --- | --- |
