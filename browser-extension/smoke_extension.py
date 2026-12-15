@@ -120,6 +120,16 @@ def verify(browser_path, archive_path):
                     assert run.input_value("#id") == alternative
                     assert run.locator("#copy-id").is_disabled()
                 print("PASS", layout, label, expected)
+            edited = "Footer text\nট্রানজেকশন আইডি: AbO01lI739\nচার্জ: ৳১২.০০\nপরিমাণ: ৳১,৭৫০.৫০\nতারিখ: ১৫/১২/২০২৬"
+            run.locator("#raw").fill(edited)
+            run.locator("#arrange").click()
+            expect(run.locator("#draft")).to_be_visible(timeout=10000)
+            arranged = run.input_value("#draft")
+            assert "Fees / charges\nচার্জ: ৳১২.০০" in arranged
+            assert "Amount / balance\nপরিমাণ: ৳১,৭৫০.৫০" in arranged
+            assert "Date / time\nতারিখ: ১৫/১২/২০২৬" in arranged
+            assert "[unconfirmed ID omitted]" in arranged and "AbO01lI739" not in arranged
+            assert run.input_value("#raw") == edited
             # Closing/reopening the scanner must not carry sensitive data across popups.
             run.close()
             fresh = browser.new_page()
