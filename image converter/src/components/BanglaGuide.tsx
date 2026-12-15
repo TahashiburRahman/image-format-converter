@@ -12,6 +12,8 @@ const sections = [
     title: '০ · Image to Text (OCR)',
     items: [
       ['Image to Text', 'Convert & Resize-এর একই workspace-এ Image to Text বেছে নিন। ভাষা ঠিক করে ছবি নির্বাচন করুন। পুরো ছবির লেখা আপনা থেকেই পড়বে।'],
+      ['Read screen / Paste a screenshot', 'সমর্থিত ডেস্কটপ ব্রাউজারে Read screen চাপুন, তারপর ট্যাব, উইন্ডো বা স্ক্রিন বেছে নিন। এক ফ্রেম নেওয়ার পর শেয়ার বন্ধ হয়। চাইলে Paste a screenshot ঘরে স্ক্রিনশট পেস্ট করুন।'],
+      ['Copy checked ID', 'একটি বাংলা রসিদ হলে বাংলা + English বেছে নিন। শনাক্ত আইডির বড় ছবি দেখে 0/O ও 1/l/I মিলিয়ে তারপর Copy checked ID চাপুন। এটি পেমেন্ট যাচাই করে না।'],
       ['Combine all into editor', 'একসঙ্গে সর্বোচ্চ ৮টি ছবি দিন। ব্রাউজার যে ক্রমে ছবিগুলো দেয়, সেই ক্রমে পড়বে। প্রতিটি ছবির লেখা বদলে Combine all into editor চাপলে সব লেখা একসঙ্গে পাবেন।'],
       ['Reading Assist', 'OCR পুরো ছবি পড়ে। ছোট বা ফিকে লেখা থাকলে Reading Assist দিয়ে পুরো ছবিটা আবার পড়তে দিন। ফল আসল ছবির সঙ্গে মিলিয়ে দেখুন।'],
       ['Copy Text / Download .txt', 'ফলাফলের লেখা বদলাতে পারেন। Copy Text দিয়ে কপি করুন, অথবা .txt হিসেবে নামান।'],
