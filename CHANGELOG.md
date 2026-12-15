@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.6 Chromium extension
+
+- Open Windows Snipping Tool in Rectangle mode when supported, and optionally accept one new clipboard image when the scanner is reopened. Saved-only files still use the picker.
+- Remove two irrelevant legacy Bengali OCR settings and replace the unreliable Chrome draft-model call with local receipt grouping.
+
 ## 2.5.5
 
 - Add Take a screenshot instructions and an explicit file choice. Only the selected rectangle the user pastes is read; screen and tab capture are not used.
