@@ -11,12 +11,16 @@
 
 [**Convert &amp; Resize**](https://tahashiburrahman.github.io/image-format-converter/) · [**Image to Text**](https://tahashiburrahman.github.io/image-format-converter/?tool=ocr) · [**Extension ZIP ↓**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip) · [**All Tools**](https://tahashiburrahman.github.io/image-format-converter/?tool=all) · [**Animation demo**](#a-little-bonus-animated-gif--webp) · [**Offline downloads**](#downloads) · [**বাংলা গাইড**](https://tahashiburrahman.github.io/image-format-converter/?guide=bn)
 
+> **Current downloads:** [LocalConvert on GitHub Pages](https://tahashiburrahman.github.io/image-format-converter/downloads/) is the official download page. The web app is v2.5.5, the Chromium extension is v2.5.6, and the Windows, Android and Offline HTML packages are v2.2.0. The v2.0.0 entry under GitHub Releases is historical.
+
 > [!TIP]
 > **Image to Text:** Turn images into editable text, then try **Clean up text** for a separate cleanup draft. The recognized text stays unchanged unless you choose to apply the draft.
 
 ## Receipt Scanner for Chromium
 
 [**Download the v2.5.6 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
+
+**Updating an installed copy?** If you extract into a new folder, remove the old unpacked entry, then choose **Load unpacked** and select the new folder containing `manifest.json`. **Reload** alone still uses the old folder. Check that Chrome or Edge shows **2.5.6** before testing.
 
 Use the large **Choose image file** button, or **Take a screenshot** to see how to snip and paste only a receipt area. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **Arrange receipt** draft with grouped Bangla and English fields under **Full OCR text and Arrange receipt**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
 
