@@ -10,7 +10,7 @@ function identify(token) {
   const text = token.trim().replace(/^[([{:*#]+|[)\]}:*,;•]+$/gu, '');
   if (!/^[A-Z0-9]{7,20}$/iu.test(text) || !/\d/.test(text)) return null;
   // Don't relabel a Bangladeshi phone number or a date-like number as an ID.
-  if (/^01[3-9]\d{8}$/.test(text) || /^(?:19|20)\d{6}$/.test(text)) return null;
+  if (/^01\d{9}$/.test(text) || /^(?:19|20)\d{6}$/.test(text)) return null;
   return text;
 }
 function boxOf(words) {

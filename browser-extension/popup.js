@@ -3,7 +3,7 @@ import {arrangedDraft, findTransaction, receiptLines, validatedOrder} from './re
 const $ = id => document.getElementById(id);
 const image = $('image'), preview = $('preview'), status = $('status'), drop = $('drop');
 const raw = $('raw'), id = $('id'), match = $('match'), draft = $('draft'), draftWrap = $('draft-wrap');
-const useReading = $('use-reading');
+const useReading = $('use-reading'), idPreview = $('id-preview');
 const arrange = $('arrange'), copyId = $('copy-id'), copyText = $('copy-text');
 const types = new Set(['image/jpeg','image/png','image/webp']);
 let sequence = 0;
@@ -27,6 +27,8 @@ function reset() {
   match.textContent = 'No ID confirmed.';
   pendingReading = undefined;
   useReading.hidden = true;
+  idPreview.hidden = true;
+  idPreview.width = idPreview.height = 0;
   updateButtons();
 }
 async function scan(file) {
@@ -77,30 +79,58 @@ async function scan(file) {
     });
     if (sequence !== run) return;
     worker = instance;
-    const {data} = await instance.recognize(canvas, {}, {text:true,blocks:true});
+    const read = async () => {
+      const {data} = await instance.recognize(canvas, {}, {text:true,blocks:true});
+      const lines = (data.blocks??[]).flatMap(block => block.paragraphs.flatMap(p => p.lines.map(l => l.words)));
+      return {text: data.text.trim(), detected: findTransaction(lines)};
+    };
+    const original = await read();
     if (sequence !== run) return;
-    raw.value = data.text.trim();
-    const lines = (data.blocks??[]).flatMap(block=>block.paragraphs.flatMap(p=>p.lines.map(l=>l.words)));
-    const detected = findTransaction(lines);
+    raw.value = original.text;
+    let detected = original.detected;
+    if (!detected.candidate && !detected.review && !detected.ambiguous) {
+      // The single-block pass can keep faint left-column labels next to codes
+      // that the default automatic page segmentation puts in different blocks.
+      await instance.setParameters({tessedit_pageseg_mode:'6'});
+      const alternate = await read();
+      if (sequence !== run) return;
+      detected = alternate.detected;
+      if (!raw.value) raw.value = alternate.text;
+    }
     let candidate = detected.candidate;
-    if (detected.review) {
-      status.textContent = 'Double-checking a faint ID locally…';
-      const weak = detected.review;
-      const b = weak.bbox;
-      const padding = 8;
-      const left = Math.max(0,b.x0-padding), top=Math.max(0,b.y0-padding);
-      const width=Math.min(canvas.width-left,b.x1+padding-left);
-      const height=Math.min(canvas.height-top,b.y1+padding-top);
-      try {
-        await instance.reinitialize('eng', 1);
-        await instance.setParameters({tessedit_pageseg_mode:'7',
-          tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
-        const second = await instance.recognize(canvas,{rectangle:{left,top,width,height}});
-        if (second.data.text.trim() === weak.value && second.data.confidence >= 65) {
-          candidate = weak;
+    const located = candidate ?? detected.review;
+    if (located) {
+      const b = located.bbox;
+      const pad = Math.ceil(Math.max(8,(b.y1-b.y0)*.35));
+      const left = Math.max(0,b.x0-pad), top=Math.max(0,b.y0-pad);
+      const width=Math.min(canvas.width-left,b.x1+pad-left);
+      const height=Math.min(canvas.height-top,b.y1+pad-top);
+      const ratio = Math.min(3,420/Math.max(1,width));
+      idPreview.width = Math.max(1,Math.round(width*ratio));
+      idPreview.height = Math.max(1,Math.round(height*ratio));
+      const crop = idPreview.getContext('2d');
+      if (crop) {
+        crop.drawImage(canvas,left,top,width,height,0,0,idPreview.width,idPreview.height);
+        idPreview.hidden = false;
+        if (detected.review || /^\d+$/u.test(located.value)) {
+          status.textContent = 'Double-checking the ID area locally…';
+          try {
+            await instance.reinitialize('eng',1,{load_system_dawg:'0',load_freq_dawg:'0'});
+            await instance.setParameters({tessedit_pageseg_mode:'7',
+              tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
+            const second = await instance.recognize(idPreview);
+            const isolated = second.data.text.trim();
+            // The isolated pass is allowed to confirm a case difference only.
+            // It must not silently replace a visually confusable letter/digit.
+            if (isolated.toUpperCase()===located.value.toUpperCase() &&
+                second.data.confidence>=65) {
+              candidate={...located,value:isolated};
+            } else if (/^\d+$/u.test(located.value) && located.kind==='reference') {
+              detected={...detected,review:located};
+              candidate=null;
+            }
+          } catch {}
         }
-      } catch {
-        // Keep the original OCR text even when the isolated re-read fails.
       }
       if (sequence !== run) return;
     }

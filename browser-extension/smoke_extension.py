@@ -1,10 +1,11 @@
 """Exercise synthetic receipts in an actual unpacked Chromium extension."""
+import re
 import sys
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 def verify(browser_path, archive_path):
     with tempfile.TemporaryDirectory(prefix="lc-extension-") as temporary:
@@ -28,6 +29,8 @@ def verify(browser_path, archive_path):
             run = browser.new_page()
             foreign = []
             run.on("request", lambda request: foreign.append(request.url) if request.url.startswith(("http:", "https:")) else None)
+            run.on("pageerror", lambda error: print("Extension JS error:", error))
+            run.on("console", lambda message: print("Extension console:", message.text) if message.type=="error" else None)
             run.goto(base + "/popup.html")
             samples = [
                 ("ট্রানজেকশন আইডি", "Q7R45T8U", "inline", "#fff"),
@@ -46,7 +49,7 @@ def verify(browser_path, archive_path):
                 receipt.set_viewport_size({"width":800,"height":510})
                 png=receipt.screenshot()
                 run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
-                run.wait_for_function("document.querySelector('#status').textContent.startsWith('Scan complete')", timeout=45000)
+                expect(run.locator("#status")).to_have_text(re.compile(r"^Scan complete"), timeout=45000)
                 if not run.input_value("#id") and run.locator("#use-reading").is_visible():
                     assert expected in run.inner_text("#match")
                     assert run.locator("#copy-id").is_disabled()
