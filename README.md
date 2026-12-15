@@ -18,7 +18,7 @@
 
 [**Download the v2.5.4 extension**](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension.zip). Extract the ZIP, open `chrome://extensions` (or `edge://extensions`), enable Developer mode and select **Load unpacked**. Pin the extension if you like. Click its toolbar icon to open the scanner right under it, without a new tab. Keep the popup open until you copy the ID; closing it clears the scan.
 
-Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft under **Full OCR text and AI Arrange**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
+Use the large **Choose screenshot** button, or paste/drop a screenshot. It reads the whole image in Bangla and English, highlights a labeled **Transaction ID** or **Reference Number** when it can, and keeps a separate editable **AI Arrange** draft with grouped Bangla and English fields under **Full OCR text and AI Arrange**. Compare the zoomed ID and highlighted look-alike characters against the screenshot, then check the confirmation box to enable **Copy ID**. This does not verify payment. The scanner does not upload receipts, read other tabs or fill customer forms automatically.
 
 For a direct app install, use **Install web app** on the site when Chrome or Edge offers it. That installs the website as an app, not the toolbar extension.
 
