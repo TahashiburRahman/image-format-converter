@@ -35,6 +35,7 @@ def verify(browser_path, archive_path):
             extension_id = extension.get_attribute("id")
             assert re.fullmatch(r"[a-p]{32}", extension_id or "")
             base = f"chrome-extension://{extension_id}"
+            receipt.goto("about:blank")
             run = browser.new_page()
             run.set_viewport_size({"width":400,"height":550})
             foreign = []
