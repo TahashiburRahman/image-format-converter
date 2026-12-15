@@ -47,6 +47,10 @@ def verify(browser_path, archive_path):
                 png=receipt.screenshot()
                 run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
                 run.wait_for_function("document.querySelector('#status').textContent.startsWith('Scan complete')", timeout=45000)
+                if not run.input_value("#id") and run.locator("#use-reading").is_visible():
+                    assert expected in run.inner_text("#match")
+                    assert run.locator("#copy-id").is_disabled()
+                    run.locator("#use-reading").click()
                 assert run.input_value("#id") == expected, (
                     layout, expected, run.input_value("#id"), run.input_value("#raw"), run.inner_text("#match")
                 )

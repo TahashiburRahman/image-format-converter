@@ -39,7 +39,7 @@ export function findTransaction(lines) {
     const h = height(box);
     for (const word of words) {
       const value = identify(word.text);
-      if (!value || confidence(word) < 55) continue;
+      if (!value || confidence(word) < 20) continue;
       const b = word.bbox;
       const overlaps = Math.max(0, Math.min(box.y1,b.y1)-Math.max(box.y0,b.y0));
       const right = overlaps >= Math.min(h,height(b))*.50 && b.x0 >= box.x1-h*.25;
@@ -50,7 +50,7 @@ export function findTransaction(lines) {
       if (/^\d+$/.test(value) && (value.length < 8 || (below && b.y0-box.y1>h*1.6))) continue;
       const distance = right ? Math.max(0,b.x0-box.x1)/h*.05 :
         1.25 + (b.y0-box.y1)/h*.35 + Math.abs(b.x0-box.x0)/h*.15;
-      possible.push({kind,value,score:10-distance+(confidence(word)-90)*.018,confidence:confidence(word)});
+      possible.push({kind,value,score:10-distance+(confidence(word)-90)*.018,confidence:confidence(word),bbox:b});
     }
   }
   const best = kind => {
@@ -64,7 +64,9 @@ export function findTransaction(lines) {
     const list = best(kind);
     if (!list.length) continue;
     if (list[1] && list[0].score-list[1].score < .60) return {ambiguous:true,candidate:null};
-    return {ambiguous:false,candidate:list[0]};
+    const top = list[0];
+    return top.confidence < 55 ?
+      {ambiguous:false,candidate:null,review:top} : {ambiguous:false,candidate:top};
   }
   return {ambiguous:false,candidate:null};
 }

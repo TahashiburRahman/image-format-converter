@@ -3,12 +3,14 @@ import {arrangedDraft, findTransaction, receiptLines, validatedOrder} from './re
 const $ = id => document.getElementById(id);
 const image = $('image'), preview = $('preview'), status = $('status'), drop = $('drop');
 const raw = $('raw'), id = $('id'), match = $('match'), draft = $('draft'), draftWrap = $('draft-wrap');
+const useReading = $('use-reading');
 const arrange = $('arrange'), copyId = $('copy-id'), copyText = $('copy-text');
 const types = new Set(['image/jpeg','image/png','image/webp']);
 let sequence = 0;
 let worker = null;
 let previewUrl;
 let timer;
+let pendingReading;
 
 function updateButtons() {
   copyId.disabled = !id.value.trim();
@@ -23,6 +25,8 @@ function reset() {
   raw.value = id.value = draft.value = '';
   draftWrap.hidden = true;
   match.textContent = 'No ID confirmed.';
+  pendingReading = undefined;
+  useReading.hidden = true;
   updateButtons();
 }
 async function scan(file) {
@@ -77,14 +81,41 @@ async function scan(file) {
     if (sequence !== run) return;
     raw.value = data.text.trim();
     const lines = (data.blocks??[]).flatMap(block=>block.paragraphs.flatMap(p=>p.lines.map(l=>l.words)));
-    const {candidate,ambiguous} = findTransaction(lines);
+    const detected = findTransaction(lines);
+    let candidate = detected.candidate;
+    if (detected.review) {
+      status.textContent = 'Double-checking a faint ID locally…';
+      const weak = detected.review;
+      const b = weak.bbox;
+      const padding = 8;
+      const left = Math.max(0,b.x0-padding), top=Math.max(0,b.y0-padding);
+      const width=Math.min(canvas.width-left,b.x1+padding-left);
+      const height=Math.min(canvas.height-top,b.y1+padding-top);
+      try {
+        await instance.reinitialize('eng', 1);
+        await instance.setParameters({tessedit_pageseg_mode:'7',
+          tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
+        const second = await instance.recognize(canvas,{rectangle:{left,top,width,height}});
+        if (second.data.text.trim() === weak.value && second.data.confidence >= 65) {
+          candidate = weak;
+        }
+      } catch {
+        // Keep the original OCR text even when the isolated re-read fails.
+      }
+      if (sequence !== run) return;
+    }
     if (candidate) {
       id.value = candidate.value;
       match.textContent = candidate.kind === 'reference' ?
         'Possible Reference Number. Compare with the screenshot before copying.' :
         'Possible Transaction ID. Compare with the screenshot before copying.';
+    } else if (detected.review) {
+      pendingReading = detected.review.value;
+      match.textContent = `Uncertain OCR reading: ${pendingReading}. Compare every character with the screenshot before using it.`;
+      useReading.hidden = false;
     } else {
-      match.textContent = ambiguous ? 'More than one value matched. Check the screenshot and type the correct ID.' :
+      match.textContent = detected.ambiguous ?
+        'More than one value matched. Check the screenshot and type the exact ID.' :
         'No reliable labeled ID match. Review the image and full OCR text.';
     }
     status.textContent = raw.value ? 'Scan complete. Review the result before using it.' : 'No readable text found.';
@@ -131,6 +162,15 @@ async function copy(field,label) {
     status.textContent='Clipboard unavailable. Press Ctrl+C to copy the selected text.';
   }
 }
+useReading.addEventListener('click',()=>{
+  if (!pendingReading) return;
+  id.value=pendingReading;
+  pendingReading=undefined;
+  useReading.hidden=true;
+  match.textContent='Review the selected OCR reading before copying.';
+  updateButtons();
+  id.focus();
+});
 copyId.addEventListener('click',()=>void copy(id,'ID'));
 copyText.addEventListener('click',()=>void copy(raw,'OCR text'));
 $('copy-draft').addEventListener('click',()=>void copy(draft,'Draft'));

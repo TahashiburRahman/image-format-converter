@@ -21,7 +21,9 @@ test('English reference is correctly labeled; a number alone is not an ID',()=>{
 test('declines ambiguous or low-confidence IDs and Bangladeshi phone numbers',()=>{
   const label=[w('Transaction',10,20),w('ID',92,20,22)];
   assert.equal(findTransaction([[...label,w('01712345678',120,20)]]).candidate,null);
-  assert.equal(findTransaction([[...label,w('A8BC2D93J',120,20,60,42)]]).candidate,null);
+  const weak=findTransaction([[...label,w('A8BC2D93J',120,20,60,42)]]);
+  assert.equal(weak.candidate,null);
+  assert.equal(weak.review.value,'A8BC2D93J');
   const ambiguous=findTransaction([[...label,w('A8BC2D93J',120,20,45),w('A8BC7D99C',165,20,45)]]);
   assert.equal(ambiguous.ambiguous,true);
   assert.equal(ambiguous.candidate,null);
