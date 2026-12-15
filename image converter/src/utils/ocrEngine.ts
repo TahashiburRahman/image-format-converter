@@ -1,6 +1,7 @@
 import type { Page } from 'tesseract.js';
 import type { OcrOptions, OcrResult } from '../components/OcrView';
 import { rereadLocally } from './ocrRereader';
+import { locateTransaction, receiptToken, type TransactionReading } from './transactionReading';
 import { loadImageFile } from './imageProcessor';
 import languageList from '../../ocr-languages.json';
 
@@ -474,10 +475,65 @@ self.addEventListener('message', event => {
     const firstPage = await readPage();
     let original = withoutIconGutter(firstPage);
     let gridAlternative: string | undefined;
+    // Keep the first full-page result literal. A receipt gets a narrowly scoped
+    // second reading, never an automatic O/0 or I/l/1 substitution.
+    const located = options.checkTransaction && lang.includes('eng') && original.text
+      ? locateTransaction(firstPage.blocks?.flatMap(block => block.paragraphs.flatMap(p => p.lines.map(line => line.words))) ?? [])
+      : null;
+    let transaction: TransactionReading | undefined;
+    let idCanvas: HTMLCanvasElement | undefined;
+    if (located) {
+      transaction = { kind: located.kind, original: located.original };
+      const { x0, y0, x1, y1 } = located.box;
+      const padding = Math.max(5, Math.round((y1 - y0) * .25));
+      const left = Math.max(0, x0 - padding), top = Math.max(0, y0 - padding);
+      const width = Math.min(input.width, x1 + padding) - left, height = Math.min(input.height, y1 + padding) - top;
+      if (width > 5 && height > 3 && width / height >= 1.5 && width * height <= 210_000) {
+        idCanvas = document.createElement('canvas');
+        const scale = Math.min(4, 720 / width, 144 / height);
+        idCanvas.width = Math.max(1, Math.round(width * scale));
+        idCanvas.height = Math.max(1, Math.round(height * scale));
+        const context = idCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+        if (context) {
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(input, left, top, width, height, 0, 0, idCanvas.width, idCanvas.height);
+          transaction.zoom = idCanvas.toDataURL('image/png');
+        }
+      }
+    }
     if (original.text) {
-      firstReading = { text: original.text, confidence: original.confidence, passes: 1, reviewRows: reviewRows(original) };
+      firstReading = { text: original.text, confidence: original.confidence, passes: 1, reviewRows: reviewRows(original), transaction };
       try { options.onPreview?.(firstReading); } catch { /* Preview cannot interrupt recognition. */ }
       setDeadline(options.mode==='assist' ? 22_000 : 12_000,'Optional OCR checks reached their limit.');
+    }
+    if (transaction && idCanvas) {
+      try {
+        progress(options, .82, 'Checking the transaction ID area…');
+        const english = packs.find(pack => pack.code === 'eng');
+        if (english && lang.length > 1) {
+          await withAbort(engine.reinitialize([english], tess.OEM.LSTM_ONLY, { load_system_dawg: '0', load_freq_dawg: '0' }), signal);
+        }
+        await withAbort(engine.setParameters({ tessedit_pageseg_mode: tess.PSM.SINGLE_WORD }), signal);
+        pass++;
+        const second = (await withAbort(engine.recognize(idCanvas, {}, { text: true }), signal)).data;
+        const value = second.confidence >= 35 ? receiptToken(second.text) : null;
+        if (value && Math.abs(value.length - transaction.original.length) <= 2) {
+          transaction = { ...transaction, alternate: value };
+        }
+        // Reuse the existing independent local reader only when the smaller
+        // Tesseract reread doesn't agree, and only within its existing budget.
+        if (value !== transaction.original) {
+          const context = idCanvas.getContext('2d');
+          if (context && idCanvas.width * idCanvas.height <= 100_000) {
+            const [candidate] = (await rereadLocally([context.getImageData(0, 0, idCanvas.width, idCanvas.height)], signal)) ?? [];
+            const independent = candidate && candidate.confidence >= .80 ? receiptToken(candidate.text) : null;
+            if (independent && Math.abs(independent.length - transaction.original.length) <= 2) transaction = { ...transaction, independent };
+          }
+        }
+        // Return before unrelated optional page layout adjustments. The user's
+        // receipt transcript stays exactly as originally recognized.
+        return { ...firstReading!, transaction, passes: pass + 1 };
+      } finally { releaseCanvas(idCanvas); }
     }
     if (options.mode === 'standard' && lang.length === 1 && lang[0] === 'eng' && original.text && !original.numbered &&
       input.width * input.height <= 1_200_000 && Math.max(input.width, input.height) <= 1500) {
