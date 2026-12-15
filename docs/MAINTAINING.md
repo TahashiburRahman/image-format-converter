@@ -62,3 +62,7 @@ Standard hosted OCR uses the verified fast language set and a compressed engine 
 The extension build packages pinned Tesseract browser assets and English/Bangla models from the existing npm lockfile. Keep the Manifest V3 package free of host permissions, content scripts and receipt uploads. The manifest declares a toolbar popup and no background tab launcher. Closing the popup discards its current receipt and results. Fixture receipts are synthetic. The packaged scanner identifies labeled fields but does not verify payment or fill forms automatically.
 
 The PWA prompt, extension ZIP link and web version badge are hosted-only. Keep the v2.2 Android, Windows and standalone HTML parity check unchanged. Build the extension with `python3 browser-extension/build-extension.py 'image converter/dist/downloads'` after the normal build. Pages publishes the versioned ZIP plus the stable `downloads/LocalConvert-Chromium-Extension.zip` alias, and checksums both. Use the stable URL in the README and live download pages.
+
+### Web screen input and receipt review
+
+The browser's chooser is user initiated. Capture one bounded frame, stop all tracks before encoding, and never request audio. Clipboard image input uses the user's paste event. Both paths reuse the normal local OCR selection. Check `tests/smoke_ocr_screen.py` and `tests/smoke_ocr_transaction.py` with the production build; the screen test simulates the stream and does not certify the native chooser. Verify real payments against a trusted source, not OCR. Personal receipts are never committed or uploaded.
