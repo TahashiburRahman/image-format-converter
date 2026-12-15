@@ -96,35 +96,80 @@ export function receiptLines(text) {
   return text.split(/\r?\n/u).map(line=>line.trim().replace(/[\t ]+/gu,' ')).filter(Boolean);
 }
 
-function fieldName(line) {
-  const mixed = line.normalize('NFKC').toLowerCase();
-  if (/(?:transaction|trx|txn)\s*(?:id|no|number)|ট্রানজেকশন\s*আইডি/iu.test(mixed)) return 'Transaction';
-  if (/(?:reference\s*(?:no|number|id)|রেফারেন্স(?![\p{L}\p{M}]))/iu.test(mixed)) return 'Reference';
-  if (/(?:(?:transaction )?(?:date|time)|তারিখ|সময়|সময়)(?:[\s:]|$)/iu.test(mixed)) return 'Date / time';
-  if (/(?:amount|fees?|balance|total|পরিমাণ|খরচ|চার্জ|সর্বমোট|ব্যালেন্স)(?:[\s:]|$)/iu.test(mixed)) return 'Amount / charges';
-  if (/(?:account|recipient|sender|মোবাইল|প্রাপক|প্রেরক)(?:[\s:]|$)/iu.test(mixed)) return 'Account / contact';
+const receiptFields = [
+  ['Receipt ID fields', /^(?:(?:transaction|trx|txn|tx)\s*(?:id|no\.?|number)|ref(?:erence)?\s*(?:id|no\.?|number)|ট্রা?ন?জ[ো]ক?শ[নণ]\s*(?:আই[ডড়দ][িী]|নম্বর|নং)|রেফারেন্স(?:\s*(?:নম্বর|নং|আইডি))?)(?=$|[\s:#।])/iu],
+  ['Date / time', /^(?:(?:transaction\s+)?(?:date(?:\s*(?:&|and)\s*time)?|time)|তারিখ(?:\s*ও\s*সম(?:য়|য়))?|সময়|সময়)(?=$|[\s:।])/iu],
+  ['Fees / charges', /^(?:(?:transaction|service)\s+fees?|fees?|charges?|commission|সার্ভিস\s*চার্জ|চার্জ|ফি|খরচ|কমিশন)(?=$|[\s:।])/iu],
+  ['Amount / balance', /^(?:(?:transfer|paid|payment|transaction|total|received)\s+(?:amount|debit|credit)|amount|total|balance|(?:টাকার\s*)?পরিমাণ|মোট(?:\s*টাকা)?|সর্বমোট|ব্যালেন্স|অবশিষ্ট)(?=$|[\s:।])/iu],
+  ['Account / contact', /^(?:(?:from|to)\s+(?:account|mobile|number)|account(?:\s*(?:no\.?|number))?|recipient|sender|customer|mobile(?:\s*(?:no\.?|number))?|প্রাপক|প্রেরক|গ্রাহক|মোবাইল(?:\s*নম্বর)?|অ্যাকাউন্ট|একাউন্ট)(?=$|[\s:।])/iu],
+  ['Status', /^(?:status|transaction\s+status|স্ট্যাটাস|অবস্থা)(?=$|[\s:।])/iu],
+];
+
+function matchField(line) {
+  // NFC for matching only. Draft values always use the original text.
+  const comparable = line.normalize('NFC');
+  for (const [label, pattern] of receiptFields) {
+    const match = pattern.exec(comparable);
+    if (match) return { label, onlyLabel: /^\s*[:#।]?\s*$/u.test(comparable.slice(match[0].length)) };
+  }
   return null;
 }
 
-export function arrangedDraft(lines, id, order) {
-  const validOrder = Array.isArray(order) && order.length === lines.length &&
-    new Set(order).size === lines.length &&
-    order.every(i=>Number.isInteger(i)&&i>=0&&i<lines.length);
-  const heading = id ? `ID / reference (review): ${id}` : 'ID / reference: not confirmed';
-  if (validOrder) return [heading, '', 'Receipt text', '------------', ...order.map(i=>lines[i])].join('\n');
-  const grouped = new Map();
-  const rest = [];
-  for (let i=0; i<lines.length; i++) {
-    const label = fieldName(lines[i]);
-    if (!label) { rest.push(lines[i]); continue; }
-    const value = [lines[i]];
-    // Keep an immediately following raw value intact; never align arbitrary rows.
-    if (!/\d/u.test(lines[i]) && lines[i+1] && !fieldName(lines[i+1]) &&
-        /^(?:[A-Z]{2,3}\s|[৳+]|[A-Z0-9]*\d)/iu.test(lines[i+1])) value.push(lines[++i]);
-    grouped.set(label,[...(grouped.get(label)??[]),...value]);
+function validContinuation(section, line) {
+  if (section === 'Receipt ID fields') {
+    return !!identify(line) || line === '[unconfirmed ID omitted]';
   }
-  return [heading, ...[...grouped].flatMap(([name,values])=>['',name,...values]),
-    ...(rest.length ? ['', 'Other receipt text', ...rest] : [])].join('\n');
+  if (section === 'Amount / balance' || section === 'Fees / charges') {
+    return /^(?:(?:BDT|TK|৳)\s*)?[+\-]?[\p{Nd},]+(?:\.[\p{Nd}]{1,2})?(?:\s*(?:BDT|TK|৳|টাকা))?$/iu.test(line);
+  }
+  if (section === 'Date / time') {
+    return /^(?:\p{Nd}{1,4}[-/.]\p{Nd}{1,2}[-/.]\p{Nd}{1,4}|\p{Nd}{1,2}:[\p{Nd}]{2}(?::[\p{Nd}]{2})?)(?:[\s,]+[\p{L}\p{M}\p{Nd}:/.\- ]+)?$/u.test(line);
+  }
+  return false;
+}
+
+function partitionReceipt(lines) {
+  const sections = new Map(receiptFields.map(([heading])=>[heading,[]]));
+  const other = [];
+  for (let i=0;i<lines.length;i++) {
+    const line=lines[i], field=matchField(line);
+    if (!field) { other.push(line); continue; }
+    sections.get(field.label).push(line);
+    // Do not move an unrelated line into a labeled section. Join only the
+    // next line, only for a label without a value, and only for that type.
+    if (field.onlyLabel && lines[i+1] && !matchField(lines[i+1]) && validContinuation(field.label,lines[i+1])) {
+      sections.get(field.label).push(lines[++i]);
+    }
+  }
+  return {sections,other};
+}
+
+export function otherReceiptLines(lines) {
+  return partitionReceipt(lines).other;
+}
+
+export function arrangedDraft(lines, id, order) {
+  const {sections,other} = partitionReceipt(lines);
+  const originalOther = Array.isArray(order) && order.length === other.length &&
+    new Set(order).size === other.length && order.every(i=>Number.isInteger(i)&&i>=0&&i<other.length)
+    ? order.map(i=>other[i]) : other;
+  const heading = id ? `ID / reference (review): ${id}` : 'ID / reference: not confirmed';
+  return [heading, ...[...sections].flatMap(([name,values])=> values.length ? ['',name,...values] : []),
+    ...(originalOther.length ? ['', 'Other receipt text', ...originalOther] : [])].join('\n');
+}
+
+export function protectReceiptIdText(rawText, observed, checkedId) {
+  const values = new Set(observed.filter(value=>value && value!==checkedId));
+  const token = /(?<![\p{L}\p{N}])[A-Za-z0-9]{7,24}(?![\p{L}\p{N}])/gu;
+  const lines = rawText.split(/\r?\n/u);
+  for (let i=0;i<lines.length;i++) {
+    const field = matchField(lines[i]);
+    const mayBeId = field?.label === 'Receipt ID fields' ||
+      (i > 0 && matchField(lines[i-1])?.label === 'Receipt ID fields' && matchField(lines[i-1])?.onlyLabel && validContinuation('Receipt ID fields',lines[i].trim()));
+    lines[i] = lines[i].replace(token, value => values.has(value) || (mayBeId && value !== checkedId && identify(value))
+      ? '[unconfirmed ID omitted]' : value);
+  }
+  return lines.join('\n');
 }
 
 export function validatedOrder(output, length) {
