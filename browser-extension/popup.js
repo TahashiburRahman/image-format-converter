@@ -91,14 +91,20 @@ async function scan(file) {
     if (!detected.candidate && !detected.review && !detected.ambiguous) {
       // The single-block pass can keep faint left-column labels next to codes
       // that the default automatic page segmentation puts in different blocks.
+      const nativeScale = Math.min(1, 2150 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1,Math.round(bitmap.width*nativeScale));
+      canvas.height = Math.max(1,Math.round(bitmap.height*nativeScale));
+      context.fillStyle='#fff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
       await instance.setParameters({tessedit_pageseg_mode:'6'});
       const alternate = await read();
       if (sequence !== run) return;
       detected = alternate.detected;
       if (!raw.value) raw.value = alternate.text;
     }
-    let candidate = detected.candidate;
-    const located = candidate ?? detected.review;
+    let candidate = null;
+    const located = detected.candidate ?? detected.review;
     if (located) {
       const b = located.bbox;
       const pad = Math.ceil(Math.max(8,(b.y1-b.y0)*.35));
@@ -112,7 +118,7 @@ async function scan(file) {
       if (crop) {
         crop.drawImage(canvas,left,top,width,height,0,0,idPreview.width,idPreview.height);
         idPreview.hidden = false;
-        if (detected.review || /^\d+$/u.test(located.value)) {
+        {
           status.textContent = 'Double-checking the ID area locally…';
           try {
             await instance.reinitialize('eng',1,{load_system_dawg:'0',load_freq_dawg:'0'});
@@ -125,9 +131,6 @@ async function scan(file) {
             if (isolated.toUpperCase()===located.value.toUpperCase() &&
                 second.data.confidence>=65) {
               candidate={...located,value:isolated};
-            } else if (/^\d+$/u.test(located.value) && located.kind==='reference') {
-              detected={...detected,review:located};
-              candidate=null;
             }
           } catch {}
         }
@@ -139,8 +142,8 @@ async function scan(file) {
       match.textContent = candidate.kind === 'reference' ?
         'Possible Reference Number. Compare with the screenshot before copying.' :
         'Possible Transaction ID. Compare with the screenshot before copying.';
-    } else if (detected.review) {
-      pendingReading = detected.review.value;
+    } else if (located) {
+      pendingReading = located.value;
       match.textContent = `Uncertain OCR reading: ${pendingReading}. Compare every character with the screenshot before using it.`;
       useReading.hidden = false;
     } else {

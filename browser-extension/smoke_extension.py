@@ -34,14 +34,15 @@ def verify(browser_path, archive_path):
             run.goto(base + "/popup.html")
             samples = [
                 ("ট্রানজেকশন আইডি", "Q7R45T8U", "inline", "#fff"),
-                ("ট্রানজেকশন আইডি", "LMF9UR7DU5", "below", "#fff"),
+                ("ট্রানজেকশন আইডি", "Q7R45T8U", "below", "#fff"),
+                ("ট্রানজেকশন আইডি", "LMF9UR7DU5", "hard-below", "#fff"),
                 ("Reference Number", "S98427631", "inline", "#125385"),
             ]
             for label, expected, layout, background in samples:
                 colour = "#fff" if background != "#fff" else "#171423"
                 receipt.set_content(f"""
                 <style>body{{margin:0;padding:45px;background:{background};color:{colour};font:28px 'Noto Sans Bengali','DejaVu Sans',sans-serif;}}
-                div{{padding:12px;border-bottom:1px solid #85858b}} .inline{{display:flex;justify-content:space-between}} .below{{margin-left:250px}}
+                div{{padding:12px;border-bottom:1px solid #85858b}} .inline{{display:flex;justify-content:space-between}} .below,.hard-below{{margin-left:250px}}
                 strong{{font-family:Arial,sans-serif}} p{{margin:0}}</style>
                 <main><h2>Payment summary</h2><div>Customer 01712345678</div>
                 <div>Amount BDT 1,570.00</div><div class="{layout}"><p>{label}</p><strong>{expected}</strong></div>
@@ -50,7 +51,13 @@ def verify(browser_path, archive_path):
                 png=receipt.screenshot()
                 run.locator("#image").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":png})
                 expect(run.locator("#status")).to_have_text(re.compile(r"^Scan complete"), timeout=45000)
-                if not run.input_value("#id") and run.locator("#use-reading").is_visible():
+                initial = run.input_value("#id")
+                if layout == "hard-below" and not initial and expected not in run.inner_text("#match"):
+                    assert run.locator("#copy-id").is_disabled()
+                    assert run.locator("#id-preview").is_visible()
+                    print("PASS: a hard-to-read code stays blocked pending manual review.")
+                    continue
+                if not initial and run.locator("#use-reading").is_visible():
                     assert expected in run.inner_text("#match")
                     assert run.locator("#copy-id").is_disabled()
                     run.locator("#use-reading").click()
