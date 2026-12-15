@@ -6,9 +6,30 @@ const tidy = text => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\
 const confidence = word => Number.isFinite(word.confidence) ? word.confidence : 75;
 const height = box => Math.max(1, box.y1 - box.y0);
 
+const confusableGroups = [
+  ['0', 'O', 'Q'], ['1', 'I', 'l', 'L'],
+  ['5', 'S', '8', 'B'], ['2', 'Z'], ['9', 'g', 'q'], ['V', 'W'], ['7', 'T'],
+];
+const glyphNames = {0:'zero', O:'uppercase O', 1:'one', l:'lowercase l', I:'uppercase I', L:'uppercase L'};
+
+export function receiptIdReadings(...readings) {
+  return [...new Set(readings.filter(text => typeof text === 'string' &&
+    /^[A-Za-z0-9]{7,20}$/.test(text) && /\d/u.test(text)))];
+}
+
+export function idCharacterChecks(readings) {
+  const first = readings[0] ?? '';
+  const comparable = readings.filter(value => value.length === first.length);
+  return [...first].flatMap((character, i) => {
+    const observed = [...new Set(comparable.map(value => value[i]))];
+    const possibilities = observed.length > 1 ? observed : confusableGroups.find(group => group.includes(character));
+    return possibilities ? [{ position: i + 1, possibilities, names: possibilities.map(value => glyphNames[value] ?? value) }] : [];
+  });
+}
+
 function identify(token) {
   const text = token.trim().replace(/^[([{:*#]+|[)\]}:*,;•]+$/gu, '');
-  if (!/^[A-Z0-9]{7,20}$/iu.test(text) || !/\d/.test(text)) return null;
+  if (!/^[A-Za-z0-9]{7,20}$/.test(text) || !/\d/.test(text)) return null;
   // Don't relabel a Bangladeshi phone number or a date-like number as an ID.
   if (/^01\d{9}$/.test(text) || /^(?:19|20)\d{6}$/.test(text)) return null;
   return text;
