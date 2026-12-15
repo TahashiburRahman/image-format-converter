@@ -60,7 +60,9 @@ export function locateTransaction(lines: Word[][]) {
           if (value && /^\d+$/u.test(value) && (value.length < 8 || (below && box.y0 - y1 > h * 1.6))) continue;
           // A localized value may have split boxes, wrong script, or very low
           // confidence. Use its geometry for the zoom, not as a confirmed ID.
-          if (!value && (!/^[\p{L}\p{N}\p{M} .’'$#[\]-]{7,30}$/u.test(original) ||
+          const glyphs = original.match(/[\p{L}\p{N}\p{M}]/gu)?.length ?? 0;
+          if (!value && (original.length < 7 || original.length > 30 || glyphs < Math.max(6, original.length * .65) ||
+            /^\d{1,3}(?:,\d{3})*(?:\.\d{2})$/u.test(original) ||
             box.x1 - box.x0 < h * 2.3 || group.includes(word) ||
             /^01\d{9}$|^(?:19|20)\d{6}$/u.test(original) || (!right && !/[0-9]/u.test(original)))) continue;
           const distance = right ? Math.max(0, box.x0 - x1) / h * .065 :
