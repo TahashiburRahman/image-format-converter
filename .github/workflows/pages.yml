@@ -86,3 +86,49 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+
+  publish-receipt-release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: localconvert-receipt-release-v2.5.6
+    steps:
+      - name: Publish immutable v2.5.6 release notes if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_PROMPT_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          tag='v2.5.6'
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; preserving it unchanged."
+            exit 0
+          fi
+          base='https://tahashiburrahman.github.io/image-format-converter'
+          zip="$base/downloads/LocalConvert-Chromium-Extension-$tag.zip"
+          sum='5f2217f3879a5f69fd7cebebd4b2efed4f72038bd496d4b3a3ef0a84a74071da'
+          curl --fail --silent --show-error --location --retry 3 --max-time 30 "$zip" -o "$RUNNER_TEMP/receipt.zip"
+          printf '%s  %s\n' "$sum" "$RUNNER_TEMP/receipt.zip" | sha256sum --check --strict
+
+          cat > "$RUNNER_TEMP/receipt-release.md" <<'EOF'
+          ## Receipt Scanner for Chrome and Edge v2.5.6
+
+          [Download the exact v2.5.6 extension ZIP](https://tahashiburrahman.github.io/image-format-converter/downloads/LocalConvert-Chromium-Extension-v2.5.6.zip) · [Install or upgrade](https://github.com/TahashiburRahman/image-format-converter#install-the-receipt-scanner) · [SHA-256 checksums](https://tahashiburrahman.github.io/image-format-converter/SHA256SUMS.txt)
+
+          - Open Windows Rectangle Snipping Tool when supported. With optional one-shot clipboard access, reopen the scanner after copying the snip. Saved-only snips use the file picker. No automatic capture of a screen or tab.
+          - Fix two Bengali OCR model warnings. Arrange receipt groups English and Bangla fields locally. Checking the OCR result is still required before copying an ID; this does not verify payment.
+
+          ## Other current versions
+
+          [Web app v2.5.5](https://tahashiburrahman.github.io/image-format-converter/) · [Windows, Android and Offline HTML v2.2.0](https://tahashiburrahman.github.io/image-format-converter/downloads/). Those packages are unchanged.
+
+          [Full release history](https://github.com/TahashiburRahman/image-format-converter/blob/main/RELEASES.md) · [Historical GitHub release v2.0.0](https://github.com/TahashiburRahman/image-format-converter/releases/tag/v2.0.0)
+          EOF
+          gh release create "$tag" --target "$GITHUB_SHA" --latest \
+            --title 'LocalConvert Receipt Scanner v2.5.6' \
+            --notes-file "$RUNNER_TEMP/receipt-release.md"
