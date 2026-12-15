@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.5
+
+- Add Take a screenshot instructions and an explicit file choice. Only the selected rectangle the user pastes is read; screen and tab capture are not used.
+- Keep the unchanged v2.2 downloads aligned with the verified signed Android payload while publishing web updates.
+
 ## 2.5.4
 
 - Read one user-selected tab, window or screen frame on compatible browsers, or paste a screenshot. The sharing stream stops before local OCR.
